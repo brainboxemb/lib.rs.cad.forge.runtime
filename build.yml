@@ -31,6 +31,6 @@ actions:
     command: [cargo, test, --locked, --features, interpreter, --lib]
 profiles:
   plan: {actions: [validate], platforms: [linux], cache: plan}
-  fast: {actions: [unit], runners: [ubuntu-latest], cache: core}
-  native: {actions: [runtime], runners: [ubuntu-latest], cache: runtime}
+  fast: {actions: [unit], platforms: [linux], cache: core}
+  runtime: {actions: [runtime], platforms: [linux], cache: runtime}
   qualify: {actions: [runtime], platforms: [linux, windows, macos], secondary_profile: runtime, cache: runtime}
