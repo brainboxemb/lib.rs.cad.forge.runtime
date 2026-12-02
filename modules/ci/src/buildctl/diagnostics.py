@@ -79,4 +79,4 @@ def _run(binary, fixture: Path, env: dict) -> dict:
 
 
 if __name__ == "__main__":
-    compare(Path(__file__).resolve().parents[1])
+    compare(Path(__file__).resolve().parents[4])

@@ -8,11 +8,11 @@ Step 0001 is an experimental extraction, not a released or integrated crate. The
 
 ```sh
 python -m pip install -r requirements-build.txt
-python -m buildctl --dry-run
-python -m buildctl --profile fast
-python -m buildctl --profile runtime
+python modules/ci/run.py --dry-run
+python modules/ci/run.py --profile fast
+python modules/ci/run.py --profile runtime
 ```
 
-The generic CI workflow calls the same controller. CLI flags, action naming, platform selectors, profile names and build/log evidence layout follow Forge CAD Remote. Project-specific actions remain configured in build.yml. All project-specific actions, dependency order, runner selection and profile definitions are in build.yml. Start on Linux; explicit qualification only for other platforms. No CAD installation needed for shared-runtime tests. The WASM adapter, entropy restrictions and real host qualification are later steps; no security sandbox is claimed for Native.
+The generic CI workflow and composite build action are identical to Forge CAD Remote. Stable CI policy, actions, dependencies and profiles live in root ci.yml; root build.yml selects the requested profile. Python build support is in modules/ci/src/buildctl. PR titles do not select builds. Start on Linux; explicit qualification only for other platforms. No CAD installation needed for shared-runtime tests. The WASM adapter, entropy restrictions and real host qualification are later steps; no security sandbox is claimed for Native.
 
-For the isolated source-location investigation (issue #2), use `python -m buildctl --profile diagnostics` on Linux x86_64. This compares a checksum-pinned official upstream RustPython prerelease with CPython. It neither changes the locked embedded runtime nor replaces its strict test gate.
+For the isolated source-location investigation (issue #2), use `python modules/ci/run.py --profile diagnostics` on Linux x86_64. This compares a checksum-pinned official upstream RustPython prerelease with CPython. It neither changes the locked embedded runtime nor replaces its strict test gate.

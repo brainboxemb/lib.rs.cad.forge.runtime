@@ -13,10 +13,10 @@ class ConfigurationTests(unittest.TestCase):
         config = load(Path("build.yml"))
         self.assertEqual(select(config)["actions"], ["validate", "dependencies", "unit"])
         self.assertEqual(select(config)["matrix"], [])
-        self.assertEqual(select(config, title="[runtime] work")["actions"][-1], "runtime")
+        self.assertEqual(select(config, "runtime")["actions"][-1], "runtime")
         self.assertEqual(select(config, "qualify")["matrix"], ["windows-latest", "macos-latest"])
         self.assertEqual(select(config, "qualify")["secondary_profile"], "runtime")
-        self.assertEqual(select(config, "fast", "[qualify] work")["matrix"], [])
+        self.assertEqual(select(config, "fast")["matrix"], [])
         self.assertEqual(select(config, "runtime")["platforms"], ["linux"])
 
     def test_reject_cycle_and_unknown(self):

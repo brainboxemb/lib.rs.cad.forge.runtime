@@ -1,7 +1,7 @@
 """Read and validate the declarative build graph."""
 from pathlib import Path
 import re
-import yaml
+from .configuration import read_config
 
 PLATFORMS = {"linux", "windows", "macos"}
 RUNNERS = {"windows": "windows-latest", "macos": "macos-latest"}
@@ -9,7 +9,7 @@ HANDLERS = {"lock", "sources"}
 
 
 def load(path: Path) -> dict:
-    config = yaml.safe_load(path.read_text(encoding="utf-8"))
+    config = read_config(path)
     if config["schema"] != 1:
         raise ValueError("Unsupported schema")
     actions, profiles = config["actions"], config["profiles"]
@@ -62,9 +62,8 @@ def resolve(actions: dict, selected: list[str]) -> list[str]:
     return ordered
 
 
-def select(config: dict, requested: str = "", title: str = "") -> dict:
-    prefix = re.match(r"^\[([a-z-]+)\]", title)
-    profile = requested or (prefix[1] if prefix and prefix[1] in config["profiles"] else config["default_profile"])
+def select(config: dict, requested: str = "") -> dict:
+    profile = requested or config["default_profile"]
     if profile not in config["profiles"]:
         raise ValueError(f"Unknown profile: {profile}")
     spec = config["profiles"][profile]
