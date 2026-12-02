@@ -75,3 +75,7 @@ The strict native gate includes seven Rust tests (one contract unit and six inte
 ## Change workflow
 
 Read AGENTS.md, docs/plan.md, docs/handoff.md and the applicable approved change. Use short-lived branches into dev, retain exact evidence, and keep main stable. CI structure is shared with Remote; keep generic GitHub actions free of application-specific logic. Do not merge a failing qualification or upgrade a consumer pin solely because documentation changed.
+
+## Reproducible checkout
+
+Use LF for tracked text files, including on Windows. The repository .gitattributes enforces this for fresh checkouts. Build input tests detect CRLF in the local sources that feed frozen Python and Cargo; do not normalize upstream downloaded blobs, whose exact Git hashes are verified.
