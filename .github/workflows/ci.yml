@@ -2,6 +2,7 @@ name: CI
 on:
   pull_request:
     branches: [dev, main]
+    types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
     inputs:
       profile:
@@ -14,13 +15,15 @@ concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  primary:
+  linux:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     outputs:
       profile: ${{ steps.plan.outputs.profile }}
-      secondary: ${{ steps.plan.outputs.secondary }}
-      cache: ${{ steps.plan.outputs.cache }}
+      matrix: ${{ steps.plan.outputs.matrix }}
+      secondary_profile: ${{ steps.plan.outputs.secondary_profile }}
+      rust: ${{ steps.plan.outputs.rust }}
+      cache: ${{ steps.plan.outputs.cache_lane }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -33,10 +36,15 @@ jobs:
         env:
           BUILD_PROFILE: ${{ inputs.profile }}
           PR_TITLE: ${{ github.event.pull_request.title }}
-        run: python -m buildctl plan --github-output "$GITHUB_OUTPUT"
-      - uses: Swatinem/rust-cache@v2
+        run: python -m buildctl --dry-run --github-output "$GITHUB_OUTPUT"
+      - if: steps.plan.outputs.profile != 'plan'
+        uses: dtolnay/rust-toolchain@master
         with:
-          shared-key: ${{ steps.plan.outputs.cache }}
+          toolchain: ${{ steps.plan.outputs.rust }}
+      - if: steps.plan.outputs.profile != 'plan'
+        uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: ${{ steps.plan.outputs.cache_lane }}
           cache-on-failure: true
       - uses: actions/cache@v4
         with:
@@ -44,20 +52,20 @@ jobs:
           key: inputs-${{ steps.plan.outputs.input_key }}
       - env:
           BUILD_PROFILE: ${{ steps.plan.outputs.profile }}
-        run: python -m buildctl run
+        run: python -m buildctl
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: primary-evidence
+          name: linux-evidence
           path: build/
-  secondary:
-    needs: primary
-    if: needs.primary.result == 'success' && needs.primary.outputs.secondary != '[]'
+  qualify:
+    needs: linux
+    if: needs.linux.result == 'success' && needs.linux.outputs.matrix != '[]'
     strategy:
       fail-fast: false
       matrix:
-        runner: ${{ fromJSON(needs.primary.outputs.secondary) }}
-    runs-on: ${{ matrix.runner }}
+        os: ${{ fromJSON(needs.linux.outputs.matrix) }}
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -67,15 +75,18 @@ jobs:
         with:
           python-version: "3.12"
       - run: python -m pip install -r requirements-build.txt
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ needs.linux.outputs.rust }}
       - uses: Swatinem/rust-cache@v2
         with:
-          shared-key: ${{ needs.primary.outputs.cache }}
+          shared-key: ${{ needs.linux.outputs.cache }}
           cache-on-failure: true
       - run: python -m buildctl run
         env:
-          BUILD_PROFILE: ${{ needs.primary.outputs.profile }}
+          BUILD_PROFILE: ${{ needs.linux.outputs.secondary_profile }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: evidence-${{ matrix.runner }}
+          name: qualification-${{ matrix.os }}
           path: build/

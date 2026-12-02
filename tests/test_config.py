@@ -11,10 +11,13 @@ from buildctl.sources import git_blob, patch_bytes, safe_path, verify
 class ConfigurationTests(unittest.TestCase):
     def test_default_and_explicit_gate(self):
         config = load(Path("build.yml"))
-        self.assertEqual(select(config)["actions"], ["validate", "dependencies", "core"])
-        self.assertEqual(select(config)["secondary"], [])
-        self.assertEqual(select(config, title="[native] work")["actions"][-1], "runtime")
-        self.assertEqual(select(config, "qualify")["secondary"], ["windows-latest", "macos-latest"])
+        self.assertEqual(select(config)["actions"], ["validate", "dependencies", "unit"])
+        self.assertEqual(select(config)["matrix"], [])
+        self.assertEqual(select(config, title="[runtime] work")["actions"][-1], "runtime")
+        self.assertEqual(select(config, "qualify")["matrix"], ["windows-latest", "macos-latest"])
+        self.assertEqual(select(config, "qualify")["secondary_profile"], "runtime")
+        self.assertEqual(select(config, "fast", "[qualify] work")["matrix"], [])
+        self.assertEqual(select(config, "runtime")["platforms"], ["linux"])
 
     def test_reject_cycle_and_unknown(self):
         with self.assertRaises(ValueError):

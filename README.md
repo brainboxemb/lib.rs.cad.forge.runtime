@@ -8,9 +8,9 @@ Step 0001 is an experimental extraction, not a released or integrated crate. The
 
 ```sh
 python -m pip install -r requirements-build.txt
-python -m buildctl plan
-python -m buildctl run
-python -m buildctl run --profile native
+python -m buildctl --dry-run
+python -m buildctl --profile fast
+python -m buildctl --profile runtime
 ```
 
-The generic CI workflow calls the same controller. All project-specific actions, dependency order, runner selection and profile definitions are in build.yml. Start on Linux; explicit qualification only for other platforms. No CAD installation needed for shared-runtime tests. The WASM adapter, entropy restrictions and real host qualification are later steps; no security sandbox is claimed for Native.
+The generic CI workflow calls the same controller. CLI flags, action naming, platform selectors, profile names and build/log evidence layout follow Forge CAD Remote. Project-specific actions remain configured in build.yml. All project-specific actions, dependency order, runner selection and profile definitions are in build.yml. Start on Linux; explicit qualification only for other platforms. No CAD installation needed for shared-runtime tests. The WASM adapter, entropy restrictions and real host qualification are later steps; no security sandbox is claimed for Native.

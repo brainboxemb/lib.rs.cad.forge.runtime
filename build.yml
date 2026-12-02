@@ -20,17 +20,17 @@ actions:
   dependencies:
     needs: [validate]
     handler: lock
-  core:
+  unit:
     needs: [dependencies]
     command: [cargo, test, --locked, --no-default-features, --lib]
-  prepare:
+  prepare-forge:
     needs: [validate]
     handler: sources
   runtime:
-    needs: [core, prepare]
+    needs: [unit, prepare-forge]
     command: [cargo, test, --locked, --features, interpreter, --lib]
 profiles:
-  plan: {actions: [validate], runners: [ubuntu-latest], cache: plan}
-  fast: {actions: [core], runners: [ubuntu-latest], cache: core}
+  plan: {actions: [validate], platforms: [linux], cache: plan}
+  fast: {actions: [unit], runners: [ubuntu-latest], cache: core}
   native: {actions: [runtime], runners: [ubuntu-latest], cache: runtime}
-  qualify: {actions: [runtime], runners: [ubuntu-latest, windows-latest, macos-latest], cache: runtime}
+  qualify: {actions: [runtime], platforms: [linux, windows, macos], secondary_profile: runtime, cache: runtime}

@@ -3,7 +3,8 @@ from pathlib import Path
 import re
 import yaml
 
-RUNNERS = {"ubuntu-latest", "windows-latest", "macos-latest"}
+PLATFORMS = {"linux", "windows", "macos"}
+RUNNERS = {"windows": "windows-latest", "macos": "macos-latest"}
 HANDLERS = {"lock", "sources"}
 
 
@@ -26,9 +27,15 @@ def load(path: Path) -> dict:
         raise ValueError("Invalid default profile")
     for profile in profiles.values():
         resolve(actions, profile["actions"])
-        runners = profile["runners"]
-        if not runners or runners[0] != "ubuntu-latest" or len(set(runners)) != len(runners) or not set(runners) <= RUNNERS:
-            raise ValueError("Invalid runners; Linux must be first")
+        platforms = profile["platforms"]
+        if not platforms or platforms[0] != "linux" or len(set(platforms)) != len(platforms) or not set(platforms) <= PLATFORMS:
+            raise ValueError("Invalid platforms; Linux must be first")
+        secondary = profile.get("secondary_profile")
+        if len(platforms) > 1:
+            if secondary not in profiles or profiles[secondary]["platforms"] != ["linux"]:
+                raise ValueError("Invalid secondary profile")
+        elif secondary is not None:
+            raise ValueError("Unexpected secondary profile")
         if not re.fullmatch(r"[a-z0-9-]+", profile["cache"]):
             raise ValueError("Invalid cache lane")
     return config
@@ -62,4 +69,7 @@ def select(config: dict, requested: str = "", title: str = "") -> dict:
         raise ValueError(f"Unknown profile: {profile}")
     spec = config["profiles"][profile]
     return {"profile": profile, "actions": resolve(config["actions"], spec["actions"]),
-            "secondary": spec["runners"][1:], "cache": spec["cache"]}
+            "platforms": spec["platforms"],
+            "matrix": [RUNNERS[p] for p in spec["platforms"][1:]],
+            "secondary_profile": spec.get("secondary_profile", ""),
+            "cache_lane": spec["cache"]}

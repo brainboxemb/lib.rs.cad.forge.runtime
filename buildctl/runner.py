@@ -1,6 +1,7 @@
 """Run planned actions with evidence, without workflow-specific logic."""
 import json
 import os
+import platform
 from pathlib import Path
 import subprocess
 import sys
@@ -13,8 +14,12 @@ class Runner:
     def __init__(self, root: Path, config: dict, plan: dict):
         self.root, self.config, self.plan = root, config, plan
         self.output = root / "build"
-        self.output.mkdir(exist_ok=True)
-        self.report = {"plan": plan, "actions": [], "result": "failed"}
+        self.logs = self.output / "logs"
+        self.logs.mkdir(parents=True, exist_ok=True)
+        system = {"Linux": "linux", "Windows": "windows", "Darwin": "macos"}
+        self.report = {"profile": plan["profile"], "platform": system[platform.system()],
+                       "toolchain": config["toolchain"], "plan": plan,
+                       "actions": [], "result": "failed"}
 
     def run(self) -> int:
         try:
@@ -47,11 +52,11 @@ class Runner:
             self.write_report()
 
     def lock(self) -> None:
-        self.report["lock_sha256"] = lock.prepare(self.root, self.config["lock"], self.output, self.command)
+        self.report["cargo_lock_sha256"] = lock.prepare(self.root, self.config["lock"], self.output, self.command)
 
     def command(self, name: str, argv: list[str]) -> None:
         args = [sys.executable if argv[0] == "python" else argv[0], *argv[1:]]
-        path = self.output / f"{name}.log"
+        path = self.logs / f"{name}.log"
         with path.open("w", encoding="utf-8") as log:
             process = subprocess.run(args, cwd=self.root, stdout=log, stderr=subprocess.STDOUT,
                                      env=dict(os.environ, CARGO_TERM_COLOR="never"), timeout=1800)
