@@ -82,7 +82,7 @@ jobs:
         with:
           shared-key: ${{ needs.linux.outputs.cache }}
           cache-on-failure: true
-      - run: python -m buildctl run
+      - run: python -m buildctl
         env:
           BUILD_PROFILE: ${{ needs.linux.outputs.secondary_profile }}
       - uses: actions/upload-artifact@v4
