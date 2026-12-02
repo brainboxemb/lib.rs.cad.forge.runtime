@@ -20,6 +20,22 @@ class StructureTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 read_config(path)
 
+    def test_build_inputs_use_lf_checkout(self):
+        root = Path(".")
+        paths = [
+            root / name for name in (
+                "Cargo.lock", "Cargo.toml", "ci.yml", "build.yml",
+                "runtime/sources.json", "patches/rustpython/portable.json",
+                "rust-toolchain.toml",
+            )
+        ]
+        for pattern in ("python/**/*.py", "src/**/*.rs", "modules/ci/**/*.py"):
+            paths.extend(root.glob(pattern))
+        for path in paths:
+            with self.subTest(path=path.as_posix()):
+                self.assertNotIn(b"\r\n", path.read_bytes(),
+                                 "Use LF for reproducible checkout and frozen sources")
+
     def test_runner_plan_selects_only_relevant_resources(self):
         config = read_config(Path("build.yml"))
         base = {"profile":"plan","actions":["validate"],"matrix":[],
