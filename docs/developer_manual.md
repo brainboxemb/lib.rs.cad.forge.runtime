@@ -21,11 +21,11 @@ Root ci.yml is durable policy; build.yml is selection only. The runtime profile 
 python modules/ci/run.py --profile fast --action prepare-forge
 ```
 
-Keep runtime/sources.json (exact upstream commits, paths, blobs, sizes), patches/rustpython/portable.json and Cargo.lock under review. Do not silently refresh any of them. The previous qualified Linux interpreter is RustPython 0.6.1 development commit a40334179123949fbeef1cdc7557539c06cd187b. Current candidate a38bf3b54f78e3346f5a64e8b1201caeea4cc14b includes the upstream Windows minimal host_env correction and requires fresh Linux and Windows qualification. Exact dependency pins in ci.yml. Frozen Python files are generated under src/frozen; do not commit generated files or substitute system Python for the embedded test.
+Keep runtime/sources.json (exact upstream commits, paths, blobs, sizes), patches/rustpython/portable.json and Cargo.lock under review. Do not silently refresh any of them. The previous qualified Linux interpreter is RustPython 0.6.1 development commit a40334179123949fbeef1cdc7557539c06cd187b. The new qualified upstream revision is a38bf3b54f78e3346f5a64e8b1201caeea4cc14b (Windows minimal host_env correction, plus three exact Windows codecs in the frozen inventory). Exact dependency pins in ci.yml. Frozen Python files are generated under src/frozen; do not commit generated files or substitute system Python for the embedded test.
 
 ## Consumer contract
 
-Use an immutable qualified runtime checkout, enable feature interpreter in the consumer's Cargo dependency, prepare its frozen sources before compilation and validate the consumer lock against the runtime policy. The Remote currently pins 6f92d9a707adcdb7b1d636072eadffe4e82152fb (Linux runtime qualification run 46908688816). A newer commit is not automatically a qualified replacement.
+Use an immutable qualified runtime checkout, enable feature interpreter in the consumer's Cargo dependency, prepare its frozen sources before compilation and validate the consumer lock against the runtime policy. The Remote preview qualification now pins 9ae31c56bcc7a5ff561f39621c04bdc9aa6b1840 (Linux and Windows runtime qualification run 46921703050). A newer commit is not automatically a qualified replacement.
 
 Request.source is nonempty UTF-8 of at most 64 KiB; Request.filename is a stable nonempty identity of at most 1024 bytes with no NUL. The returned diagnostic uses that identity, which can be a document URI instead of a disk path.
 
