@@ -19,6 +19,8 @@ class ConfigurationTests(unittest.TestCase):
         self.assertEqual(runtime[-1], "runtime")
         self.assertLess(runtime.index("prepare-forge"), runtime.index("references"))
         self.assertNotIn("references", select(config, "fast")["actions"])
+        self.assertEqual(select(config, "preview")["matrix"], ["windows-latest"])
+        self.assertEqual(select(config, "preview")["secondary_profile"], "runtime")
         self.assertEqual(select(config, "qualify")["matrix"], ["windows-latest", "macos-latest"])
         self.assertEqual(select(config, "qualify")["secondary_profile"], "runtime")
         self.assertEqual(select(config, "fast")["matrix"], [])
@@ -33,7 +35,7 @@ class ConfigurationTests(unittest.TestCase):
     def test_source_pins_match_portable_patches(self):
         manifest = json.loads(Path("runtime/sources.json").read_text())
         self.assertEqual(manifest["forge"]["step"], "step0040")
-        self.assertEqual(manifest["stdlib"]["commit"], "a40334179123949fbeef1cdc7557539c06cd187b")
+        self.assertEqual(manifest["stdlib"]["commit"], "a38bf3b54f78e3346f5a64e8b1201caeea4cc14b")
         self.assertNotIn("collections/_defaultdict.py", {row["target"] for row in manifest["stdlib"]["files"]})
         stdlib = {row["target"]: row["blob"] for row in manifest["stdlib"]["files"]}
         for patch in json.loads(Path("patches/rustpython/portable.json").read_text()):

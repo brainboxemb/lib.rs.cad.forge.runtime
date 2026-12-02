@@ -21,7 +21,7 @@ Root ci.yml is durable policy; build.yml is selection only. The runtime profile 
 python modules/ci/run.py --profile fast --action prepare-forge
 ```
 
-Keep runtime/sources.json (exact upstream commits, paths, blobs, sizes), patches/rustpython/portable.json and Cargo.lock under review. Do not silently refresh any of them. The current qualified native interpreter is RustPython 0.6.1 development commit a40334179123949fbeef1cdc7557539c06cd187b, exact dependency pins in ci.yml. Frozen Python files are generated under src/frozen; do not commit generated files or substitute system Python for the embedded test.
+Keep runtime/sources.json (exact upstream commits, paths, blobs, sizes), patches/rustpython/portable.json and Cargo.lock under review. Do not silently refresh any of them. The previous qualified Linux interpreter is RustPython 0.6.1 development commit a40334179123949fbeef1cdc7557539c06cd187b. Current candidate a38bf3b54f78e3346f5a64e8b1201caeea4cc14b includes the upstream Windows minimal host_env correction and requires fresh Linux and Windows qualification. Exact dependency pins in ci.yml. Frozen Python files are generated under src/frozen; do not commit generated files or substitute system Python for the embedded test.
 
 ## Consumer contract
 
@@ -67,6 +67,7 @@ There are two failure layers: a Rust RuntimeError indicates a boundary/runtime f
 | fast | Locked core contract, no embedded interpreter |
 | runtime | Frozen sources, CPython parity, embedded runtime and strict diagnostics |
 | diagnostics | Linux official upstream comparison experiment; not the embedded gate |
+| preview | Linux runtime first, then Windows runtime only |
 | qualify | Linux runtime first, then Windows/macOS when explicitly required |
 
 The strict native gate includes seven Rust tests (one contract unit and six interpreter tests), independent CPython parity for eleven pinned models, five raw AST location cases and five strict Forge error-location cases. See build/report.json, build/sources.json and build/ir-references.json. Keep per-run evidence. Actual geometry and desktop behavior are validated separately by the Remote/host adapter. WASM, plugin permissions, entropy and rollback require their own gates before a shared production release.

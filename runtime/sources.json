@@ -2,7 +2,7 @@
   "schema": 1,
   "stdlib": {
     "repo": "RustPython/RustPython",
-    "commit": "a40334179123949fbeef1cdc7557539c06cd187b",
+    "commit": "a38bf3b54f78e3346f5a64e8b1201caeea4cc14b",
     "files": [
       {
         "path": "Lib/__future__.py",

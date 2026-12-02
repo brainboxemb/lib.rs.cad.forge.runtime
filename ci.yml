@@ -6,7 +6,7 @@ toolchain:
   rust: "1.99.1"
   python: "3.12"
   rustpython: "0.6.1-dev"
-  rustpython_commit: a40334179123949fbeef1cdc7557539c06cd187b
+  rustpython_commit: a38bf3b54f78e3346f5a64e8b1201caeea4cc14b
 lock:
   path: Cargo.lock
   bootstrap: false
@@ -58,6 +58,7 @@ profiles:
   fast: {actions: [unit], platforms: [linux], cache: core}
   runtime: {actions: [runtime], platforms: [linux], cache: runtime}
   diagnostics: {actions: [diagnostics], platforms: [linux], cache: diagnostics}
+  preview: {actions: [runtime], platforms: [linux, windows], secondary_profile: runtime, cache: runtime}
   qualify: {actions: [runtime], platforms: [linux, windows, macos], secondary_profile: runtime, cache: runtime}
 
 runner:
