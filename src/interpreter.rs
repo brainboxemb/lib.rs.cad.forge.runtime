@@ -209,6 +209,32 @@ result = json.dumps({"ok":True})
     }
 
     #[test]
+    fn all_pinned_forge_models_match_independent_cpython() {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("build/ir-references.json");
+        let text = std::fs::read_to_string(path).expect("Run the references action before runtime tests");
+        let data: Value = serde_json::from_str(&text).unwrap();
+        let cases = data["cases"].as_array().unwrap().clone();
+        assert_eq!(cases.len(), 11);
+        let failures = std::thread::Builder::new().stack_size(32 * 1024 * 1024).spawn(move || {
+            let mut failures = Vec::new();
+            for case in cases {
+                let name = case["name"].as_str().unwrap();
+                let source = case["source"].as_str().unwrap();
+                match compile(&Request {source, filename:"<bundled>"}) {
+                    Ok(value) if value["ok"] == true && value["ir"] == case["expected_ir"] => {
+                        println!("Embedded IR verified: {name}");
+                    }
+                    Ok(value) => failures.push(serde_json::json!({"name":name,
+                        "expected":case["expected_ir"], "actual":value})),
+                    Err(error) => failures.push(serde_json::json!({"name":name, "error":error.0})),
+                }
+            }
+            failures
+        }).unwrap().join().unwrap();
+        assert!(failures.is_empty(), "Independent Forge IR parity: {failures:#?}");
+    }
+
+    #[test]
     fn embedded_ast_matches_cpython_locations() {
         let value = std::thread::Builder::new().stack_size(32 * 1024 * 1024).spawn(|| {
             let script = concat!(include_str!("../tests/fixtures/source_locations.py"),

@@ -15,7 +15,10 @@ class ConfigurationTests(unittest.TestCase):
         self.assertEqual(select(config)["profile"], config["selected_profile"])
         self.assertEqual(select(config, "fast")["actions"], ["validate", "dependencies", "unit"])
         self.assertEqual(select(config, "fast")["matrix"], [])
-        self.assertEqual(select(config, "runtime")["actions"][-1], "runtime")
+        runtime = select(config, "runtime")["actions"]
+        self.assertEqual(runtime[-1], "runtime")
+        self.assertLess(runtime.index("prepare-forge"), runtime.index("references"))
+        self.assertNotIn("references", select(config, "fast")["actions"])
         self.assertEqual(select(config, "qualify")["matrix"], ["windows-latest", "macos-latest"])
         self.assertEqual(select(config, "qualify")["secondary_profile"], "runtime")
         self.assertEqual(select(config, "fast")["matrix"], [])

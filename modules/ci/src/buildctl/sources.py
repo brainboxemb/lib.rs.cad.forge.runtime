@@ -58,7 +58,7 @@ def prepare(root: Path, config: dict, evidence: Path) -> None:
                 target.parent.mkdir(parents=True, exist_ok=True)
                 items.append((manifest[group], row, target))
         with ThreadPoolExecutor(max_workers=8) as pool:
-            list(pool.map(lambda item: _materialize(*item, cache), items))
+            list(pool.map(lambda item: materialize(*item, cache), items))
         patched = []
         for row in patches:
             path = safe_path(stage, row["path"])
@@ -77,7 +77,7 @@ def prepare(root: Path, config: dict, evidence: Path) -> None:
                                     "files": records, "patches": patched}, indent=2), encoding="utf-8")
 
 
-def _materialize(source: dict, row: dict, target: Path, cache: Path) -> None:
+def materialize(source: dict, row: dict, target: Path, cache: Path) -> None:
     blob = row["blob"]
     if len(blob) != 40 or not all(c in "0123456789abcdef" for c in blob):
         raise ValueError("Invalid blob id")

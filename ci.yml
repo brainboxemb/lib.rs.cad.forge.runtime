@@ -37,8 +37,11 @@ actions:
   prepare-forge:
     needs: [validate]
     handler: sources
+  references:
+    needs: [prepare-forge]
+    command: [python, -m, buildctl.references]
   runtime:
-    needs: [unit, prepare-forge]
+    needs: [unit, references]
     command: [cargo, test, --locked, --features, interpreter, --lib]
   diagnostics:
     needs: [validate]
