@@ -9,3 +9,5 @@
 | 0001E | Release | Explicit native and WASM qualification, versioned consumer pins |
 
 Do not start a cross-platform gate until Linux succeeds. Known source-location failure is tracked separately and remains strict. No production release or consumer migration has been authorized yet.
+
+Step0001A: fast gate passed twice (46897411687, 46897816003), Linux only. Verified Cargo.lock committed; normal builds cannot generate a new lock. Next: isolated 0001B native interpreter gate. No WASM/Remote/plugin qualification claimed.

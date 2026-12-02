@@ -1,5 +1,4 @@
 """Cargo lock policy. All package pins are supplied by build.yml."""
-import base64
 import hashlib
 from pathlib import Path
 import shutil
@@ -20,11 +19,6 @@ def prepare(root: Path, config: dict, output: Path, command) -> str:
         if versions(path, name) != {pin}:
             raise ValueError(f"{name}: incompatible resolved version; expected {pin}")
     shutil.copyfile(path, output / path.name)
-    if bootstrap:
-        # Temporary bootstrap evidence, removed once the verified lock is committed.
-        encoded = base64.b64encode(path.read_bytes()).decode("ascii")
-        for index in range(0, len(encoded), 1500):
-            print("LOCK_CHUNK:" + encoded[index:index + 1500], flush=True)
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
