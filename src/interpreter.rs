@@ -1,6 +1,6 @@
 //! Native-first portable VM. Platform adapters own the worker/stack and host lifetime.
 use crate::{Host, Request, RuntimeError};
-use rustpython_vm::{AsObject, Interpreter, compiler::Mode};
+use rustpython_vm::{Interpreter, compiler::Mode};
 use serde_json::Value;
 use std::{cell::RefCell, rc::Rc};
 
@@ -50,7 +50,7 @@ fn run(request: &Request<'_>, host: Option<Rc<dyn Host>>, script: &str) -> Resul
                 scope.globals.set_item("source", vm.ctx.new_str(request.source).into(), vm).map_err(|_| RuntimeError("Set source failed".into()))?;
                 scope.globals.set_item("filename", vm.ctx.new_str(request.filename).into(), vm).map_err(|_| RuntimeError("Set filename failed".into()))?;
                 scope.globals.set_item("execute_model", vm.ctx.new_bool(execute_model).into(), vm).map_err(|_| RuntimeError("Set mode failed".into()))?;
-                let code = vm.compile(script, Mode::Exec, "<forge-runtime>".into())
+                let code = vm.compile(script, Mode::Exec, "<forge-runtime>")
                     .map_err(|e| RuntimeError(format!("Runner compile failed: {e:?}")))?;
                 vm.run_code_obj(code, scope.clone()).map_err(|error| {
                     let mut traceback = String::new();
