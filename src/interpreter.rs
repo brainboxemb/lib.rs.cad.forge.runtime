@@ -1,6 +1,6 @@
 //! Native-first portable VM. Platform adapters own the worker/stack and host lifetime.
 use crate::{Host, Request, RuntimeError};
-use rustpython_vm::{Interpreter, compiler::Mode};
+use rustpython_vm::{AsObject, Interpreter, compiler::Mode};
 use serde_json::Value;
 use std::{cell::RefCell, rc::Rc};
 
@@ -10,15 +10,17 @@ thread_local! {
 
 /// Compile trusted source into Forge IR; the returned JSON includes diagnostics and output.
 pub fn compile(request: &Request<'_>) -> Result<Value, RuntimeError> {
-    run(request, None)
+    run(request, None, RUNNER_SCRIPT)
 }
 
 /// Execute using the supplied host adapter. It must enforce authorization and rollback.
 pub fn execute(request: &Request<'_>, host: Rc<dyn Host>) -> Result<Value, RuntimeError> {
-    run(request, Some(host))
+    run(request, Some(host), RUNNER_SCRIPT)
 }
 
-fn run(request: &Request<'_>, host: Option<Rc<dyn Host>>) -> Result<Value, RuntimeError> {
+const RUNNER_SCRIPT: &str = "import encodings\nfrom _forge_runtime.runner import run\nresult = run(source, filename, execute_model)";
+
+fn run(request: &Request<'_>, host: Option<Rc<dyn Host>>, script: &str) -> Result<Value, RuntimeError> {
     request.validate()?;
     // The existing plugin owns its fixed-fixture/entropy policy. Do not claim WASM support
     // or expose caller-provided Python until its adapter is independently qualified.
@@ -48,7 +50,6 @@ fn run(request: &Request<'_>, host: Option<Rc<dyn Host>>) -> Result<Value, Runti
                 scope.globals.set_item("source", vm.ctx.new_str(request.source).into(), vm).map_err(|_| RuntimeError("Set source failed".into()))?;
                 scope.globals.set_item("filename", vm.ctx.new_str(request.filename).into(), vm).map_err(|_| RuntimeError("Set filename failed".into()))?;
                 scope.globals.set_item("execute_model", vm.ctx.new_bool(execute_model).into(), vm).map_err(|_| RuntimeError("Set mode failed".into()))?;
-                let script = "import encodings\nfrom _forge_runtime.runner import run\nresult = run(source, filename, execute_model)";
                 let code = vm.compile(script, Mode::Exec, "<forge-runtime>".into())
                     .map_err(|e| RuntimeError(format!("Runner compile failed: {e:?}")))?;
                 vm.run_code_obj(code, scope.clone()).map_err(|error| {
@@ -102,6 +103,49 @@ mod tests {
         std::thread::Builder::new().stack_size(32 * 1024 * 1024)
             .spawn(move || compile(&Request {source, filename:"document://test/model.py"}).unwrap())
             .unwrap().join().unwrap()
+    }
+
+    #[test]
+    fn portable_imports_and_host_scope() {
+        std::thread::Builder::new().stack_size(32 * 1024 * 1024).spawn(|| {
+            use serde_json::json;
+            struct Peer {
+                calls: RefCell<Vec<String>>,
+            }
+            impl Host for Peer {
+                fn call(&self, command: &str, params: Value) -> Result<Value, RuntimeError> {
+                    self.calls.borrow_mut().push(command.to_owned());
+                    if command == "stub.echo" { Ok(params) } else { Err(RuntimeError("Denied by test peer".into())) }
+                }
+            }
+            let request = Request {source:"pass",filename:"document://test/model.py"};
+            let peer = Rc::new(Peer {calls:RefCell::new(Vec::new())});
+            let script = r#"
+import encodings
+import ast, json, math, contextlib, contextvars, dataclasses, enum, typing
+from _io import BytesIO, StringIO
+from forge import Box, Sketch, Component
+from _forge_host import call
+assert ast.parse("a=1")
+assert math.sqrt(9) == 3
+assert BytesIO(b"abc").read() == b"abc"
+assert StringIO("abc").read() == "abc"
+assert json.loads(call("stub.echo", '{"value":42}')) == {"value":42}
+try:
+    call("stub.denied", "{}")
+except RuntimeError as error:
+    assert "Denied by test peer" in str(error)
+else:
+    raise AssertionError("Denied callback succeeded")
+result = json.dumps({"ok":True})
+"#;
+            let value = run(&request, Some(peer.clone()), script).unwrap();
+            assert_eq!(value, json!({"ok":true}));
+            assert_eq!(*peer.calls.borrow(), ["stub.echo", "stub.denied"]);
+            let missing = run(&request, None, "import encodings\nfrom _forge_host import call\ncall('stub.echo', '{}')\nresult='{}'");
+            assert!(missing.is_err());
+            assert_eq!(peer.calls.borrow().len(), 2);
+        }).unwrap().join().unwrap();
     }
 
     #[test]
