@@ -1,3 +1,3 @@
-# Qualify runtime with isolated compiler; independent Windows via Build.
+# Step0050: independently qualify shared runtime on Linux; explicit Windows Build in parallel.
 schema: 1
 profile: runtime
