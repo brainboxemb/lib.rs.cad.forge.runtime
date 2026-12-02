@@ -38,6 +38,9 @@ class ConfigurationTests(unittest.TestCase):
         self.assertEqual(manifest["stdlib"]["commit"], "a38bf3b54f78e3346f5a64e8b1201caeea4cc14b")
         self.assertNotIn("collections/_defaultdict.py", {row["target"] for row in manifest["stdlib"]["files"]})
         stdlib = {row["target"]: row["blob"] for row in manifest["stdlib"]["files"]}
+        self.assertEqual(stdlib["encodings/_win_cp_codecs.py"], "4f8eb886794404f4272c985166c789567e7fbda0")
+        self.assertEqual(stdlib["encodings/mbcs.py"], "baf46cbd4836bda6bb8ddccff7c282048383e0a2")
+        self.assertEqual(stdlib["encodings/oem.py"], "2c3426ba48ba5ad561b800336e65ec2d4c4ec006")
         for patch in json.loads(Path("patches/rustpython/portable.json").read_text()):
             self.assertEqual(stdlib[patch["path"]], patch["blob"])
 

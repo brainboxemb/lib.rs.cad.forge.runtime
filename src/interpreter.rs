@@ -135,6 +135,14 @@ assert ast.parse("a=1")
 assert math.sqrt(9) == 3
 assert BytesIO(b"abc").read() == b"abc"
 assert StringIO("abc").read() == "abc"
+import sys
+if sys.platform == "win32":
+    import codecs
+    from encodings._win_cp_codecs import create_win32_code_page_codec
+    assert create_win32_code_page_codec(1252).encode("é")[0] == b"\xe9"
+    assert codecs.decode(b"\xe9", "cp1252") == "é"
+    for encoding in ("mbcs", "oem"):
+        assert codecs.decode(codecs.encode("Forge", encoding), encoding) == "Forge"
 assert json.loads(call("stub.echo", '{"value":42}')) == {"value":42}
 try:
     call("stub.denied", "{}")

@@ -131,6 +131,12 @@
         "bytes": 5945
       },
       {
+        "path": "Lib/encodings/_win_cp_codecs.py",
+        "target": "encodings/_win_cp_codecs.py",
+        "blob": "4f8eb886794404f4272c985166c789567e7fbda0",
+        "bytes": 1229
+      },
+      {
         "path": "Lib/encodings/aliases.py",
         "target": "encodings/aliases.py",
         "blob": "8b175772c58e0d2ab2a11ee02cd9516963b87ed9",
@@ -147,6 +153,18 @@
         "target": "encodings/latin_1.py",
         "blob": "370160c0cb512f25573985bce277ea2f590a420c",
         "bytes": 1264
+      },
+      {
+        "path": "Lib/encodings/mbcs.py",
+        "target": "encodings/mbcs.py",
+        "blob": "baf46cbd4836bda6bb8ddccff7c282048383e0a2",
+        "bytes": 1211
+      },
+      {
+        "path": "Lib/encodings/oem.py",
+        "target": "encodings/oem.py",
+        "blob": "2c3426ba48ba5ad561b800336e65ec2d4c4ec006",
+        "bytes": 1019
       },
       {
         "path": "Lib/encodings/utf_8.py",
@@ -191,16 +209,16 @@
         "bytes": 4767
       },
       {
-        "path": "Lib/importlib/_bootstrap_external.py",
-        "target": "importlib/_bootstrap_external.py",
-        "blob": "6a828ae75ed34c1fb2148563d4e245dac212a3ca",
-        "bytes": 57685
-      },
-      {
         "path": "Lib/importlib/_bootstrap.py",
         "target": "importlib/_bootstrap.py",
         "blob": "9d911e1dcaba61d4846c151317801f5719a6f4cd",
         "bytes": 57937
+      },
+      {
+        "path": "Lib/importlib/_bootstrap_external.py",
+        "target": "importlib/_bootstrap_external.py",
+        "blob": "6a828ae75ed34c1fb2148563d4e245dac212a3ca",
+        "bytes": 57685
       },
       {
         "path": "Lib/importlib/machinery.py",
