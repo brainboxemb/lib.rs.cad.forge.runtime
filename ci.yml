@@ -8,8 +8,14 @@ toolchain:
   rustpython: "0.6.0"
 lock:
   path: Cargo.lock
-  bootstrap: false
-  pins: {malachite-bigint: "0.12.0"}
+  bootstrap: true
+  pins:
+    malachite-bigint: "0.12.0"
+    rustpython-ruff_python_ast: "0.16.5"
+    rustpython-ruff_python_parser: "0.16.5"
+    rustpython-ruff_python_trivia: "0.16.5"
+    rustpython-ruff_source_file: "0.16.5"
+    rustpython-ruff_text_size: "0.16.5"
 sources:
   inventory: runtime/sources.json
   patches: patches/rustpython/portable.json
@@ -48,6 +54,7 @@ actions:
     command: [python, -m, buildctl.diagnostics]
 profiles:
   plan: {actions: [validate], platforms: [linux], cache: plan}
+  dependency-refresh: {actions: [dependencies], platforms: [linux], cache: dependencies}
   fast: {actions: [unit], platforms: [linux], cache: core}
   runtime: {actions: [runtime], platforms: [linux], cache: runtime}
   diagnostics: {actions: [diagnostics], platforms: [linux], cache: diagnostics}
