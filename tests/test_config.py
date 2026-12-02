@@ -30,6 +30,8 @@ class ConfigurationTests(unittest.TestCase):
     def test_source_pins_match_portable_patches(self):
         manifest = json.loads(Path("runtime/sources.json").read_text())
         self.assertEqual(manifest["forge"]["step"], "step0040")
+        self.assertEqual(manifest["stdlib"]["commit"], "b2626c56dedfbd7d6f516e53f2fc392a514a0b31")
+        self.assertNotIn("collections/_defaultdict.py", {row["target"] for row in manifest["stdlib"]["files"]})
         stdlib = {row["target"]: row["blob"] for row in manifest["stdlib"]["files"]}
         for patch in json.loads(Path("patches/rustpython/portable.json").read_text()):
             self.assertEqual(stdlib[patch["path"]], patch["blob"])

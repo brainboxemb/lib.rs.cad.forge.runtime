@@ -18,20 +18,6 @@
     "blob": "5b646fabca0225b4bb2cecec065f6861e7ed12ae"
   },
   {
-    "path": "io.py",
-    "edits": [
-      {
-        "old": "open, open_code, FileIO, BytesIO",
-        "new": "open, open_code, BytesIO"
-      },
-      {
-        "old": "RawIOBase.register(FileIO)",
-        "new": "if hasattr(_io, 'FileIO'):\n    FileIO = _io.FileIO\n    RawIOBase.register(FileIO)\nelse:\n    __all__.remove('FileIO')"
-      }
-    ],
-    "blob": "63ffadb1d385f99897b9dc9adfccfcb9eff40947"
-  },
-  {
     "path": "inspect.py",
     "edits": [
       {
@@ -75,7 +61,7 @@
         "new": "    def tokeneater(self, type, token, srowcol, erowcol, line):\n        import tokenize\n"
       }
     ],
-    "blob": "3cee85f39a613beb4e7b831120345f1afcab2a00"
+    "blob": "cf61ae943b1624f12ab71475c3978dc14b7bb711"
   },
   {
     "path": "tokenize.py",

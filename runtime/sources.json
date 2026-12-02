@@ -2,7 +2,7 @@
   "schema": 1,
   "stdlib": {
     "repo": "RustPython/RustPython",
-    "commit": "5a4a7e9b4ee23a34b88fad00bf9b189088842458",
+    "commit": "b2626c56dedfbd7d6f516e53f2fc392a514a0b31",
     "files": [
       {
         "path": "Lib/__future__.py",
@@ -13,14 +13,14 @@
       {
         "path": "Lib/_collections_abc.py",
         "target": "_collections_abc.py",
-        "blob": "241d40d57409aeb6deb604a2d798f8d347381e92",
-        "bytes": 32089
+        "blob": "996b094377a6cd66bb3188ff5cdae2570727d28e",
+        "bytes": 32147
       },
       {
         "path": "Lib/_opcode_metadata.py",
         "target": "_opcode_metadata.py",
-        "blob": "4da6e507736fcb317854782fcc54e2bd0e058476",
-        "bytes": 10149
+        "blob": "001a016621c1e88fbc4b2a3992c68058e6aeccf6",
+        "bytes": 10166
       },
       {
         "path": "Lib/_py_abc.py",
@@ -31,14 +31,14 @@
       {
         "path": "Lib/_pydatetime.py",
         "target": "_pydatetime.py",
-        "blob": "70251dbb6535d26c64496e82e19a3eb40d0ff22b",
-        "bytes": 95516
+        "blob": "0f95a57508482370da8e131cf9349e6e3f0af2fb",
+        "bytes": 95596
       },
       {
         "path": "Lib/_pyio.py",
         "target": "_pyio.py",
-        "blob": "116ce4f37ecc1af09e988b203c13a038aa8b3c95",
-        "bytes": 95965
+        "blob": "cc336d2939443cd3f55507d9ae1b8adcf875b127",
+        "bytes": 96048
       },
       {
         "path": "Lib/_sitebuiltins.py",
@@ -61,8 +61,8 @@
       {
         "path": "Lib/annotationlib.py",
         "target": "annotationlib.py",
-        "blob": "832d160de7f4e596f7e451f28cd6b8479ba312f3",
-        "bytes": 42522
+        "blob": "5c9a0812646f8149eb4afa4da1fdaafeb5422bf3",
+        "bytes": 44420
       },
       {
         "path": "Lib/ast.py",
@@ -73,8 +73,8 @@
       {
         "path": "Lib/base64.py",
         "target": "base64.py",
-        "blob": "f95132a42740517665dd4a75678aa3a29191165a",
-        "bytes": 22029
+        "blob": "0f84420d7a20629b679c07d44c13c37e13ae7ef1",
+        "bytes": 22301
       },
       {
         "path": "Lib/bisect.py",
@@ -85,14 +85,8 @@
       {
         "path": "Lib/collections/__init__.py",
         "target": "collections/__init__.py",
-        "blob": "3d3bbd7a39a03e8fd79be89c9c8eaf9a2c60210e",
-        "bytes": 52991
-      },
-      {
-        "path": "Lib/collections/_defaultdict.py",
-        "target": "collections/_defaultdict.py",
-        "blob": "b9c6c4961394b904d785001818ccf3af235b2fe4",
-        "bytes": 1697
+        "blob": "0aeca1ed7e5a743cbda8e893b3abca9c4e51fbbf",
+        "bytes": 53021
       },
       {
         "path": "Lib/contextlib.py",
@@ -115,8 +109,8 @@
       {
         "path": "Lib/dataclasses.py",
         "target": "dataclasses.py",
-        "blob": "c8dbb247745ab70559123fc640b87a9f38da42dd",
-        "bytes": 71358
+        "blob": "242a6d2ffc23b29a9e710bb0f0a9dd3e38e2a5ce",
+        "bytes": 71537
       },
       {
         "path": "Lib/datetime.py",
@@ -133,14 +127,14 @@
       {
         "path": "Lib/encodings/__init__.py",
         "target": "encodings/__init__.py",
-        "blob": "298177eb8003a7af233fc286f2dfd954cb0cfd2d",
-        "bytes": 5809
+        "blob": "8548bbe04ad37c90c07867f79229624d759369bd",
+        "bytes": 5945
       },
       {
         "path": "Lib/encodings/aliases.py",
         "target": "encodings/aliases.py",
-        "blob": "4ecb6b6e297a13b31b49394251c7a2a068752c71",
-        "bytes": 15957
+        "blob": "8b175772c58e0d2ab2a11ee02cd9516963b87ed9",
+        "bytes": 16255
       },
       {
         "path": "Lib/encodings/ascii.py",
@@ -163,8 +157,8 @@
       {
         "path": "Lib/enum.py",
         "target": "enum.py",
-        "blob": "b4551da1c17187b79b438c8b20cc3db1cf6a6452",
-        "bytes": 85442
+        "blob": "87b2f2ab7ebf0a6d9e27c9373ca622d2f5d20673",
+        "bytes": 85450
       },
       {
         "path": "Lib/fnmatch.py",
@@ -175,8 +169,8 @@
       {
         "path": "Lib/functools.py",
         "target": "functools.py",
-        "blob": "df4660eef3fe820d2396b69ec4541f6e66c8be4b",
-        "bytes": 43561
+        "blob": "e8ccc2795d28087cbea6c81b5439a926f6164836",
+        "bytes": 43564
       },
       {
         "path": "Lib/genericpath.py",
@@ -187,8 +181,8 @@
       {
         "path": "Lib/glob.py",
         "target": "glob.py",
-        "blob": "f1a87c82fc558540ee574f11f8b11d6a2dee6ff8",
-        "bytes": 19758
+        "blob": "173272ba38f63773ce797a56787d9f1197db1c0b",
+        "bytes": 20775
       },
       {
         "path": "Lib/importlib/__init__.py",
@@ -199,14 +193,14 @@
       {
         "path": "Lib/importlib/_bootstrap_external.py",
         "target": "importlib/_bootstrap_external.py",
-        "blob": "95ce14b2c3942ef9b939c18e0a1919d57cd2c2c3",
-        "bytes": 57663
+        "blob": "6a828ae75ed34c1fb2148563d4e245dac212a3ca",
+        "bytes": 57685
       },
       {
         "path": "Lib/importlib/_bootstrap.py",
         "target": "importlib/_bootstrap.py",
-        "blob": "499da1e04efea8d3442cc05622d5b066cd311aba",
-        "bytes": 57459
+        "blob": "9d911e1dcaba61d4846c151317801f5719a6f4cd",
+        "bytes": 57937
       },
       {
         "path": "Lib/importlib/machinery.py",
@@ -223,26 +217,26 @@
       {
         "path": "Lib/inspect.py",
         "target": "inspect.py",
-        "blob": "3cee85f39a613beb4e7b831120345f1afcab2a00",
-        "bytes": 127285
+        "blob": "cf61ae943b1624f12ab71475c3978dc14b7bb711",
+        "bytes": 127725
       },
       {
         "path": "Lib/io.py",
         "target": "io.py",
-        "blob": "63ffadb1d385f99897b9dc9adfccfcb9eff40947",
-        "bytes": 4736
+        "blob": "2a07c9bcbbbc52753f522ab84ba96fb9b31d96cb",
+        "bytes": 4932
       },
       {
         "path": "Lib/json/__init__.py",
         "target": "json/__init__.py",
-        "blob": "9eaa4f3fbc16793adc061f9f5ee9dd0aab159b20",
-        "bytes": 14066
+        "blob": "800cc37f6afe31d86345d7b4d0ce9cf08efe8082",
+        "bytes": 14132
       },
       {
         "path": "Lib/json/decoder.py",
         "target": "json/decoder.py",
-        "blob": "db87724a8972d81fd45b58ed1b8710dd5f5886b9",
-        "bytes": 13191
+        "blob": "04e000e07608003db1620633145e4493e9fe647c",
+        "bytes": 13195
       },
       {
         "path": "Lib/json/encoder.py",
@@ -271,14 +265,14 @@
       {
         "path": "Lib/logging/__init__.py",
         "target": "logging/__init__.py",
-        "blob": "357d127c09048226780c7ac60db1e1ab792efd0f",
-        "bytes": 84171
+        "blob": "9005f1ef865c9096e6035feb7a53a98f8dade705",
+        "bytes": 83833
       },
       {
         "path": "Lib/ntpath.py",
         "target": "ntpath.py",
-        "blob": "01f060e70beed96f525b6f98e396ab69ba4da600",
-        "bytes": 30886
+        "blob": "36da5b7cb0fb2a6afc36ca789f0b704aa2aea427",
+        "bytes": 30905
       },
       {
         "path": "Lib/numbers.py",
@@ -301,8 +295,8 @@
       {
         "path": "Lib/os.py",
         "target": "os.py",
-        "blob": "ac03b4163906a57852162b1b98d126da398e031b",
-        "bytes": 41959
+        "blob": "9bb00f45f0121fd94420c1a3b9a2d432ea301f3a",
+        "bytes": 41958
       },
       {
         "path": "Lib/pathlib/__init__.py",
@@ -343,8 +337,8 @@
       {
         "path": "Lib/random.py",
         "target": "random.py",
-        "blob": "86d562f0b8aaf60eece0f1c1c8e240cd499b049e",
-        "bytes": 37259
+        "blob": "0e6a183d179f48811ad56b48496b931a7253c726",
+        "bytes": 37553
       },
       {
         "path": "Lib/re/__init__.py",
@@ -391,8 +385,8 @@
       {
         "path": "Lib/shutil.py",
         "target": "shutil.py",
-        "blob": "8d8fe14556782255671d32be5013a7cb58dae1cb",
-        "bytes": 60568
+        "blob": "a3a112f69541ef3f452c0762e5e67b26f191f9de",
+        "bytes": 60235
       },
       {
         "path": "Lib/signal.py",
@@ -415,14 +409,14 @@
       {
         "path": "Lib/subprocess.py",
         "target": "subprocess.py",
-        "blob": "578d7b95d05d7b5d4e97a6ffa9b1b5e415e83f1a",
-        "bytes": 90781
+        "blob": "52b7b7117703d71e835a90af45b54faa567bacd9",
+        "bytes": 90732
       },
       {
         "path": "Lib/tempfile.py",
         "target": "tempfile.py",
-        "blob": "5e3ccab5f48502b3fb51961c5106a7b13b4ed151",
-        "bytes": 32875
+        "blob": "6c036d2fd51cb0f0522e47ccbde32c6616d1782e",
+        "bytes": 33112
       },
       {
         "path": "Lib/textwrap.py",
@@ -451,26 +445,26 @@
       {
         "path": "Lib/traceback.py",
         "target": "traceback.py",
-        "blob": "5a34a2b87b6df8102799ba7d6eb283db5f0cb468",
-        "bytes": 70248
+        "blob": "227ca8efa172543a596337ef467bb6de10b6428c",
+        "bytes": 70064
       },
       {
         "path": "Lib/types.py",
         "target": "types.py",
-        "blob": "fa6324fb434db576d9702d3eba969c423fdac9fd",
-        "bytes": 11459
+        "blob": "60a4b22c200a802fc34f0cd7e47ef4c6610d0217",
+        "bytes": 11464
       },
       {
         "path": "Lib/typing.py",
         "target": "typing.py",
-        "blob": "380211183a41335123ed1a277d62d349e5863786",
-        "bytes": 135278
+        "blob": "2b4389b2967d12885b8547fcaa79ae969ee25c47",
+        "bytes": 136036
       },
       {
         "path": "Lib/uuid.py",
         "target": "uuid.py",
-        "blob": "313f2fc46cb34611ac505770543aac8547985137",
-        "bytes": 38116
+        "blob": "043ad7bcbde8493657cf68a5ca40f5c473fb3b5d",
+        "bytes": 38286
       },
       {
         "path": "Lib/warnings.py",
