@@ -79,3 +79,7 @@ Read AGENTS.md, docs/plan.md, docs/handoff.md and the applicable approved change
 ## Reproducible checkout
 
 Use LF for tracked text files, including on Windows. The repository .gitattributes enforces this for fresh checkouts. Build input tests detect CRLF in the local sources that feed frozen Python and Cargo; do not normalize upstream downloaded blobs, whose exact Git hashes are verified.
+
+## Independent platform CI
+
+Use Actions → CI → Run workflow with a branch, profile and platform selection. `configured` follows build.yml and the normal Linux-first qualification. Explicit `linux`, `windows`, `linux-windows` or `all` selects runners directly without a planning job; use `preview` for Windows or Linux+Windows, and `qualify` for all three. Secondary runners resolve the declared compatible profile. Full qualification still requires matching evidence from every required platform, and no consumer pin changes merely because CI infrastructure changes. Publication, when applicable, is separate from build execution.
