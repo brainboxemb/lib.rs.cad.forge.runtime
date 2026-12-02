@@ -48,4 +48,5 @@ result = {
     "generated_ast": runtime_location("pass\nfail()\n", True),
     "nested_ast": runtime_location("def build():\n    x = 'café'\n    fail()\nbuild()\n", True),
 }
-print(json.dumps(result, sort_keys=True))
+if __name__ == "__main__":
+    print(json.dumps(result, sort_keys=True))

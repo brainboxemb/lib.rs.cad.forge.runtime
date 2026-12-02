@@ -1,3 +1,3 @@
-# Qualify the embedded runtime with independent IR parity on Linux.
+# Explicit dependency update for upstream syntax-range fix.
 schema: 1
-profile: runtime
+profile: dependency-refresh

@@ -237,7 +237,7 @@ result = json.dumps({"ok":True})
     #[test]
     fn embedded_ast_matches_cpython_locations() {
         let value = std::thread::Builder::new().stack_size(32 * 1024 * 1024).spawn(|| {
-            let script = concat!(include_str!("../tests/fixtures/source_locations.py"),
+            let script = concat!("__name__ = '_embedded_probe'\n", include_str!("../tests/fixtures/source_locations.py"),
                                  "\nresult = json.dumps(result)\n");
             run(&Request {source:"pass",filename:"document://test/model.py"}, None, script).unwrap()
         }).unwrap().join().unwrap();

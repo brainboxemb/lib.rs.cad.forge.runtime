@@ -13,3 +13,5 @@ Do not start a cross-platform gate until Linux succeeds. Known source-location f
 Step0001A: fast gate passed twice (46897411687, 46897816003), Linux only. Verified Cargo.lock committed; normal builds cannot generate a new lock. Next: isolated 0001B native interpreter gate. No WASM/Remote/plugin qualification claimed.
 
 0001B current: common Native interpreter, IR, parameter, output and scripted host execution/denial passed in 46900353902. Strict diagnostics still fails. Investigate pinned upstream fixes using the separate diagnostics profile; do not treat that result as a green runtime gate. Next, decide a compatible shared interpreter upgrade/backport before qualifying WASM and consumer adapters.
+
+Preview order clarified 2026-12-02: prioritize native shared runtime → Remote real CLI geometry → Linux desktop → Windows preview. WASM/plugin adaptation can follow the native preview; both adapters must qualify before the shared production release. The 0.6.0 candidate passed 11/11 embedded IR models and 4/5 strict diagnostic cases; try the immutable upstream syntax-range fix, retain exact diagnostic gate. No production migration or release yet.
