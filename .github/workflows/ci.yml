@@ -41,7 +41,7 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: .cache
-          key: inputs-${{ hashFiles('build.yml', 'runtime/sources.json', 'patches/**') }}
+          key: inputs-${{ steps.plan.outputs.input_key }}
       - env:
           BUILD_PROFILE: ${{ steps.plan.outputs.profile }}
         run: python -m buildctl run

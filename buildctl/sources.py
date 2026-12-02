@@ -66,7 +66,8 @@ def prepare(root: Path, config: dict, evidence: Path) -> None:
             path.write_bytes(data)
             patched.append({"path": row["path"], "original_blob": row["blob"],
                             "sha256": hashlib.sha256(data).hexdigest()})
-        shutil.copytree(root / "python/_forge_runtime", stage / "_forge_runtime")
+        shutil.copytree(root / "python/_forge_runtime", stage / "_forge_runtime",
+                        ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
         records = [{"path": p.relative_to(stage).as_posix(), "sha256": hashlib.sha256(p.read_bytes()).hexdigest()}
                    for p in sorted(stage.rglob("*.py"))]
         if destination.exists():

@@ -1,15 +1,12 @@
 """Run planned actions with evidence, without workflow-specific logic."""
-import hashlib
 import json
 import os
 from pathlib import Path
-import shutil
 import subprocess
 import sys
 import time
-import tomllib
 
-from .sources import prepare
+from . import lock, sources
 
 
 class Runner:
@@ -33,7 +30,7 @@ class Runner:
                     elif action["handler"] == "lock":
                         self.lock()
                     elif action["handler"] == "sources":
-                        prepare(self.root, self.config["sources"], self.output / "sources.json")
+                        sources.prepare(self.root, self.config["sources"], self.output / "sources.json")
                     else:
                         raise ValueError("Unsupported handler")
                     entry["result"] = "passed"
@@ -50,19 +47,7 @@ class Runner:
             self.write_report()
 
     def lock(self) -> None:
-        path = self.root / "Cargo.lock"
-        # Bootstrap once, export exact resolution for commit; subsequent runs must be locked.
-        if not path.exists():
-            self.command("lock-bootstrap", ["cargo", "generate-lockfile"])
-            packages = tomllib.loads(path.read_text(encoding="utf-8"))["package"]
-            versions = {p["version"] for p in packages if p["name"] == "malachite-bigint"}
-            for version in sorted(versions - {"0.9.2"}):
-                self.command("lock-align", ["cargo", "update", "-p", f"malachite-bigint@{version}", "--precise", "0.9.2"])
-        packages = tomllib.loads(path.read_text(encoding="utf-8"))["package"]
-        if {p["version"] for p in packages if p["name"] == "malachite-bigint"} != {"0.9.2"}:
-            raise ValueError("RustPython BigInt ABI mismatch")
-        shutil.copyfile(path, self.output / "Cargo.lock")
-        self.report["lock_sha256"] = hashlib.sha256(path.read_bytes()).hexdigest()
+        self.report["lock_sha256"] = lock.prepare(self.root, self.config["lock"], self.output, self.command)
 
     def command(self, name: str, argv: list[str]) -> None:
         args = [sys.executable if argv[0] == "python" else argv[0], *argv[1:]]

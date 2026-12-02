@@ -4,6 +4,11 @@ toolchain:
   rust: "1.99.1"
   python: "3.12"
   rustpython: "0.5.0"
+lock:
+  path: Cargo.lock
+  bootstrap: true
+  pins: {malachite-bigint: "0.9.2"}
+cache_inputs: [build.yml, runtime/sources.json, patches/rustpython/portable.json]
 sources:
   inventory: runtime/sources.json
   patches: patches/rustpython/portable.json
