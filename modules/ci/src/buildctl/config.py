@@ -63,7 +63,7 @@ def resolve(actions: dict, selected: list[str]) -> list[str]:
 
 
 def select(config: dict, requested: str = "") -> dict:
-    profile = requested or config["default_profile"]
+    profile = requested or config["selected_profile"]
     if profile not in config["profiles"]:
         raise ValueError(f"Unknown profile: {profile}")
     spec = config["profiles"][profile]

@@ -11,8 +11,10 @@ from buildctl.sources import git_blob, patch_bytes, safe_path, verify
 class ConfigurationTests(unittest.TestCase):
     def test_default_and_explicit_gate(self):
         config = load(Path("build.yml"))
-        self.assertEqual(select(config)["actions"], ["validate", "dependencies", "unit"])
-        self.assertEqual(select(config)["matrix"], [])
+        self.assertEqual(config["default_profile"], "fast")
+        self.assertEqual(select(config)["profile"], config["selected_profile"])
+        self.assertEqual(select(config, "fast")["actions"], ["validate", "dependencies", "unit"])
+        self.assertEqual(select(config, "fast")["matrix"], [])
         self.assertEqual(select(config, "runtime")["actions"][-1], "runtime")
         self.assertEqual(select(config, "qualify")["matrix"], ["windows-latest", "macos-latest"])
         self.assertEqual(select(config, "qualify")["secondary_profile"], "runtime")
