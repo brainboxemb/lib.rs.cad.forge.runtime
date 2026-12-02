@@ -1,0 +1,76 @@
+# Developer manual — Forge Runtime
+
+## Responsibility and boundaries
+
+This Rust crate embeds one exact RustPython/Forge implementation for consumers. Its public surface is defined in src/lib.rs and src/contract.rs: Request, Host, HostError, RuntimeError, MAX_SOURCE_BYTES and, with the interpreter feature, compile and execute. UI, MCP/WIT transport, permissions, transaction boundaries, worker process lifecycle and publication belong to the consumer. Native accepts trusted local source only and is not a security sandbox. WASM currently returns a not-qualified error; do not extend the plugin's fixed-fixture policy implicitly.
+
+## Reproduce the pinned library
+
+Use Git, CPython 3.12, Rust 1.99.1 and the relevant native toolchain. On Linux install libffi development headers if required by the native dependency toolchain. No CAD installation is needed for runtime tests. From a checkout at the exact intended commit:
+
+```sh
+python -m pip install -r requirements-build.txt
+python modules/ci/run.py --dry-run
+python modules/ci/run.py --profile fast
+python modules/ci/run.py --profile runtime
+```
+
+Root ci.yml is durable policy; build.yml is selection only. The runtime profile validates the committed lock, obtains verified source blobs, applies the exact compatibility patches, generates independent CPython references, and runs the embedded interpreter tests. It does not patch Forge. To prepare only sources for an external consumer, use:
+
+```sh
+python modules/ci/run.py --profile fast --action prepare-forge
+```
+
+Keep runtime/sources.json (exact upstream commits, paths, blobs, sizes), patches/rustpython/portable.json and Cargo.lock under review. Do not silently refresh any of them. The current qualified native interpreter is RustPython 0.6.1 development commit a40334179123949fbeef1cdc7557539c06cd187b, exact dependency pins in ci.yml. Frozen Python files are generated under src/frozen; do not commit generated files or substitute system Python for the embedded test.
+
+## Consumer contract
+
+Use an immutable qualified runtime checkout, enable feature interpreter in the consumer's Cargo dependency, prepare its frozen sources before compilation and validate the consumer lock against the runtime policy. The Remote currently pins 6f92d9a707adcdb7b1d636072eadffe4e82152fb (Linux runtime qualification run 46908688816). A newer commit is not automatically a qualified replacement.
+
+Request.source is nonempty UTF-8 of at most 64 KiB; Request.filename is a stable nonempty identity of at most 1024 bytes with no NUL. The returned diagnostic uses that identity, which can be a document URI instead of a disk path.
+
+Example compile-only call (the native consumer owns the worker stack and lifecycle):
+
+```rust
+use forge_runtime::{compile, Request};
+
+fn main() -> Result<(), String> {
+    let source = "from forge import Box\nmodel = Box(20, 10, 5)\n";
+    let result = std::thread::Builder::new()
+        .stack_size(32 * 1024 * 1024)
+        .spawn(move || {
+            compile(&Request {
+                source,
+                filename: "document://example/model.py",
+            }).map_err(|error| error.0)
+        })
+        .map_err(|error| error.to_string())?
+        .join()
+        .map_err(|_| "Interpreter thread panicked".to_owned())??;
+    println!("{result}");
+    if result["ok"] != true {
+        return Err("Model compilation failed; inspect diagnostic".into());
+    }
+    Ok(())
+}
+```
+
+compile evaluates trusted model source and returns IR, not actual geometry. execute takes an Rc<dyn Host> created on the worker thread and returns model results based on the host. A Host implementation must authorize each command and distinguish HostError::PermissionDenied from HostError::CommandFailed. The runtime does not make authorization decisions or implement CAD rollback; never treat an arbitrary host callback as permission to mutate a real design. Do not use a scripted success peer for production CAD. The consumer must own timeouts, process cleanup and transaction/staging policy. The 32 MiB native worker stack is the tested adapter setting; stack/recursion safety checks remain enabled.
+
+There are two failure layers: a Rust RuntimeError indicates a boundary/runtime failure; a returned JSON object with ok=false contains model-level diagnostic information. Check both. Keep bounded stdout/stderr log evidence distinct from the JSON protocol. On a model error, do not publish partial geometry. Do not infer native geometric acceptance from compile, a stub or a reference comparison.
+
+## Qualification
+
+| Profile | Purpose |
+| --- | --- |
+| plan | Python build/controller tests |
+| fast | Locked core contract, no embedded interpreter |
+| runtime | Frozen sources, CPython parity, embedded runtime and strict diagnostics |
+| diagnostics | Linux official upstream comparison experiment; not the embedded gate |
+| qualify | Linux runtime first, then Windows/macOS when explicitly required |
+
+The strict native gate includes seven Rust tests (one contract unit and six interpreter tests), independent CPython parity for eleven pinned models, five raw AST location cases and five strict Forge error-location cases. See build/report.json, build/sources.json and build/ir-references.json. Keep per-run evidence. Actual geometry and desktop behavior are validated separately by the Remote/host adapter. WASM, plugin permissions, entropy and rollback require their own gates before a shared production release.
+
+## Change workflow
+
+Read AGENTS.md, docs/plan.md, docs/handoff.md and the applicable approved change. Use short-lived branches into dev, retain exact evidence, and keep main stable. CI structure is shared with Remote; keep generic GitHub actions free of application-specific logic. Do not merge a failing qualification or upgrade a consumer pin solely because documentation changed.
