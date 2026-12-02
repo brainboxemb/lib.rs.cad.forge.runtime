@@ -1,3 +1,3 @@
-# Lightweight verification of runner-local toolchain isolation.
+# Qualify runtime with isolated compiler; independent Windows via Build.
 schema: 1
-profile: fast
+profile: runtime
