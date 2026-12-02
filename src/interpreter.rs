@@ -130,6 +130,9 @@ import encodings
 import ast, json, math, contextlib, contextvars, dataclasses, enum, typing
 from _io import BytesIO, StringIO
 from forge import Box, Sketch, Component
+from fnmatch import fnmatchcase
+assert fnmatchcase('Edge12', 'Edge*')
+assert not fnmatchcase('edge12', 'Edge*')
 from _forge_host import call
 assert ast.parse("a=1")
 assert math.sqrt(9) == 3
