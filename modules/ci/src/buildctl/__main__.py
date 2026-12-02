@@ -1,0 +1,44 @@
+"""Select a build and invoke the modular Runtime controller."""
+import argparse
+import json
+import os
+from pathlib import Path
+
+from .ci_support import prepare_runner, runner_plan, write_outputs
+from .config import load, resolve, select
+from .runner import Runner
+
+ROOT = Path(__file__).resolve().parents[4]
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--profile", default=os.environ.get("BUILD_PROFILE", ""))
+    parser.add_argument("--action", action="append")
+    parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--prepare-runner", action="store_true")
+    parser.add_argument("--github-output", type=Path)
+    args = parser.parse_args()
+    if args.action and (args.github_output or args.prepare_runner):
+        parser.error("CI uses a configured profile, not an action override")
+    config = load(ROOT / "build.yml")
+    base = select(config, args.profile)
+    if args.action:
+        base["actions"] = resolve(config["actions"], args.action)
+        base["matrix"] = []
+    plan = runner_plan(ROOT, config, base)
+    if plan["matrix"] and not (ROOT / config["lock"]["path"]).is_file():
+        raise ValueError("Cross-platform qualification requires a committed lock")
+    print(json.dumps(plan, indent=2), flush=True)
+    if args.github_output:
+        write_outputs(args.github_output, plan)
+    if args.dry_run:
+        return 0
+    if args.prepare_runner:
+        prepare_runner(config, plan)
+        return 0
+    return Runner(ROOT, config, plan).run()
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
