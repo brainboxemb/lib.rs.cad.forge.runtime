@@ -13,6 +13,16 @@ sources:
   inventory: runtime/sources.json
   patches: patches/rustpython/portable.json
   destination: src/frozen
+diagnostics_candidate:
+  commit: ce89eaa6b02fac64a5e3881d5a3aaaa19f0cffac
+  tag: 2026-11-30-main-110
+  assets:
+    interpreter:
+      name: rustpython-release-Linux-x86_64-unknown-linux-gnu
+      sha256: 8ae55efed457952fdaf17de60e4ed641803f1a63102a3206d99ac918ace9c23d
+    stdlib:
+      name: rustpython-lib.zip
+      sha256: 5cf00a0389ec83b7a603cc1e1a54ed11560a038898e1e68b665f7a1fedd148be
 actions:
   validate:
     needs: []
@@ -29,8 +39,12 @@ actions:
   runtime:
     needs: [unit, prepare-forge]
     command: [cargo, test, --locked, --features, interpreter, --lib]
+  diagnostics:
+    needs: [validate]
+    command: [python, -m, buildctl.diagnostics]
 profiles:
   plan: {actions: [validate], platforms: [linux], cache: plan}
   fast: {actions: [unit], platforms: [linux], cache: core}
   runtime: {actions: [runtime], platforms: [linux], cache: runtime}
+  diagnostics: {actions: [diagnostics], platforms: [linux], cache: diagnostics}
   qualify: {actions: [runtime], platforms: [linux, windows, macos], secondary_profile: runtime, cache: runtime}
