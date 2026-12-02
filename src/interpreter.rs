@@ -93,7 +93,7 @@ mod _forge_host {
             let slot = slot.try_borrow().map_err(|_| vm.new_runtime_error("Host callback already active"))?;
             let host = slot.as_ref().ok_or_else(|| vm.new_runtime_error("No host adapter"))?;
             host.call(&name, params).map(|value| value.to_string()).map_err(|error| match error {
-                HostError::PermissionDenied(message) => vm.new_exception_msg(vm.ctx.exceptions.permission_error.to_owned(), message.into()),
+                HostError::PermissionDenied(message) => vm.new_os_subtype_error(vm.ctx.exceptions.permission_error.to_owned(), None, message).upcast(),
                 HostError::CommandFailed(message) => vm.new_runtime_error(message),
             })
         })
