@@ -4,6 +4,9 @@ All notable changes to the shared Forge runtime are recorded here. No published 
 
 ## [Unreleased]
 
+### Changed
+- Frozen Forge DEV snapshot updated to Step0050, including curved and straight slots, new primitives and parameter publication; exact qualification pending (#13).
+
 ### Fixed
 - Enforce LF for tracked text files and validate local build input bytes, so frozen runtime source hashes and Cargo.lock are identical across native platforms ([#6](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/issues/6)). Linux and Windows qualification passed in 46926392899.
 

@@ -74,6 +74,7 @@ def prepare(root: Path, config: dict, evidence: Path) -> None:
             shutil.rmtree(destination)
         shutil.copytree(stage, destination)
     evidence.write_text(json.dumps({"forge": manifest["forge"]["commit"], "stdlib": manifest["stdlib"]["commit"],
+                                    "forge_step": manifest["forge"]["step"], "forge_package_version": manifest["forge"]["package_version"],
                                     "files": records, "patches": patched}, indent=2), encoding="utf-8")
 
 
