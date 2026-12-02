@@ -24,9 +24,16 @@ impl Request<'_> {
 #[derive(Debug)]
 pub struct RuntimeError(pub String);
 
+/// Preserve the host's authoritative permission denial separately from command failure.
+#[derive(Debug)]
+pub enum HostError {
+    PermissionDenied(String),
+    CommandFailed(String),
+}
+
 /// Consumers authorize calls and own transaction boundaries; this is not a permission grant.
 pub trait Host {
-    fn call(&self, command: &str, params: Value) -> Result<Value, RuntimeError>;
+    fn call(&self, command: &str, params: Value) -> Result<Value, HostError>;
 }
 
 #[cfg(test)]

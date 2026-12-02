@@ -1,6 +1,6 @@
 //! Shared runtime contract. No UI, WIT, MCP, filesystem or process orchestration.
 mod contract;
-pub use contract::{Host, Request, RuntimeError, MAX_SOURCE_BYTES};
+pub use contract::{Host, HostError, Request, RuntimeError, MAX_SOURCE_BYTES};
 
 #[cfg(feature = "interpreter")]
 mod interpreter;
