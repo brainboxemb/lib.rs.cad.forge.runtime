@@ -13,3 +13,11 @@
 - Continue through as many approved steps as possible in each work session. Do not stop just to report progress or request approval already granted. Inspect CI, diagnose and repair failures, run risk-appropriate gates, update evidence and proceed when qualified.
 - While external tests run, use independent approved work without cancelling or bypassing the required gate. Stop only for a genuine user decision, missing access/evidence that cannot be resolved, manual acceptance, or execution limits. Clearly report remaining blockers and never imply unattended continuation.
 - Keep consumer-facing instructions and developer documentation current; preserve exact qualified consumer pins until a new runtime revision has independently passed the appropriate gate.
+
+## Milestone integration and PR size
+
+- Plan bounded PRs around independently verifiable milestones (for example CI foundation, runtime contract, native qualification, platform repair, consumer adapter), not one PR for the entire roadmap or a PR for every small fix. Multiple related corrections may share the same PR while its acceptance gate is being resolved.
+- When a milestone passes its agreed risk-appropriate gate, record the exact evidence and squash merge its short-lived branch into dev. Do not keep a qualified library foundation in draft merely because a different repository, a later feature or manual consumer acceptance is still in progress.
+- Promote stable, qualified dev milestones to main via a separate merge-commit PR at meaningful checkpoints. Main can contain a clearly scoped Native-only experimental foundation before WASM/plugin support exists. A main promotion does not itself authorize a production release or publish an unsupported feature.
+- Start the next milestone on a fresh short-lived branch from current dev. Keep immutable consumer pins reachable until consumers have deliberately migrated to an equivalent qualified permanent-lane revision. Never rewrite a qualified revision or change a consumer pin during an active qualification just to tidy history.
+- Keep working through subsequent approved milestones within the session; merging is a checkpoint, not a reason to stop. If a later gate fails, isolate its correction from the accepted milestone instead of extending an already completed PR.
