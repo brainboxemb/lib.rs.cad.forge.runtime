@@ -43,8 +43,8 @@ def prepare(root: Path) -> None:
         shutil.copytree(root / config["destination"] / "forge", reference / "forge")
         records = []
         models = sorted(fixtures.glob("*/model.py"))
-        if len(models) != 21 or len(items) != 42:
-            raise ValueError("Incomplete Step0050 fixture set")
+        if len(models) != 28 or len(items) != 56:
+            raise ValueError("Incomplete Step0052 fixture set")
         for model in models:
             expected = yaml.safe_load(model.with_name("expected-ir.yml").read_text(encoding="utf-8"))
             observed = _compile(reference, model)
