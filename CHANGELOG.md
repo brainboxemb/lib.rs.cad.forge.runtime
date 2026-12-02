@@ -1,0 +1,22 @@
+# Changelog
+
+All notable changes to the shared Forge runtime are recorded here. No published production release yet.
+
+## [Unreleased]
+
+### Fixed
+- Enforce LF for tracked text files and validate local build input bytes, so frozen runtime source hashes and Cargo.lock are identical across native platforms ([#6](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/issues/6)). Linux and Windows qualification passed in 46926392899.
+
+## Initial native foundation — 2026-12-02
+
+Qualified experimental native foundation, not a tagged release.
+
+### Added
+- Shared Rust interface for embedded Forge compilation and host execution, with structured diagnostics, independent CPython model parity and exact source/dependency provenance.
+- Pinned frozen Forge and RustPython, shared native Linux and Windows runtime qualification, build profiles and developer documentation.
+
+### Fixed
+- Preserve original model source locations using the upstream RustPython parser correction.
+- Repair Windows minimal host_env compilation without enabling ctypes; include the required upstream Windows codec modules in the frozen inventory.
+
+Native qualification: run 46921703050. WASM/plugin migration and production release remain separate.

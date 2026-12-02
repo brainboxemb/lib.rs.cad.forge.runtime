@@ -1,6 +1,6 @@
 # Development rules
 
-- Read docs/plan.md, docs/handoff.md and the applicable change before implementation. main stable, dev active, short-lived step branches into dev by squash. No unqualified consumer pins or release.
+- Read docs/plan.md, docs/handoff.md and the applicable change before implementation. main stable, dev active, short-lived work branches into dev by squash. No unqualified consumer pins or release.
 - One portable runtime implementation, source inventory, stdlib compatibility patch set and diagnostics contract. Consumer-specific WIT, MCP, process, UI, permissions and transactions remain adapters. No patches to vendored Forge. Do not copy WASM deterministic entropy workarounds into native execution. Preserve the fixed-fixture-only WASM policy until explicitly approved.
 - No silent lock upgrades. Bootstrap once, commit verified Cargo.lock, use --locked. No weakening the existing diagnostic contract to pass a gate.
 
@@ -21,3 +21,11 @@
 - Promote stable, qualified dev milestones to main via a separate merge-commit PR at meaningful checkpoints. Main can contain a clearly scoped Native-only experimental foundation before WASM/plugin support exists. A main promotion does not itself authorize a production release or publish an unsupported feature.
 - Start the next milestone on a fresh short-lived branch from current dev. Keep immutable consumer pins reachable until consumers have deliberately migrated to an equivalent qualified permanent-lane revision. Never rewrite a qualified revision or change a consumer pin during an active qualification just to tidy history.
 - Keep working through subsequent approved milestones within the session; merging is a checkpoint, not a reason to stop. If a later gate fails, isolate its correction from the accepted milestone instead of extending an already completed PR.
+
+## Issue-driven development and changelog
+
+- Record maintainer feedback, defects and features in normal GitHub issues before implementation. Group related changes in one issue with acceptance criteria and relevant reproduction/evidence.
+- Create a short-lived branch from dev named `issue/<issue-number>-<short-description>`. Established `fix/`, `feature/`, `docs/` and `chore/` prefixes are also valid for appropriate work, with issue numbers where applicable. Do not introduce numbered `step/NNNN-*` branches for routine work. Historical change documents are not a competing work queue.
+- Open a PR linked to the issue by number; group related fixes, retain existing CI history and close the issue when the agreed acceptance is met. Do not postpone integration of an independently qualified milestone merely because a different issue remains open.
+- Maintain root CHANGELOG.md in the same PR as each notable consumer-facing change or reproducibility fix. Use Unreleased and Added/Changed/Fixed/Removed headings as applicable. Record actual behavior and compatibility changes, not CI polling or every internal commit. Move entries into a dated version section only during an explicitly authorized release; never invent a version, tag or release.
+- Keep plan/handoff for roadmap and technical evidence, not as a substitute for issues and changelog. Keep dev/main and autonomous continuation rules.
