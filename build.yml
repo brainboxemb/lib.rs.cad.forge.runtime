@@ -1,3 +1,3 @@
-# Explicit Ruff ABI dependency correction; stable policy is in ci.yml.
+# Qualify the embedded runtime with independent IR parity on Linux.
 schema: 1
-profile: dependency-refresh
+profile: runtime
