@@ -209,6 +209,20 @@ result = json.dumps({"ok":True})
     }
 
     #[test]
+    fn embedded_ast_matches_cpython_locations() {
+        let value = std::thread::Builder::new().stack_size(32 * 1024 * 1024).spawn(|| {
+            let script = concat!(include_str!("../tests/fixtures/source_locations.py"),
+                                 "\nresult = json.dumps(result)\n");
+            run(&Request {source:"pass",filename:"document://test/model.py"}, None, script).unwrap()
+        }).unwrap().join().unwrap();
+        assert_eq!(value, serde_json::json!({
+            "syntax_unclosed":["document://test/model.py",2],
+            "syntax_invalid":["document://test/model.py",3],
+            "plain_ast":[2], "generated_ast":[2], "nested_ast":[4,3]
+        }), "Embedded AST locations must match the independent CPython fixture");
+    }
+
+    #[test]
     fn strict_diagnostics() {
         let cases = [
             ("from forge import Box\nmodel = Box(\n", "MODEL_SYNTAX_ERROR", 2),

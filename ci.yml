@@ -8,7 +8,7 @@ toolchain:
   rustpython: "0.6.0"
 lock:
   path: Cargo.lock
-  bootstrap: true
+  bootstrap: false
   pins: {malachite-bigint: "0.12.0"}
 sources:
   inventory: runtime/sources.json
@@ -45,7 +45,6 @@ actions:
     command: [python, -m, buildctl.diagnostics]
 profiles:
   plan: {actions: [validate], platforms: [linux], cache: plan}
-  dependency-refresh: {actions: [dependencies], platforms: [linux], cache: dependencies}
   fast: {actions: [unit], platforms: [linux], cache: core}
   runtime: {actions: [runtime], platforms: [linux], cache: runtime}
   diagnostics: {actions: [diagnostics], platforms: [linux], cache: diagnostics}
