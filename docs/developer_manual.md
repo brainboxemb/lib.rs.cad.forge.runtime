@@ -79,3 +79,9 @@ Read AGENTS.md, docs/plan.md, docs/handoff.md and the applicable approved change
 ## Reproducible checkout
 
 Use LF for tracked text files, including on Windows. The repository .gitattributes enforces this for fresh checkouts. Build input tests detect CRLF in the local sources that feed frozen Python and Cargo; do not normalize upstream downloaded blobs, whose exact Git hashes are verified.
+
+## Independent platform builds
+
+Actions → CI remains the normal configured qualification from build.yml. Actions → Build → Run workflow is independent: select a branch, platform (linux, windows, linux-windows, all), and compatible profile. Use preview for Windows or Linux+Windows, qualify for all. Every selected runner executes its own complete plan; no planning runner or Linux prerequisite. Unsupported combinations fail explicitly. The Build workflow cannot replace required CI checks.
+
+For an open PR, explicitly adding a label also triggers the independent Build workflow once: build:linux follows build.yml on Linux; build:windows and build:linux-windows select preview; build:all selects qualify. Remove and re-add the label to request another build. Ordinary PR events still use CI, and independent builds never cancel CI. For a full qualification retain matching revision evidence for every required gate. Publication can be independent of compilation where applicable; no Pages publication is implemented here.

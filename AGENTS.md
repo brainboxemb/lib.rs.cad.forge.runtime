@@ -6,7 +6,7 @@
 
 
 - Follow the Forge/CAD library pattern: root ci.yml is durable configuration (branches, roots, actions, profiles, runner prerequisites, cache and evidence). Root build.yml only selects the desired profile. Do not select by PR title. Workflow dispatch may explicitly override selection. Default build.yml is fast; Linux first and qualify other platforms only at meaningful checkpoints.
-- Keep .github/workflows/ci.yml and .github/actions/build/action.yml identical between Runtime and Remote. Generic workflow schedules Linux then optional secondary runners; action resolves/setup/cache/run/publish only. Project-specific implementation belongs under modules/ci/src/buildctl, not inline shell. Run python modules/ci/run.py --dry-run or --profile fast. Keep public functions first, private helpers below.
+- Keep .github/workflows/ci.yml and .github/actions/build/action.yml identical between Runtime and Remote. Generic workflow supports configured Linux-first CI and independent explicitly selected runners; action resolves/setup/cache/run/publish only. Project-specific implementation belongs under modules/ci/src/buildctl, not inline shell. Run python modules/ci/run.py --dry-run or --profile fast. Keep public functions first, private helpers below.
 
 ## Autonomous continuation
 
