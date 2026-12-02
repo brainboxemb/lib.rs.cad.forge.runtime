@@ -1,0 +1,134 @@
+//! Native-first portable VM. Platform adapters own the worker/stack and host lifetime.
+use crate::{Host, Request, RuntimeError};
+use rustpython_vm::{Interpreter, compiler::Mode};
+use serde_json::Value;
+use std::{cell::RefCell, rc::Rc};
+
+thread_local! {
+    static HOST: RefCell<Option<Rc<dyn Host>>> = const { RefCell::new(None) };
+}
+
+/// Compile trusted source into Forge IR; the returned JSON includes diagnostics and output.
+pub fn compile(request: &Request<'_>) -> Result<Value, RuntimeError> {
+    run(request, None)
+}
+
+/// Execute using the supplied host adapter. It must enforce authorization and rollback.
+pub fn execute(request: &Request<'_>, host: Rc<dyn Host>) -> Result<Value, RuntimeError> {
+    run(request, Some(host))
+}
+
+fn run(request: &Request<'_>, host: Option<Rc<dyn Host>>) -> Result<Value, RuntimeError> {
+    request.validate()?;
+    // The existing plugin owns its fixed-fixture/entropy policy. Do not claim WASM support
+    // or expose caller-provided Python until its adapter is independently qualified.
+    #[cfg(target_arch = "wasm32")]
+    return Err(RuntimeError("WASM runtime adapter is not yet qualified".into()));
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        let execute_model = host.is_some();
+        let _guard = HostScope::enter(host)?;
+        let mut settings = rustpython_vm::Settings::default();
+        settings.isolated = true;
+        settings.ignore_environment = true;
+        settings.install_signal_handlers = false;
+        settings.path_list.clear();
+        settings.import_site = false;
+        settings.user_site_directory = false;
+        settings.write_bytecode = false;
+        settings.allow_external_library = false;
+        let builder = Interpreter::builder(settings);
+        let host_module = _forge_host::module_def(&builder.ctx);
+        let stdlib = rustpython_stdlib::stdlib_module_defs(&builder.ctx);
+        builder.add_native_module(host_module)
+            .add_native_modules(&stdlib)
+            .add_frozen_modules(rustpython_vm::py_freeze!(dir = "frozen"))
+            .build().enter(|vm| {
+                let scope = vm.new_scope_with_builtins();
+                scope.globals.set_item("source", vm.ctx.new_str(request.source).into(), vm).map_err(|_| RuntimeError("Set source failed".into()))?;
+                scope.globals.set_item("filename", vm.ctx.new_str(request.filename).into(), vm).map_err(|_| RuntimeError("Set filename failed".into()))?;
+                scope.globals.set_item("execute_model", vm.ctx.new_bool(execute_model).into(), vm).map_err(|_| RuntimeError("Set mode failed".into()))?;
+                let script = "import encodings\nfrom _forge_runtime.runner import run\nresult = run(source, filename, execute_model)";
+                let code = vm.compile(script, Mode::Exec, "<forge-runtime>".into())
+                    .map_err(|e| RuntimeError(format!("Runner compile failed: {e:?}")))?;
+                vm.run_code_obj(code, scope.clone()).map_err(|error| {
+                    let mut traceback = String::new();
+                    let _ = vm.write_exception(&mut traceback, &error);
+                    RuntimeError(format!("Embedded Python failed: {traceback}"))
+                })?;
+                let result = scope.globals.get_item("result", vm).map_err(|_| RuntimeError("Missing runtime result".into()))?;
+                let text = result.str(vm).map_err(|_| RuntimeError("Invalid runtime result".into()))?;
+                serde_json::from_str(text.to_str().ok_or_else(|| RuntimeError("Runtime result is not UTF-8".into()))?)
+                    .map_err(|e| RuntimeError(e.to_string()))
+            })
+    }
+}
+
+struct HostScope;
+impl HostScope {
+    fn enter(host: Option<Rc<dyn Host>>) -> Result<Self, RuntimeError> {
+        HOST.with(|slot| {
+            let mut slot = slot.try_borrow_mut().map_err(|_| RuntimeError("Host callback already active".into()))?;
+            if slot.is_some() { return Err(RuntimeError("Nested host scope".into())); }
+            *slot = host;
+            Ok(Self)
+        })
+    }
+}
+impl Drop for HostScope {
+    fn drop(&mut self) { HOST.with(|slot| { *slot.borrow_mut() = None; }); }
+}
+
+#[rustpython_vm::pymodule]
+mod _forge_host {
+    use super::HOST;
+    use rustpython_vm::{PyResult, VirtualMachine};
+
+    #[pyfunction]
+    fn call(name: String, args: String, vm: &VirtualMachine) -> PyResult<String> {
+        let params = serde_json::from_str(&args).map_err(|e| vm.new_runtime_error(e.to_string()))?;
+        HOST.with(|slot| {
+            let slot = slot.try_borrow().map_err(|_| vm.new_runtime_error("Host callback already active"))?;
+            let host = slot.as_ref().ok_or_else(|| vm.new_runtime_error("No host adapter"))?;
+            host.call(&name, params).map(|value| value.to_string()).map_err(|error| vm.new_runtime_error(error.0))
+        })
+    }
+}
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+mod tests {
+    use super::*;
+    fn test_compile(source: &'static str) -> Value {
+        std::thread::Builder::new().stack_size(32 * 1024 * 1024)
+            .spawn(move || compile(&Request {source, filename:"document://test/model.py"}).unwrap())
+            .unwrap().join().unwrap()
+    }
+
+    #[test]
+    fn frozen_forge_and_log() {
+        let value = test_compile("from forge import Box\nprint('café')\nwidth_mm=20\nmodel=Box(width_mm,10,5)\n");
+        assert_eq!(value["ok"], true, "{value}");
+        assert!(value["log"]["text"].as_str().unwrap().contains("café"));
+        assert!(value["ir"]["parameters"].as_array().unwrap().iter().any(|p| p["name"] == "width_mm"));
+    }
+
+    #[test]
+    fn strict_diagnostics() {
+        let cases = [
+            ("from forge import Box\nmodel = Box(\n", "MODEL_SYNTAX_ERROR", 2),
+            ("from forge import MissingSymbol\n", "API_SYMBOL_UNAVAILABLE", 1),
+            ("raise RuntimeError('failed')\n", "MODEL_EXECUTION_ERROR", 1),
+            ("from forge import Box\nmodel = Box(0,2,3)\n", "INVALID_DIMENSION", 2),
+            ("from forge import Box\nwidth_mm=60\nwidth_mm=40\nmodel=Box(width_mm,40,10)\n", "PARAMETER_REASSIGNMENT", 3),
+        ];
+        let mut failures = Vec::new();
+        for (source, code, line) in cases {
+            let value = test_compile(source);
+            let d = &value["diagnostic"];
+            if value["ok"] != false || d["code"] != code || d["location"]["line"] != line || d["location"]["path"] != "document://test/model.py" {
+                failures.push(value);
+            }
+        }
+        assert!(failures.is_empty(), "{failures:#?}");
+    }
+}

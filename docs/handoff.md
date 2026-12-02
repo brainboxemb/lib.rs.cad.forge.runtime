@@ -1,0 +1,5 @@
+# Handoff
+
+Initial repository created by maintainer 2026-12-02. Architecture approved: one runtime, two host adapters. Starting point is plugin PR #8 commit b55894c3d9ca418e5fcc63fd3bb4b019df6ba563 (Forge Step0040); Remote PR #1 commit 6d0873c has successful VM imports, model IR and print/parameter tests, but fails strict source-location checks (12/13 Rust tests, run 46894808115). The plugin's comparable gate is 38/39 per OS. Do not claim either fully qualified.
+
+Step0001A/B candidate: generic workflow delegates to buildctl, exact pinned portable inventory and patches, native-only first runtime candidate built on the plugin's minimal VM/stdlib features, shared Python modules and scoped host callback. Do not expose arbitrary Python through the WASM plugin. Native stack, OS policies and WASM entropy/linker adaptations require explicit adapter qualification. Consumer repos untouched. First fast gate verifies controller, manifests, source preparation and protocol types; no CAD dependency. Initial lock is deliberately not yet committed; generate and commit from a verified dependency resolution before normal runtime qualification.

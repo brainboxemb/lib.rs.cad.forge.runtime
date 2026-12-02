@@ -1,0 +1,98 @@
+[
+  {
+    "path": "contextlib.py",
+    "edits": [
+      {
+        "old": "import os\n",
+        "new": ""
+      },
+      {
+        "old": "        self._old_cwd.append(os.getcwd())",
+        "new": "        import os\n        self._old_cwd.append(os.getcwd())"
+      },
+      {
+        "old": "        os.chdir(self._old_cwd.pop())",
+        "new": "        import os\n        os.chdir(self._old_cwd.pop())"
+      }
+    ],
+    "blob": "5b646fabca0225b4bb2cecec065f6861e7ed12ae"
+  },
+  {
+    "path": "io.py",
+    "edits": [
+      {
+        "old": "open, open_code, FileIO, BytesIO",
+        "new": "open, open_code, BytesIO"
+      },
+      {
+        "old": "RawIOBase.register(FileIO)",
+        "new": "if hasattr(_io, 'FileIO'):\n    FileIO = _io.FileIO\n    RawIOBase.register(FileIO)\nelse:\n    __all__.remove('FileIO')"
+      }
+    ],
+    "blob": "63ffadb1d385f99897b9dc9adfccfcb9eff40947"
+  },
+  {
+    "path": "inspect.py",
+    "edits": [
+      {
+        "old": "import os\n",
+        "new": ""
+      },
+      {
+        "old": "import importlib.machinery\n",
+        "new": ""
+      },
+      {
+        "old": "import tokenize\n",
+        "new": ""
+      },
+      {
+        "old": "def getmodulename(path):\n    \"\"\"Return the module name for a given file, or None.\"\"\"\n    fname = os.path.basename(path)",
+        "new": "def getmodulename(path):\n    \"\"\"Return the module name for a given file, or None.\"\"\"\n    import os\n    import importlib.machinery\n    fname = os.path.basename(path)"
+      },
+      {
+        "old": "def getsourcefile(object):\n    \"\"\"Return the filename that can be used to locate an object's source.\n    Return None if no way can be identified to get the source.\n    \"\"\"\n    filename = getfile(object)",
+        "new": "def getsourcefile(object):\n    \"\"\"Return the filename that can be used to locate an object's source.\n    Return None if no way can be identified to get the source.\n    \"\"\"\n    import os\n    import importlib.machinery\n    filename = getfile(object)"
+      },
+      {
+        "old": "def getabsfile(object, _filename=None):\n    \"\"\"Return an absolute path to the source or compiled file for an object.\n\n    The idea is for each object to have a unique origin, so this routine\n    normalizes the result as much as possible.\"\"\"\n    if _filename is None:",
+        "new": "def getabsfile(object, _filename=None):\n    \"\"\"Return an absolute path to the source or compiled file for an object.\n\n    The idea is for each object to have a unique origin, so this routine\n    normalizes the result as much as possible.\"\"\"\n    import os\n    if _filename is None:"
+      },
+      {
+        "old": "def getblock(lines):\n    \"\"\"Extract the block of code at the top of the given list of lines.\"\"\"\n    blockfinder = BlockFinder()",
+        "new": "def getblock(lines):\n    \"\"\"Extract the block of code at the top of the given list of lines.\"\"\"\n    import tokenize\n    blockfinder = BlockFinder()"
+      },
+      {
+        "old": "def _signature_strip_non_python_syntax(signature):\n    \"\"\"\n    Private helper function. Takes a signature in Argument Clinic's\n    extended signature format.\n\n    Returns a tuple of two things:\n      * that signature re-rendered in standard Python syntax, and\n      * the index of the \"self\" parameter (generally 0), or None if\n        the function does not have a \"self\" parameter.\n    \"\"\"\n\n    if not signature:",
+        "new": "def _signature_strip_non_python_syntax(signature):\n    \"\"\"\n    Private helper function. Takes a signature in Argument Clinic's\n    extended signature format.\n\n    Returns a tuple of two things:\n      * that signature re-rendered in standard Python syntax, and\n      * the index of the \"self\" parameter (generally 0), or None if\n        the function does not have a \"self\" parameter.\n    \"\"\"\n\n    import tokenize\n    if not signature:"
+      },
+      {
+        "old": "    # Try the cache again with the absolute file name\n    try:",
+        "new": "    # Try the cache again with the absolute file name\n    import os\n    try:"
+      },
+      {
+        "old": "    def tokeneater(self, type, token, srowcol, erowcol, line):\n",
+        "new": "    def tokeneater(self, type, token, srowcol, erowcol, line):\n        import tokenize\n"
+      }
+    ],
+    "blob": "3cee85f39a613beb4e7b831120345f1afcab2a00"
+  },
+  {
+    "path": "tokenize.py",
+    "edits": [
+      {
+        "old": "from builtins import open as _builtin_open\n",
+        "new": ""
+      },
+      {
+        "old": "    buffer = _builtin_open(filename, 'rb')",
+        "new": "    from builtins import open as _builtin_open\n    buffer = _builtin_open(filename, 'rb')"
+      },
+      {
+        "old": "            with _builtin_open(filename, 'rb') as f:",
+        "new": "            from builtins import open as _builtin_open\n            with _builtin_open(filename, 'rb') as f:"
+      }
+    ],
+    "blob": "1f31258ce361c945f4e370a6b44efa3277911ecd"
+  }
+]

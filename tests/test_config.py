@@ -1,0 +1,49 @@
+"""Unit tests for the generic build graph and portable inventory."""
+import json
+from pathlib import Path
+import tempfile
+import unittest
+
+from buildctl.config import load, resolve, select
+from buildctl.sources import git_blob, patch_bytes, safe_path, verify
+
+
+class ConfigurationTests(unittest.TestCase):
+    def test_default_and_explicit_gate(self):
+        config = load(Path("build.yml"))
+        self.assertEqual(select(config)["actions"], ["validate", "dependencies", "core"])
+        self.assertEqual(select(config)["secondary"], [])
+        self.assertEqual(select(config, title="[native] work")["actions"][-1], "runtime")
+        self.assertEqual(select(config, "qualify")["secondary"], ["windows-latest", "macos-latest"])
+
+    def test_reject_cycle_and_unknown(self):
+        with self.assertRaises(ValueError):
+            resolve({"a": {"needs": ["a"]}}, ["a"])
+        with self.assertRaises(ValueError):
+            resolve({}, ["a"])
+
+    def test_source_pins_match_portable_patches(self):
+        manifest = json.loads(Path("runtime/sources.json").read_text())
+        self.assertEqual(manifest["forge"]["step"], "step0040")
+        stdlib = {row["target"]: row["blob"] for row in manifest["stdlib"]["files"]}
+        for patch in json.loads(Path("patches/rustpython/portable.json").read_text()):
+            self.assertEqual(stdlib[patch["path"]], patch["blob"])
+
+    def test_exact_patches_and_corrupt_source(self):
+        data = b"x = 1\n"
+        row = {"path": "test.py", "blob": git_blob(data), "bytes": len(data),
+               "edits": [{"old": "x = 1", "new": "x = 2"}]}
+        verify(data, row)
+        self.assertEqual(patch_bytes(data, row), b"x = 2\n")
+        with self.assertRaises(ValueError):
+            verify(b"x = 3\n", row)
+        with self.assertRaises(ValueError):
+            patch_bytes(data, dict(row, edits=[{"old": "missing", "new": ""}]))
+
+    def test_destination_guards(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.assertEqual(safe_path(root, "forge/model.py"), root / "forge/model.py")
+            for name in ("../escape.py", "/root.py", "C:/file.py", "a\\b.py"):
+                with self.assertRaises(ValueError):
+                    safe_path(root, name)

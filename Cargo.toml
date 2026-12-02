@@ -1,0 +1,25 @@
+[package]
+name = "forge-runtime"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99"
+publish = false
+
+[features]
+default = []
+interpreter = ["dep:rustpython-vm", "dep:rustpython-stdlib", "dep:malachite-bigint"]
+
+[dependencies]
+serde_json = "=1.0.154"
+rustpython-vm = { version = "=0.5.0", default-features = false, features = ["compiler"], optional = true }
+rustpython-stdlib = { version = "=0.5.0", default-features = false, features = ["compiler"], optional = true }
+malachite-bigint = { version = "=0.9.2", optional = true }
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[profile.dev]
+debug = 0
+
+[profile.test]
+debug = 0

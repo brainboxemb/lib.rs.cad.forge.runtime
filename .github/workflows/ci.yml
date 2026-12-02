@@ -1,0 +1,81 @@
+name: CI
+on:
+  pull_request:
+    branches: [dev, main]
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: Build profile (empty uses build.yml default)
+        type: string
+        default: ""
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  primary:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      profile: ${{ steps.plan.outputs.profile }}
+      secondary: ${{ steps.plan.outputs.secondary }}
+      cache: ${{ steps.plan.outputs.cache }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r requirements-build.txt
+      - id: plan
+        env:
+          BUILD_PROFILE: ${{ inputs.profile }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: python -m buildctl plan --github-output "$GITHUB_OUTPUT"
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: ${{ steps.plan.outputs.cache }}
+          cache-on-failure: true
+      - uses: actions/cache@v4
+        with:
+          path: .cache
+          key: inputs-${{ hashFiles('build.yml', 'runtime/sources.json', 'patches/**') }}
+      - env:
+          BUILD_PROFILE: ${{ steps.plan.outputs.profile }}
+        run: python -m buildctl run
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: primary-evidence
+          path: build/
+  secondary:
+    needs: primary
+    if: needs.primary.result == 'success' && needs.primary.outputs.secondary != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: ${{ fromJSON(needs.primary.outputs.secondary) }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r requirements-build.txt
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: ${{ needs.primary.outputs.cache }}
+          cache-on-failure: true
+      - run: python -m buildctl run
+        env:
+          BUILD_PROFILE: ${{ needs.primary.outputs.profile }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: evidence-${{ matrix.runner }}
+          path: build/

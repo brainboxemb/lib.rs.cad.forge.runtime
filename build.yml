@@ -1,0 +1,31 @@
+schema: 1
+default_profile: fast
+toolchain:
+  rust: "1.99.1"
+  python: "3.12"
+  rustpython: "0.5.0"
+sources:
+  inventory: runtime/sources.json
+  patches: patches/rustpython/portable.json
+  destination: src/frozen
+actions:
+  validate:
+    needs: []
+    command: [python, -m, unittest, discover, -s, tests, -p, "test_*.py"]
+  dependencies:
+    needs: [validate]
+    handler: lock
+  core:
+    needs: [dependencies]
+    command: [cargo, test, --locked, --no-default-features, --lib]
+  prepare:
+    needs: [validate]
+    handler: sources
+  runtime:
+    needs: [core, prepare]
+    command: [cargo, test, --locked, --features, interpreter, --lib]
+profiles:
+  plan: {actions: [validate], runners: [ubuntu-latest], cache: plan}
+  fast: {actions: [core], runners: [ubuntu-latest], cache: core}
+  native: {actions: [runtime], runners: [ubuntu-latest], cache: runtime}
+  qualify: {actions: [runtime], runners: [ubuntu-latest, windows-latest, macos-latest], cache: runtime}
