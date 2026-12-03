@@ -24,3 +24,11 @@ guest and callback counts with no publication. Use the existing frozen
 Forge Step0077 and shared Wasmtime host. No lock or consumer pin change.
 Real native CAD geometry and associative parameter recompute are the
 next separate Remote acceptance gate.
+
+2026-12-03 — Exact combined WASM gate 47231066765 passed at bee1cfb1,
+Linux job 144698062715, artifact 15787385626. All fixed WAT/Python and
+original dynamic cases remained green; all five actual RustPython dynamic
+parameter cases passed against the independent synthetic peer, including
+wrong reply, unknown reference, default-mode denial and fresh recovery.
+No parameter publication permit and no actual CAD. Restore the fast
+profile and qualify the new core transaction unit test before merge.
