@@ -7,6 +7,9 @@ use std::cell::{Cell, RefCell};
 compile_error!("Build for wasm32-unknown-unknown only.");
 
 const SOURCES: &str = include_str!("fixtures/sources.json");
+#[cfg(feature = "staged-callback")]
+mod staged_guest;
+
 const RUN: &str = "import encodings\nfrom _forge_runtime.runner import run\nresult = run(source, '<bundled>', False)";
 thread_local! {
     static USED: Cell<bool> = const { Cell::new(false) };
@@ -21,7 +24,11 @@ pub extern "C" fn forge_fixed_fixture(index: u32, seed: u32) -> u32 {
     let Some(fixture) = data.get(index as usize) else { return 2; };
     let Some(source) = fixture["source"].as_str() else { return 2; };
     let resource = fixture["resource"] == true;
-    let script = if fixture["ast"] == true {
+    #[cfg(not(feature = "staged-callback"))]
+    if fixture["stage"] == true { return 2; }
+    let script = if fixture["stage"] == true {
+        "import encodings\nfrom _forge_runtime.runner import run\nresult = run(source, '<bundled>', True)".to_owned()
+    } else if fixture["ast"] == true {
         format!("__name__ = '_embedded_probe'\n{source}\nresult = json.dumps(result)\n")
     } else { RUN.to_owned() };
     let mut settings = rustpython_vm::Settings::default();
@@ -35,6 +42,8 @@ pub extern "C" fn forge_fixed_fixture(index: u32, seed: u32) -> u32 {
     settings.write_bytecode = false;
     settings.allow_external_library = false;
     let builder = Interpreter::builder(settings);
+    #[cfg(feature = "staged-callback")]
+    let builder = { let module = staged_guest::_forge_host::module_def(&builder.ctx); builder.add_native_module(module) };
     let stdlib = rustpython_stdlib::stdlib_module_defs(&builder.ctx);
     builder.add_native_modules(&stdlib)
         .add_frozen_modules(rustpython_vm::py_freeze!(dir = "frozen"))
