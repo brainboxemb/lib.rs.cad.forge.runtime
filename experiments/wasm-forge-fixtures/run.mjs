@@ -43,6 +43,7 @@ try {
     evidence.result = "passed";
 } catch (error) {
     evidence.error = String(error);
+    console.error(evidence.error);
     process.exitCode = 1;
 } finally {
     writeFileSync(evidencePath, JSON.stringify(evidence, null, 2));

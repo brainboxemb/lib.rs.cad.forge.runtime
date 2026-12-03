@@ -3,10 +3,12 @@ import argparse
 import hashlib
 import json
 import os
+import resource
 import shutil
 import subprocess
 
 from .wasm_bootstrap import ROOT, OUT, TARGET, bootstrap_lock, metadata
+from .wasm_exports import restrict_exports
 
 PROBE = ROOT / "experiments" / "wasm-forge-fixtures"
 PREFIX = "wasm-forge"
@@ -56,15 +58,28 @@ def build() -> None:
     if lock.read_bytes() != before:
         raise RuntimeError("Locked probe build changed its lock")
     wasm = TARGET_DIR / TARGET / "debug" / "forge_wasm_fixtures.wasm"
-    provenance = {"wasm_sha256": hashlib.sha256(wasm.read_bytes()).hexdigest(),
-                  "wasm_bytes": wasm.stat().st_size,
+    raw = wasm.read_bytes()
+    restricted, inventory = restrict_exports(raw)
+    published = OUT / wasm.name
+    published.write_bytes(restricted)
+    provenance = {"raw_wasm_sha256": hashlib.sha256(raw).hexdigest(),
+                  "raw_exports": inventory,
+                  "wasm_sha256": hashlib.sha256(restricted).hexdigest(),
+                  "wasm_bytes": len(restricted),
                   "lock_sha256": hashlib.sha256(before).hexdigest(),
                   "reference_sha256": hashlib.sha256(references.read_bytes()).hexdigest(),
                   "rustc": subprocess.check_output(["rustc", "-V"], text=True).strip(),
                   "target": TARGET, "scope": "fixed Forge IR only"}
     (OUT / "wasm-forge-provenance.json").write_text(json.dumps(provenance, indent=2), encoding="utf-8")
-    shutil.copyfile(wasm, OUT / wasm.name)
-    subprocess.run(["node", str(PROBE / "run.mjs"), str(wasm), str(references),
+    # V8's native call stack is independent of the WASM linear-memory stack.
+    # Keep finite host and guest stack limits; do not disable Python checks.
+    soft, hard = resource.getrlimit(resource.RLIMIT_STACK)
+    requested = 32 * 1024 * 1024
+    if soft != resource.RLIM_INFINITY and soft < requested:
+        if hard != resource.RLIM_INFINITY and hard < requested:
+            raise RuntimeError("Host hard stack limit is below the fixture runner requirement")
+        resource.setrlimit(resource.RLIMIT_STACK, (requested, hard))
+    subprocess.run(["node", "--stack-size=8192", str(PROBE / "run.mjs"), str(published), str(references),
                     str(OUT / "wasm-forge-engine.json")], check=True, timeout=300)
 
 
