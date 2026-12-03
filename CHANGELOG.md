@@ -4,6 +4,8 @@ All notable changes to the shared Forge runtime are recorded here. No published 
 
 ## [Unreleased]
 
+- Experimental zero-import WASM syntax-only check: compile authored Python without executing it, report compiler diagnostics separately from Forge model evaluation (#55).
+
 ### Added
 - Reusable experimental Wasmtime host and typed CAD callback adapter boundary, shared by existing WAT and Forge Python gates (#50).
 - Experimental zero-import WASM source-input ABI using the shared frozen Forge VM; host-provided in-memory source, no CAD or production execution permission (#48).

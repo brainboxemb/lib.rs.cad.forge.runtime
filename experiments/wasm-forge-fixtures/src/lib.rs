@@ -11,6 +11,9 @@ compile_error!("Build for wasm32-unknown-unknown only.");
 const SOURCES: &str = include_str!("fixtures/sources.json");
 #[cfg(feature = "source-input")]
 mod source_input;
+#[cfg(all(feature = "source-input",not(feature = "staged-callback")))]
+#[path = "../../../src/syntax.rs"]
+mod syntax;
 #[cfg(feature = "staged-callback")]
 mod staged_guest;
 

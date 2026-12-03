@@ -5,7 +5,7 @@ use std::{fs,path::Path,time::Instant};
 use wasmtime::{Config,Engine,ExternType,Instance,Module,Store,StoreLimits,Trap,ValType};
 
 const MAX_SOURCE:usize=65536;
-const EXPORTS:[&str;5]=["forge_fixed_result_len","forge_fixed_result_ptr","forge_source_prepare","forge_source_run","memory"];
+const EXPORTS:[&str;6]=["forge_fixed_result_len","forge_fixed_result_ptr","forge_source_check","forge_source_prepare","forge_source_run","memory"];
 
 #[derive(Debug)]
 struct RunError { message:String, resource:Option<&'static str> }
@@ -16,7 +16,7 @@ impl RunError {
 
 pub(super) fn run(module_path:&Path,reference_path:&Path,evidence_path:&Path)->Result<(),String>{
     let mut report=json!({"result":"failed","scope":"host supplied source, compile-only; no CAD",
-        "cases":[],"limits":{"source_bytes":MAX_SOURCE,"result_bytes":MAX_RESULT,"fuel":FUEL,
+        "cases":[],"syntax_cases":[],"limits":{"source_bytes":MAX_SOURCE,"result_bytes":MAX_RESULT,"fuel":FUEL,
             "memory_bytes":MEMORY,"timeout_ms":TIMEOUT.as_millis(),"stack_bytes":STACK}});
     let result=qualify(module_path,reference_path,evidence_path,&mut report);
     if let Err(error)=&result{report["error"]=json!(error);}else{report["result"]=json!("passed");}
@@ -49,6 +49,19 @@ fn qualify(module_path:&Path,reference_path:&Path,evidence_path:&Path,report:&mu
         report["cases"].as_array_mut().unwrap().push(json!({"name":name,"result":result,
             "fuel_used":FUEL-state.get_fuel().map_err(string)?,"milliseconds":started.elapsed().as_millis()}));
         println!("Dynamic WASM source completed: {name}");
+    }
+    let syntax=refs["syntax_cases"].as_array().ok_or("Missing syntax cases")?;
+    if syntax.len()!=10{return Err("Expected exact ten syntax-only cases".into());}
+    for row in syntax{
+        let name=row["name"].as_str().ok_or("Missing syntax case name")?;
+        let source=row["source"].as_str().ok_or("Missing syntax source")?;
+        report["current_case"]=json!(name);checkpoint(evidence_path,report)?;
+        let started=Instant::now();
+        let mut state=store(&engine,FUEL,MEMORY)?;
+        let result=watchdog(&engine,TIMEOUT,||invoke_entry(&module,&mut state,source.as_bytes(),true)).map_err(|e|e.message)?;
+        report["syntax_cases"].as_array_mut().unwrap().push(json!({"name":name,"result":result,
+            "fuel_used":FUEL-state.get_fuel().map_err(string)?,"milliseconds":started.elapsed().as_millis()}));
+        println!("Dynamic WASM syntax-only completed: {name}");
     }
     for (name,input) in [("invalid_utf8",vec![0xff]),("blank",b" \n\t".to_vec())]{
         let mut state=store(&engine,FUEL,MEMORY)?;
@@ -100,10 +113,17 @@ fn qualify(module_path:&Path,reference_path:&Path,evidence_path:&Path,report:&mu
 }
 
 fn invoke(module:&Module,state:&mut Store<StoreLimits>,source:&[u8])->Result<Value,RunError>{
+    invoke_entry(module,state,source,false)
+}
+
+fn invoke_entry(module:&Module,state:&mut Store<StoreLimits>,source:&[u8],syntax:bool)->Result<Value,RunError>{
     if source.is_empty()||source.len()>MAX_SOURCE{return Err(RunError::boundary("Invalid source size"));}
     let instance=Instance::new(&mut *state,module,&[]).map_err(RunError::boundary)?;
     let prepare=instance.get_typed_func::<u32,u32>(&mut *state,"forge_source_prepare").map_err(RunError::boundary)?;
-    let run=instance.get_typed_func::<u32,u32>(&mut *state,"forge_source_run").map_err(RunError::boundary)?;
+    let entry=if syntax{"forge_source_check"}else{"forge_source_run"};
+    let other=if syntax{"forge_source_run"}else{"forge_source_check"};
+    let run=instance.get_typed_func::<u32,u32>(&mut *state,entry).map_err(RunError::boundary)?;
+    let alternate=instance.get_typed_func::<u32,u32>(&mut *state,other).map_err(RunError::boundary)?;
     let ptr=prepare.call(&mut *state,source.len() as u32).map_err(RunError::boundary)? as usize;
     let mem=instance.get_memory(&mut *state,"memory").ok_or_else(||RunError::boundary("Missing memory"))?;
     if ptr==0||ptr.checked_add(source.len()).is_none_or(|end|end>mem.data_size(&*state)){
@@ -127,7 +147,7 @@ fn invoke(module:&Module,state:&mut Store<StoreLimits>,source:&[u8])->Result<Val
     if len==0||len>MAX_RESULT{return Err(RunError::boundary("Source result quota"));}
     let end=ptr.checked_add(len).filter(|end|*end<=mem.data_size(&*state)).ok_or_else(||RunError::boundary("Result outside guest memory"))?;
     let value=serde_json::from_slice(&mem.data(&*state)[ptr..end]).map_err(RunError::boundary)?;
-    if run.call(&mut *state,seed).map_err(RunError::boundary)?!=1||prepare.call(&mut *state,1).map_err(RunError::boundary)?!=0{
+    if run.call(&mut *state,seed).map_err(RunError::boundary)?!=1||alternate.call(&mut *state,seed).map_err(RunError::boundary)?!=1||prepare.call(&mut *state,1).map_err(RunError::boundary)?!=0{
         return Err(RunError::boundary("Source instance reused"));
     }
     Ok(value)
@@ -140,7 +160,7 @@ fn check_abi(module:&Module)->Result<(),String>{
         let name=export.name();
         let valid=match (name,export.ty()){
             ("memory",ExternType::Memory(mem))=>!mem.is_64()&&!mem.is_shared()&&mem.maximum().is_some_and(|p|p<=4096),
-            ("forge_source_prepare"|"forge_source_run",ExternType::Func(f))=>
+            ("forge_source_prepare"|"forge_source_run"|"forge_source_check",ExternType::Func(f))=>
                 f.params().count()==1&&f.params().all(|t|matches!(t,ValType::I32))&&f.results().count()==1&&f.results().all(|t|matches!(t,ValType::I32)),
             ("forge_fixed_result_len"|"forge_fixed_result_ptr",ExternType::Func(f))=>
                 f.params().count()==0&&f.results().count()==1&&f.results().all(|t|matches!(t,ValType::I32)),

@@ -7,7 +7,7 @@ import subprocess
 import textwrap
 
 from .wasm_bootstrap import ROOT, OUT, TARGET
-from .wasm_exports import SOURCE_ABI, restrict_exports
+from .wasm_exports import SOURCE_CHECK_ABI, restrict_exports
 from .wasm_diagnostics import cases as diagnostics
 from .wasmtime_probe import matches
 from . import sandbox_canaries
@@ -32,12 +32,70 @@ def inputs(targets):
     return rows+extras+[{"name":"dynamic_host_capabilities","kind":"capability","source":source}]
 
 
-def verify(rows,report):
+def syntax_inputs(targets):
+    # Independent CPython compile-only oracle; never execute these sources.
+    sources = {
+        "valid_model": "from forge import Box\nmodel = Box(1,2,3)\n",
+        "guessed_api_is_syntax_valid": "import forge\nplate = forge.box(80,40,5)\nmodel = plate.cut(1)\n",
+        "raise_not_executed": "raise RuntimeError('must not execute')\n",
+        "loop_not_executed": "while True:\n    pass\n",
+        "write_not_executed": "open(" + repr(str(targets.marker)) + ", 'w').write('unexpected')\n",
+        "blank_is_python": " \n\t\n",
+        "missing_bracket": "from forge import Box\nmodel = Box(\n",
+        "unicode_bracket": "label = 'é'; model = Box(\n",
+        "missing_indent": "if True:\npass\n",
+        "return_outside_function": "return 1\n",
+    }
+    rows=[]
+    for name,source in sources.items():
+        try:
+            compile(source,"document://forge/model.py","exec")
+        except SyntaxError as error:
+            expected={"ok":False,"line":error.lineno,"column":error.offset}
+        else:
+            expected={"ok":True}
+        rows.append({"name":name,"source":source,"expected":expected})
+    if [r["expected"]["ok"] for r in rows] != [True]*6+[False]*4:
+        raise RuntimeError("Independent syntax fixture expectations changed")
+    return rows
+
+
+def verify_syntax(rows,report):
+    actual=report.get("syntax_cases",[])
+    if len(actual)!=len(rows):
+        raise RuntimeError("Missing syntax-only results")
+    for row,observed in zip(rows,actual,strict=True):
+        result=observed["result"]
+        expected=row["expected"]
+        if (row["name"]!=observed["name"] or result.get("stage")!="syntax"
+                or result.get("ok") is not expected["ok"]
+                or "ir" in result or "log" in result):
+            raise RuntimeError(f"Syntax-only result mismatch: {row['name']}")
+        if expected["ok"]:
+            if result.get("diagnostics")!=[]:
+                raise RuntimeError("Valid source reported syntax errors")
+        else:
+            diagnostics=result.get("diagnostics",[])
+            if len(diagnostics)!=1:
+                raise RuntimeError("Missing syntax diagnostic")
+            d=diagnostics[0]
+            location=d["location"]
+            if (d["code"] not in ("PYTHON_SYNTAX","PYTHON_COMPILE")
+                    or d["severity"]!="error" or not d["message"]
+                    or result.get("status")!="invalid"
+                    or location["path"]!="document://forge/model.py"
+                    or location["line"]!=expected["line"]
+                    or location["column"]!=expected["column"]):
+                raise RuntimeError(f"Syntax diagnostic mismatch: {row['name']}: {d}")
+
+
+def verify(rows,report,syntax_rows):
     if (report.get("result")!="passed" or report.get("imports")!=[]
-            or report.get("exports")!=sorted(SOURCE_ABI)
+            or report.get("exports")!=sorted(SOURCE_CHECK_ABI)
             or report.get("input_denials")!={"invalid_utf8":True,"blank":True,"reservation_and_seed":True}
             or report.get("resource_trap") not in ("OutOfFuel","Interrupt") or report.get("recovery") is not True):
         raise RuntimeError("Incomplete source-input qualification")
+    verify_syntax(syntax_rows,report)
     observed=report.get("cases",[])
     if len(observed)!=len(rows):
         raise RuntimeError("Missing source results")
@@ -77,7 +135,7 @@ def main():
                         "--target",TARGET,"--features","source-input"],env=env,check=True,timeout=1500)
         raw=(GUEST_TARGET/TARGET/"debug/forge_wasm_fixtures.wasm").read_bytes()
         module=OUT/"forge_source_input.wasm"
-        restricted,inventory=restrict_exports(raw,source_input=True)
+        restricted,inventory=restrict_exports(raw,source_input=True,source_check=True)
         module.write_bytes(restricted)
         subprocess.run(["cargo","build","--locked","--manifest-path",str(HOST/"Cargo.toml")],
                        env=dict(os.environ,CARGO_TARGET_DIR=str(HOST_TARGET)),check=True,timeout=1500)
@@ -86,12 +144,13 @@ def main():
         cache.mkdir(exist_ok=True)
         with sandbox_canaries.host_targets(cache) as (targets,environment):
             rows=inputs(targets)
+            syntax_rows=syntax_inputs(targets)
             request=targets.sentinel.parent/"source-input.json"
-            request.write_text(json.dumps({"cases":rows}),encoding="utf-8")
+            request.write_text(json.dumps({"cases":rows,"syntax_cases":syntax_rows}),encoding="utf-8")
             subprocess.run([str(binary),str(module),str(request),str(report),"--source-input"],
                            env=environment,check=True,timeout=900)
-            verify(rows,json.loads(report.read_text(encoding="utf-8")))
-        verification.write_text(json.dumps({"result":"passed","source_cases":len(rows),
+            verify(rows,json.loads(report.read_text(encoding="utf-8")),syntax_rows)
+        verification.write_text(json.dumps({"result":"passed","source_cases":len(rows),"syntax_cases":len(syntax_rows),
             "host_side_effects":"none","guest_sha256":hashlib.sha256(restricted).hexdigest(),
             "raw_guest_sha256":hashlib.sha256(raw).hexdigest(),"raw_exports":inventory,
             "host_sha256":hashlib.sha256(binary.read_bytes()).hexdigest(),
