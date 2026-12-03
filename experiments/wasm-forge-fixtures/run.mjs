@@ -30,11 +30,16 @@ function matches(fixture, result) {
     }
 }
 try {
-    const { forge, cases, capability_cases = [] } = JSON.parse(readFileSync(referencePath, "utf8"));
+    const { forge, cases, capability_cases = [], resource_cases = [] } = JSON.parse(readFileSync(referencePath, "utf8"));
     if (cases.length !== 40 || cases.filter(c => !c.kind).length !== 32) throw new Error("Incomplete independent fixture set");
     if (!Array.isArray(capability_cases) || capability_cases.length > 1 ||
         capability_cases.some(c => c.name !== "python_host_capabilities" || c.kind !== "ast"))
         throw new Error("Unexpected extra fixed fixture");
+    const resourceNames = ["python_fuel", "python_epoch", "python_memory", "python_recursion"];
+    if (!Array.isArray(resource_cases) || (resource_cases.length !== 0 &&
+        (capability_cases.length !== 1 || !isDeepStrictEqual(resource_cases.map(c => c.name), resourceNames) ||
+         resource_cases.some(c => c.kind !== "resource")))) throw new Error("Unexpected resource fixtures");
+    evidence.deferred_resource_cases = resource_cases.length;
     evidence.forge = forge;
     evidence.deferred_capability_cases = capability_cases.length;
     const module = await WebAssembly.compile(readFileSync(modulePath));
@@ -62,7 +67,7 @@ try {
         console.log("WASM fixture verified: " + fixture.name);
     }
     const { exports: denied } = await WebAssembly.instantiate(module, {});
-    if (denied.forge_fixed_fixture(cases.length + capability_cases.length, seed()) !== 2) throw new Error("Unknown fixture accepted");
+    if (denied.forge_fixed_fixture(cases.length + capability_cases.length + resource_cases.length, seed()) !== 2) throw new Error("Unknown fixture accepted");
     evidence.result = "passed";
 } catch (error) {
     evidence.error = String(error);

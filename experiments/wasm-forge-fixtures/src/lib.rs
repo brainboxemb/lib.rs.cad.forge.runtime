@@ -20,6 +20,7 @@ pub extern "C" fn forge_fixed_fixture(index: u32, seed: u32) -> u32 {
     let Ok(data) = serde_json::from_str::<Value>(SOURCES) else { return 2; };
     let Some(fixture) = data.get(index as usize) else { return 2; };
     let Some(source) = fixture["source"].as_str() else { return 2; };
+    let resource = fixture["resource"] == true;
     let script = if fixture["ast"] == true {
         format!("__name__ = '_embedded_probe'\n{source}\nresult = json.dumps(result)\n")
     } else { RUN.to_owned() };
@@ -41,6 +42,14 @@ pub extern "C" fn forge_fixed_fixture(index: u32, seed: u32) -> u32 {
             let scope = vm.new_scope_with_builtins();
             if scope.globals.set_item("source", vm.ctx.new_str(source).into(), vm).is_err() { return 3; }
             let Ok(code) = vm.compile(&script, Mode::Exec, "<forge-fixed-fixtures>") else { return 4; };
+            if resource {
+                // Execute a real Python prelude after VM boot and successful compilation.
+                let Ok(prelude) = vm.compile("import encodings\nimport json\nassert sum([1, 2, 3]) == 6", Mode::Exec, "<resource-prelude>") else { return 4; };
+                if vm.run_code_obj(prelude, scope.clone()).is_err() { return 5; }
+                // Only fixed trusted resource cases can set this marker. The host
+                // checks it after a trap; an initialization failure cannot pass.
+                if store(format!("{{\"resource_ready\":{seed}}}"), 0) != 0 { return 7; }
+            }
             if let Err(error) = vm.run_code_obj(code, scope.clone()) {
                 let mut traceback = String::new();
                 let _ = vm.write_exception(&mut traceback, &error);

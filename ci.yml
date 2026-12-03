@@ -71,6 +71,9 @@ actions:
   wasmtime-capability-build:
     needs: [references]
     command: [python, -m, buildctl.wasmtime_probe, capabilities]
+  wasmtime-resource-build:
+    needs: [references]
+    command: [python, -m, buildctl.wasmtime_probe, resources]
   diagnostics:
     needs: [validate]
     command: [python, -m, buildctl.diagnostics]
@@ -85,12 +88,13 @@ profiles:
   wasmtime-lock: {actions: [wasmtime-lock], platforms: [linux], cache: wasmtime-lock}
   wasmtime-probe: {actions: [wasmtime-build], platforms: [linux], cache: wasmtime-probe}
   wasmtime-capabilities: {actions: [wasmtime-capability-build], platforms: [linux], cache: wasmtime-probe}
+  wasmtime-resources: {actions: [wasmtime-resource-build], platforms: [linux], cache: wasmtime-probe}
   diagnostics: {actions: [diagnostics], platforms: [linux], cache: diagnostics}
   preview: {actions: [runtime], platforms: [linux, windows], secondary_profile: runtime, cache: runtime}
   qualify: {actions: [runtime], platforms: [linux, windows, macos], secondary_profile: runtime, cache: runtime}
 
 runner:
-  rust_actions: [dependencies, unit, runtime, wasm-lock, wasm-build, wasm-forge-lock, wasm-forge-build, wasmtime-lock, wasmtime-build, wasmtime-capability-build]
+  rust_actions: [dependencies, unit, runtime, wasm-lock, wasm-build, wasm-forge-lock, wasm-forge-build, wasmtime-lock, wasmtime-build, wasmtime-capability-build, wasmtime-resource-build]
   cache_inputs: [ci.yml, runtime/sources.json, patches/rustpython/portable.json]
   input_caches:
     - actions: [prepare-forge, diagnostics]

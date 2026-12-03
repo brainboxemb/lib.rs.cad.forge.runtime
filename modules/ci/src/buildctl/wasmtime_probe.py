@@ -9,7 +9,7 @@ import subprocess
 import tomllib
 
 from .wasm_bootstrap import ROOT, OUT, packages
-from . import sandbox_canaries
+from . import sandbox_canaries, resource_canaries
 
 PROBE = ROOT / "experiments/wasmtime-probe"
 TARGET = ROOT / ".cache/wasmtime-probe-target"
@@ -17,7 +17,7 @@ TARGET = ROOT / ".cache/wasmtime-probe-target"
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("action", choices=("lock", "probe", "capabilities"))
+    parser.add_argument("action", choices=("lock", "probe", "capabilities", "resources"))
     args = parser.parse_args()
     OUT.mkdir(exist_ok=True)
     native = (ROOT / "Cargo.lock").read_bytes()
@@ -25,8 +25,8 @@ def main() -> None:
     try:
         if args.action == "lock":
             resolve(native)
-        elif args.action == "capabilities":
-            capability_gate()
+        elif args.action in ("capabilities","resources"):
+            capability_gate(resources=args.action=="resources")
         else:
             report = OUT / "wasmtime-verification.json"
             report.unlink(missing_ok=True)
@@ -56,24 +56,29 @@ def resolve(native: bytes) -> None:
     print("WASMTIME_LOCK_BASE64_END")
 
 
-def capability_gate() -> None:
+def capability_gate(*, resources: bool = False) -> None:
     # The guest build imports POSIX resource limits; keep Windows fast imports portable.
     from . import wasm_fixtures
 
-    report = OUT / "wasmtime-capability-verification.json"
+    report = OUT / ("wasmtime-resource-verification.json" if resources else "wasmtime-capability-verification.json")
     report.unlink(missing_ok=True)
     # Never place the host-only sentinel or environment value in artifact paths.
     root = ROOT / ".cache"
     root.mkdir(exist_ok=True)
     with sandbox_canaries.host_targets(root) as (targets, environment):
-        wasm_fixtures.build(capability_fixture=sandbox_canaries.fixture(targets))
-        verification = qualify(capabilities=True, environment=environment)
+        wasm_fixtures.build(capability_fixture=sandbox_canaries.fixture(targets), resources=resources)
+        verification = qualify(capabilities=True, resources=resources, environment=environment)
     # Host filesystem/socket assertions run on context exit. Only now publish success.
     verification["host_side_effects"] = "none"
     report.write_text(json.dumps(verification,indent=2))
 
 
-def expected_cases(data: dict, capabilities: bool) -> list[dict]:
+def expected_cases(data: dict, capabilities: bool, resources: bool = False) -> list[dict]:
+    if resources:
+        if not capabilities or data.get("resource_cases") != resource_canaries.fixtures():
+            raise RuntimeError("Incomplete fixed resource fixture set")
+    elif "resource_cases" in data:
+        raise RuntimeError("Unexpected fixed resource fixtures")
     cases = data.get("cases")
     if not isinstance(cases,list) or len(cases)!=40:
         raise RuntimeError("Incomplete Wasmtime baseline fixture set")
@@ -89,7 +94,7 @@ def expected_cases(data: dict, capabilities: bool) -> list[dict]:
     return cases + extra
 
 
-def qualify(*, capabilities: bool = False, environment: dict | None = None) -> dict:
+def qualify(*, capabilities: bool = False, resources: bool = False, environment: dict | None = None) -> dict:
     lock = PROBE / "Cargo.lock"
     before = lock.read_bytes()
     metadata(True)
@@ -103,12 +108,14 @@ def qualify(*, capabilities: bool = False, environment: dict | None = None) -> d
     for path, key in [(module,"wasm_sha256"),(references,"reference_sha256")]:
         if hashlib.sha256(path.read_bytes()).hexdigest() != provenance[key]:
             raise RuntimeError("Guest evidence mismatch")
-    expected = expected_cases(json.loads(references.read_text()), capabilities)
+    expected = expected_cases(json.loads(references.read_text()), capabilities, resources)
     output = OUT / "wasmtime-results.json"
     output.unlink(missing_ok=True)
     log = OUT / "wasmtime-host.log"
     command = [str(TARGET/"debug/forge-wasmtime-probe"),str(module),str(references),str(output)]
-    if capabilities:
+    if resources:
+        command.append("--resources")
+    elif capabilities:
         command.append("--capabilities")
     # Persist output even when the process deadline terminates the compiler/host.
     try:
@@ -127,10 +134,12 @@ def qualify(*, capabilities: bool = False, environment: dict | None = None) -> d
             raise RuntimeError(f"Wasmtime mismatch: {fixture['name']}")
     if [x["name"] for x in result["canaries"]] != ["fuel","epoch","stack","memory","import"]:
         raise RuntimeError("Incomplete resource canaries")
+    if result.get("resource_mode") is not resources or not resource_canaries.matches(result.get("resource_cases"), resources):
+        raise RuntimeError("Incomplete Python resource qualification")
     if capabilities and not sandbox_canaries.matches(rows[-1]["result"]):
         raise RuntimeError("Unexpected capability result")
     return {"result":"passed","cases":len(rows),"canaries":len(result["canaries"]),
-        "capability_cases":int(capabilities),
+        "capability_cases":int(capabilities),"resource_cases":len(result["resource_cases"]),
         "lock_sha256":hashlib.sha256(before).hexdigest(),
         "wasm_sha256":provenance["wasm_sha256"],"reference_sha256":provenance["reference_sha256"]}
 

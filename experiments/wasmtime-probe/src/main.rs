@@ -11,27 +11,28 @@ const TIMEOUT: Duration = Duration::from_secs(15);
 
 fn main() {
     let args: Vec<_> = std::env::args_os().skip(1).collect();
-    let capabilities=args.len()==4 && args[3]=="--capabilities";
-    assert!(args.len()==3 || capabilities, "trusted harness: module reference evidence [--capabilities]");
+    let resources=args.len()==4 && args[3]=="--resources";
+    let capabilities=resources || (args.len()==4 && args[3]=="--capabilities");
+    assert!(args.len()==3 || capabilities, "trusted harness: module reference evidence [--capabilities|--resources]");
     let result = thread::Builder::new().name("fixed-wasmtime-probe".into())
         .stack_size(32 * 1024 * 1024).spawn(move || {
-            run(Path::new(&args[0]), Path::new(&args[1]), Path::new(&args[2]), capabilities)
+            run(Path::new(&args[0]), Path::new(&args[1]), Path::new(&args[2]), capabilities, resources)
         }).unwrap().join().unwrap();
     if let Err(message) = result { eprintln!("{message}"); std::process::exit(1); }
 }
 
-fn run(module_path: &Path, reference_path: &Path, evidence_path: &Path, capabilities:bool) -> Result<(),String> {
+fn run(module_path: &Path, reference_path: &Path, evidence_path: &Path, capabilities:bool, resources:bool) -> Result<(),String> {
     let mut evidence = json!({"engine":"wasmtime 48.0.10","result":"failed",
         "limits":{"fuel":FUEL,"memory_bytes":MEMORY,"wasm_stack_bytes":STACK,
             "timeout_ms":TIMEOUT.as_millis(),"table_elements":10000,"instances":1},
         "cases":[],"canaries":[]});
-    let result = qualify(module_path,reference_path,evidence_path,&mut evidence,capabilities);
+    let result = qualify(module_path,reference_path,evidence_path,&mut evidence,capabilities,resources);
     match &result { Ok(()) => evidence["result"]=json!("passed"), Err(error) => evidence["error"]=json!(error) }
     fs::write(evidence_path,serde_json::to_vec_pretty(&evidence).unwrap()).map_err(string)?;
     result
 }
 
-fn qualify(module_path: &Path, reference_path: &Path, evidence_path: &Path, evidence: &mut Value, capabilities:bool) -> Result<(),String> {
+fn qualify(module_path: &Path, reference_path: &Path, evidence_path: &Path, evidence: &mut Value, capabilities:bool, resources:bool) -> Result<(),String> {
     let mut config = Config::new();
     config.consume_fuel(true).epoch_interruption(true).max_wasm_stack(STACK)
         .async_stack_size(32 * 1024 * 1024)
@@ -45,7 +46,14 @@ fn qualify(module_path: &Path, reference_path: &Path, evidence_path: &Path, evid
         (true,Some(Value::Array(rows))) if rows.len()==1 && rows[0]["name"]=="python_host_capabilities" && rows[0]["kind"]=="ast"=>rows,
         _=>return Err("Unexpected fixed capability fixture set".into()),
     };
+    let resource_rows:&[Value]=match (resources,references.get("resource_cases")) {
+        (false,None)=>&[],
+        (true,Some(Value::Array(rows))) if rows.len()==4 && rows.iter().zip(RESOURCE_NAMES).all(|(row,name)|row["name"]==name && row["kind"]=="resource")=>rows,
+        _=>return Err("Unexpected fixed resource fixture set".into()),
+    };
     evidence["capability_mode"]=json!(capabilities);
+    evidence["resource_mode"]=json!(resources);
+    evidence["resource_cases"]=json!([]);
     let bytes = fs::read(module_path).map_err(string)?;
     if bytes.len()>80*1024*1024 { return Err("Fixed module exceeds expected build bound".into()); }
     evidence["phase"]=json!("compile");
@@ -80,6 +88,25 @@ fn qualify(module_path: &Path, reference_path: &Path, evidence_path: &Path, evid
     evidence.as_object_mut().expect("evidence object").remove("current_fixture");
     checkpoint(evidence_path,evidence)?;
     canaries(&engine,evidence)?;
+    if resources {
+        let baseline=evidence["cases"][0]["result"].clone();
+        for (offset,case) in resource_rows.iter().enumerate(){
+            let name=case["name"].as_str().ok_or("Missing resource name")?;
+            evidence["phase"]=json!("python-resource");
+            evidence["current_fixture"]=json!(name);
+            checkpoint(evidence_path,evidence)?;
+            let mut row=resource_fixture(&engine,&module,(cases.len()+extras.len()+offset) as u32,name)?;
+            // Negative instances are discarded, never resumed. Fresh model must still succeed.
+            let mut fresh=store(&engine,FUEL,MEMORY)?;
+            let (recovered,_)=watchdog(&engine,TIMEOUT,||fixture(&module,&mut fresh,0))?;
+            if recovered!=baseline { return Err("Fresh-store recovery changed baseline IR".into()); }
+            row["recovery"]=json!(true);
+            evidence["resource_cases"].as_array_mut().unwrap().push(row);
+            checkpoint(evidence_path,evidence)?;
+            println!("Python resource verified: {name}");
+        }
+        evidence.as_object_mut().expect("evidence object").remove("current_fixture");
+    }
     evidence["phase"]=json!("complete");
     Ok(())
 }
@@ -129,6 +156,81 @@ fn fixture(module:&Module, store:&mut Store<StoreLimits>, index:u32)->Result<(Va
     if status!=0 { return Err(format!("Guest status {status}: {result}")); }
     if call.call(&mut *store,(index,seed)).map_err(string)?!=1 { return Err("Guest accepted reuse".into()); }
     Ok((result,size))
+}
+
+const RESOURCE_NAMES:[&str;4]=["python_fuel","python_epoch","python_memory","python_recursion"];
+
+fn resource_fixture(engine:&Engine,module:&Module,index:u32,name:&str)->Result<Value,String>{
+    // Deliberately separate test budgets from ordinary model budgets.
+    // Epoch-only probe uses the same approach as the existing WAT epoch canary.
+    let (fuel,memory,timeout)=match name {
+        "python_fuel"=>(FUEL,MEMORY,TIMEOUT),
+        "python_epoch"=>(u64::MAX,MEMORY,Duration::from_secs(3)),
+        "python_memory"=>(FUEL,96*1024*1024,TIMEOUT),
+        "python_recursion"=>(FUEL,MEMORY,TIMEOUT),
+        _=>return Err("Unknown resource probe".into()),
+    };
+    let mut state=store(engine,fuel,memory)?;
+    let instance=Instance::new(&mut state,module,&[]).map_err(string)?;
+    let call=instance.get_typed_func::<(u32,u32),u32>(&mut state,"forge_fixed_fixture").map_err(string)?;
+    let pointer=instance.get_typed_func::<(),u32>(&mut state,"forge_fixed_result_ptr").map_err(string)?;
+    let length=instance.get_typed_func::<(),u32>(&mut state,"forge_fixed_result_len").map_err(string)?;
+    let mem=instance.get_memory(&mut state,"memory").ok_or("Missing memory")?;
+    let initial=mem.data_size(&state);
+    let mut seed=0;
+    while seed==0 { let mut bytes=[0;4]; getrandom::fill(&mut bytes).map_err(string)?; seed=u32::from_le_bytes(bytes); }
+    let started=Instant::now();
+    let result=watchdog(engine,timeout,||call.call(&mut state,(index,seed)));
+    let elapsed=started.elapsed();
+    let remaining=state.get_fuel().map_err(string)?;
+    let size=mem.data_size(&state);
+    // Record the original typed trap before attempting marker inspection.
+    eprintln!("{name}: status={:?}, fuel_used={}, memory_bytes={}, milliseconds={}",
+        result.as_ref().map(|status|*status).map_err(|error|format!("{error:#}")),fuel-remaining,size,elapsed.as_millis());
+    // Inspect only the two fixed, allocation-free result getters after a trap.
+    // Do not call the resource fixture again or resume its Python VM.
+    state.set_fuel(1_000_000).map_err(string)?;
+    state.set_epoch_deadline(1);
+    let observed=watchdog(engine,Duration::from_secs(1),||->Result<Value,String>{
+        let len=length.call(&mut state,()).map_err(string)? as usize;
+        let ptr=pointer.call(&mut state,()).map_err(string)? as usize;
+        if len==0 {return Ok(Value::Null);}
+        if len>1024 { return Err("Resource marker too large".into()); }
+        let end=ptr.checked_add(len).filter(|end|*end<=size).ok_or("Resource marker out of bounds")?;
+        serde_json::from_slice(mem.data(&state).get(ptr..end).ok_or("Missing marker")?).map_err(string)
+    })?;
+    let marker=observed==json!({"resource_ready":seed});
+    let mut denied_growth=None;
+    let outcome=match result {
+        Ok(0) if name=="python_recursion" && observed==json!({"recursion":"denied"})=>"RecursionError",
+        Ok(status)=>return Err(format!("{name}: unexpected guest status {status}, result {observed}")),
+        Err(error)=>{
+            if !marker { return Err(format!("{name}: trap before verified Python prelude (fuel_used={}, memory_bytes={size}, marker={observed}): {error:#}",fuel-remaining)); }
+            let trap=error.downcast_ref::<Trap>();
+            match name {
+                "python_fuel" if trap==Some(&Trap::OutOfFuel)=>"OutOfFuel",
+                "python_epoch" if trap==Some(&Trap::Interrupt)=>"Interrupt",
+                "python_memory" if size>initial && size<=memory=>{
+                    // Exact StoreLimits::memory_growing refusal, not generic OOM or a VM trap.
+                    let message=format!("{error:#}");
+                    let requested=message.split_once("forcing trap when growing memory to ")
+                        .and_then(|(_,tail)|tail.split_whitespace().next())
+                        .and_then(|value|value.parse::<usize>().ok())
+                        .filter(|value|*value>memory)
+                        .ok_or_else(||format!("{name}: not an explicit memory-limit denial: {error:#}"))?;
+                    denied_growth=Some(requested);
+                    "MemoryLimit"
+                },
+                "python_recursion" if trap==Some(&Trap::StackOverflow)=>"StackOverflow",
+                _=>return Err(format!("{name}: unexpected resource trap: {error:#}")),
+            }
+        }
+    };
+    if size>memory {return Err("Memory cap exceeded".into());}
+    Ok(json!({"name":name,"outcome":outcome,"prelude":marker || outcome=="RecursionError",
+        "fuel_limit":fuel,"fuel_used":fuel-remaining,"timeout_ms":timeout.as_millis(),
+        "milliseconds":elapsed.as_millis(),"initial_memory_bytes":initial,"memory_bytes":size,
+        "memory_limit":memory,"denied_growth_bytes":denied_growth}))
 }
 
 fn store(engine:&Engine,fuel:u64,memory:usize)->Result<Store<StoreLimits>,String>{
