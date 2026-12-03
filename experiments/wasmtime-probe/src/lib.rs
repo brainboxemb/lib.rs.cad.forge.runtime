@@ -3,6 +3,9 @@
 #[path="../../../src/staged_box.rs"]
 pub mod staged_box;
 #[cfg(feature="staged-abi")]
+#[path="../../../src/staged_parameters.rs"]
+pub mod staged_parameters;
+#[cfg(feature="staged-abi")]
 pub mod staging;
 
 mod source_input;

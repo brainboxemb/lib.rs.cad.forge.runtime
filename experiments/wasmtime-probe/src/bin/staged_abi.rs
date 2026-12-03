@@ -17,7 +17,8 @@ struct SyntheticPeer{host_failure:bool}
 impl StagePeer for SyntheticPeer{
     fn call(&mut self,command:StageCommand,_remaining:Duration)->Result<Vec<u8>,Failure>{
         if self.host_failure{return Err(Failure::Host);}
-        Ok(match command{StageCommand::Box(_)=>BODY,StageCommand::Measure=>MEASURE}.to_vec())
+        Ok(match command{StageCommand::Box(_)=>BODY,StageCommand::Measure=>MEASURE,
+            StageCommand::AddLength(_)|StageCommand::ParametricBox(_)=>return Err(Failure::Policy)}.to_vec())
     }
 }
 

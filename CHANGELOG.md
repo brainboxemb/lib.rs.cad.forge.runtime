@@ -5,6 +5,7 @@ All notable changes to the shared Forge runtime are recorded here. No published 
 ## [Unreleased]
 
 ### Added
+- Explicit experimental staged length-parameter callback mode; typed declarations and Box references, with publication still denied (#64).
 - Experimental typed literal length declarations and direct-reference Box decoding; no additional CAD callback authority yet (#64).
 - Reusable experimental Wasmtime host and typed CAD callback adapter boundary, shared by existing WAT and Forge Python gates (#50).
 - Experimental zero-import WASM source-input ABI using the shared frozen Forge VM; host-provided in-memory source, no CAD or production execution permission (#48).
