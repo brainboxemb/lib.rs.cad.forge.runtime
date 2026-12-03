@@ -41,6 +41,9 @@ actions:
   unit:
     needs: [dependencies]
     command: [cargo, test, --locked, --no-default-features, --lib]
+  forge-inventory:
+    needs: [validate]
+    command: [python, -m, buildctl.refresh_forge]
   prepare-forge:
     needs: [validate]
     handler: sources
@@ -92,6 +95,7 @@ actions:
 profiles:
   plan: {actions: [validate], platforms: [linux], cache: plan}
   fast: {actions: [unit], platforms: [linux], cache: core}
+  forge-inventory: {actions: [forge-inventory], platforms: [linux], cache: plan}
   runtime: {actions: [runtime], platforms: [linux], cache: runtime}
   wasm-lock: {actions: [wasm-lock], platforms: [linux], cache: wasm-lock}
   wasm-probe: {actions: [wasm-build], platforms: [linux], cache: wasm-probe}
@@ -106,6 +110,7 @@ profiles:
   wasmtime-staged-combined: {actions: [wasmtime-staged-python-build, wasmtime-staged-source-build], platforms: [linux], cache: wasmtime-probe}
   wasmtime-staged-source: {actions: [wasmtime-staged-source-build], platforms: [linux], cache: wasmtime-probe}
   wasmtime-source-input: {actions: [wasmtime-source-input-build], platforms: [linux], cache: wasmtime-probe}
+  wasmtime-qualify: {actions: [wasmtime-resource-build, wasmtime-source-input-build, wasmtime-staged-python-build, wasmtime-staged-source-build], platforms: [linux], cache: wasmtime-probe}
   diagnostics: {actions: [diagnostics], platforms: [linux], cache: diagnostics}
   preview: {actions: [runtime], platforms: [linux, windows], secondary_profile: runtime, cache: runtime}
   qualify: {actions: [runtime], platforms: [linux, windows, macos], secondary_profile: runtime, cache: runtime}

@@ -43,8 +43,8 @@ def prepare(root: Path) -> None:
         shutil.copytree(root / config["destination"] / "forge", reference / "forge")
         records = []
         models = sorted(fixtures.glob("*/model.py"))
-        if len(models) != 38 or len(items) != 75:
-            raise ValueError("Incomplete Step0063 frozen fixture set")
+        if len(models) != 46 or len(items) != 91:
+            raise ValueError("Incomplete Step0077 frozen fixture set")
         # These three additional references are explicitly derived/local, not
         # committed upstream expected IR. Retain the exact chamfer source too.
         enum_source = (fixtures / "component_enum_chamfer/model.py").read_text(encoding="utf-8")
@@ -62,8 +62,8 @@ def prepare(root: Path) -> None:
         shutil.copyfile(root / "runtime/fixtures/component_int_enum.py", path)
         models.append(path)
         models.sort()
-        if len(models) != 41:
-            raise ValueError("Incomplete Step0063 reference cases")
+        if len(models) != 49:
+            raise ValueError("Incomplete Step0077 reference cases")
         for model in models:
             observed = _compile(reference, model)
             if model.parent.name == "bolted_flange":

@@ -31,3 +31,5 @@ final integration. Next: conservative static API validator based on
 Forge DEV's generated modeling contract, then reusable Wasmtime zero-import
 IR validation adapter and revision-aware Remote diagnostics. Do not expose
 model_validate or execution until their respective boundary gates pass.
+
+2026-12-03: S63 syntax-only qualification run 47196482091 passed (artifact 15770724415). S77 runtime #56 merged as 3a63dfaa8a54862d0037026d8d95ea4b1d8dd5f0 after full Wasmtime qualification 47196656664. Integrate the exact syntax implementation onto S77 and update the dynamic baseline to 57 (49 upstream references plus eight diagnostics/capability cases); retain ten syntax cases and the combined wasmtime-qualify profile, including staged callback ABI. No production authorization.
