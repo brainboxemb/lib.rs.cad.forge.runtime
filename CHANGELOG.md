@@ -5,6 +5,7 @@ All notable changes to the shared Forge runtime are recorded here. No published 
 ## [Unreleased]
 
 ### Added
+- Fixed WASM diagnostics, Unicode and bounded output (#26), plus isolated Wasmtime 48.0.10 Linux qualification against all 40 reference cases and five engine resource/import canaries (#28). No arbitrary-source or production sandbox claim.
 - Isolated fixed-source WASM bootstrap and 32-case Forge Step0056 IR parity experiment (#22, #24). Separate locks and explicit profiles; no production sandbox or arbitrary source execution.
 
 ### Changed
