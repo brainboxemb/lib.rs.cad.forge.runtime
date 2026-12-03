@@ -5,6 +5,10 @@ All notable changes to the shared Forge runtime are recorded here. No published 
 ## [Unreleased]
 
 ### Changed
+- Upgrade frozen Forge DEV to Step0056, including nullable embedded feature diagnostics, Hole and named-edge changes (#20).
+- Upgrade frozen Forge DEV to Step0052 with native Hole and deferred face-reference fixes (#16).
+
+### Changed
 - Frozen Forge DEV snapshot updated to Step0050, including curved and straight slots, new primitives and parameter publication; exact qualification pending (#13).
 
 ### Fixed
