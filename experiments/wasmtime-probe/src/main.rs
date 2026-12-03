@@ -33,6 +33,7 @@ fn run(module_path: &Path, reference_path: &Path, evidence_path: &Path) -> Resul
 fn qualify(module_path: &Path, reference_path: &Path, evidence: &mut Value) -> Result<(),String> {
     let mut config = Config::new();
     config.consume_fuel(true).epoch_interruption(true).max_wasm_stack(STACK)
+        .async_stack_size(32 * 1024 * 1024)
         .wasm_multi_memory(false).wasm_memory64(false);
     let engine = Engine::new(&config).map_err(string)?;
     let references: Value = serde_json::from_slice(&fs::read(reference_path).map_err(string)?).map_err(string)?;
