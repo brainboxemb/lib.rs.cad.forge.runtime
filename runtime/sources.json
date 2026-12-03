@@ -500,954 +500,954 @@
   },
   "forge": {
     "repo": "brainboxemb/lib.py.cad.forge.DEV",
-    "commit": "0b957540b305c4ccd0b278bf9af8e20b4372ca3c",
-    "step": "step0062",
+    "commit": "cd047683336d2860706256b99c048f342fed2e74",
+    "step": "step0063",
     "package_version": "0.1.0",
     "files": [
       {
-        "path": "step0062/src/forge/__init__.py",
+        "path": "step0063/src/forge/__init__.py",
         "target": "forge/__init__.py",
         "blob": "52c7583cfd1f94c39826564b40782358c4794d44",
         "bytes": 2541
       },
       {
-        "path": "step0062/src/forge/__main__.py",
+        "path": "step0063/src/forge/__main__.py",
         "target": "forge/__main__.py",
         "blob": "4cee2bc3069ff419bcf02be80f680ba7ce26344b",
         "bytes": 3884
       },
       {
-        "path": "step0062/src/forge/backend/__init__.py",
+        "path": "step0063/src/forge/backend/__init__.py",
         "target": "forge/backend/__init__.py",
         "blob": "b046ab7dfb016441af6e6765412a1058b4d1e5aa",
         "bytes": 2979
       },
       {
-        "path": "step0062/src/forge/backend/execution.py",
+        "path": "step0063/src/forge/backend/execution.py",
         "target": "forge/backend/execution.py",
         "blob": "fc9efe862d6f9e4c3cf081f94a2b84d46f6d8c63",
         "bytes": 3494
       },
       {
-        "path": "step0062/src/forge/backend/mcp_session.py",
+        "path": "step0063/src/forge/backend/mcp_session.py",
         "target": "forge/backend/mcp_session.py",
         "blob": "5f379a3c1f5a669b8850da899c8dbf71f144fa3e",
         "bytes": 6151
       },
       {
-        "path": "step0062/src/forge/backend/mitcad/__init__.py",
+        "path": "step0063/src/forge/backend/mitcad/__init__.py",
         "target": "forge/backend/mitcad/__init__.py",
         "blob": "e50d13a72efae370e54ba0578eb1bd570235ee91",
         "bytes": 206
       },
       {
-        "path": "step0062/src/forge/backend/mitcad/backend.py",
+        "path": "step0063/src/forge/backend/mitcad/backend.py",
         "target": "forge/backend/mitcad/backend.py",
         "blob": "99f9812f602946d5773ff91e2d64a4ed819a6582",
         "bytes": 13272
       },
       {
-        "path": "step0062/src/forge/backend/mitcad/connector.py",
+        "path": "step0063/src/forge/backend/mitcad/connector.py",
         "target": "forge/backend/mitcad/connector.py",
         "blob": "2c3b18956f0c7718bbbcefed961de0edeeda4e13",
         "bytes": 613
       },
       {
-        "path": "step0062/src/forge/backend/mitcad/plan.py",
+        "path": "step0063/src/forge/backend/mitcad/plan.py",
         "target": "forge/backend/mitcad/plan.py",
         "blob": "c1d0490b4473bf9131ef0c030380d0cf9286549a",
         "bytes": 3893
       },
       {
-        "path": "step0062/src/forge/backend/mitcad/session.py",
+        "path": "step0063/src/forge/backend/mitcad/session.py",
         "target": "forge/backend/mitcad/session.py",
         "blob": "4cfdae1ffdbde506fe97c72885d2fdf6e3f5b62d",
         "bytes": 1928
       },
       {
-        "path": "step0062/src/forge/backend/mitcad/topology.py",
+        "path": "step0063/src/forge/backend/mitcad/topology.py",
         "target": "forge/backend/mitcad/topology.py",
         "blob": "5aa340277ebdc33e31a777a4eacbf521965f76c8",
         "bytes": 2609
       },
       {
-        "path": "step0062/src/forge/backend/references.py",
+        "path": "step0063/src/forge/backend/references.py",
         "target": "forge/backend/references.py",
         "blob": "db956e8b690d753368a65780ae721dc2b42c7647",
         "bytes": 5073
       },
       {
-        "path": "step0062/src/forge/backend/solidcraft/__init__.py",
+        "path": "step0063/src/forge/backend/solidcraft/__init__.py",
         "target": "forge/backend/solidcraft/__init__.py",
         "blob": "28d0fb22b1cfc790634cc4d353295e57d417f046",
         "bytes": 463
       },
       {
-        "path": "step0062/src/forge/backend/solidcraft/backend.py",
+        "path": "step0063/src/forge/backend/solidcraft/backend.py",
         "target": "forge/backend/solidcraft/backend.py",
         "blob": "f147fc5c114b78f02c3a33fdfba8e14de63069c5",
         "bytes": 57895
       },
       {
-        "path": "step0062/src/forge/backend/solidcraft/commands/__init__.py",
+        "path": "step0063/src/forge/backend/solidcraft/commands/__init__.py",
         "target": "forge/backend/solidcraft/commands/__init__.py",
         "blob": "dff2e63952de3a7049bbbf9bcb8b43b61c6a18ed",
         "bytes": 568
       },
       {
-        "path": "step0062/src/forge/backend/solidcraft/commands/align.py",
+        "path": "step0063/src/forge/backend/solidcraft/commands/align.py",
         "target": "forge/backend/solidcraft/commands/align.py",
         "blob": "a07781bb700be41e3267398298344c6d4d81efe7",
         "bytes": 1672
       },
       {
-        "path": "step0062/src/forge/backend/solidcraft/commands/box.py",
+        "path": "step0063/src/forge/backend/solidcraft/commands/box.py",
         "target": "forge/backend/solidcraft/commands/box.py",
         "blob": "e513dfd9ca236b46a40ec645f49a0b02c13d8d3f",
         "bytes": 2254
       },
       {
-        "path": "step0062/src/forge/backend/solidcraft/commands/combine.py",
+        "path": "step0063/src/forge/backend/solidcraft/commands/combine.py",
         "target": "forge/backend/solidcraft/commands/combine.py",
         "blob": "f325fe40daec68eab63b46f4d5e51f05a9070d96",
         "bytes": 1347
       },
       {
-        "path": "step0062/src/forge/backend/solidcraft/commands/command.py",
+        "path": "step0063/src/forge/backend/solidcraft/commands/command.py",
         "target": "forge/backend/solidcraft/commands/command.py",
         "blob": "e8e478e0a83b0e1aebcd51ffe33b9bdb1a42971d",
         "bytes": 927
       },
       {
-        "path": "step0062/src/forge/backend/solidcraft/commands/component.py",
+        "path": "step0063/src/forge/backend/solidcraft/commands/component.py",
         "target": "forge/backend/solidcraft/commands/component.py",
         "blob": "fa223b765ad032e3be420f53561b5ced33be82ce",
         "bytes": 1939
       },
       {
-        "path": "step0062/src/forge/backend/solidcraft/commands/cone.py",
+        "path": "step0063/src/forge/backend/solidcraft/commands/cone.py",
         "target": "forge/backend/solidcraft/commands/cone.py",
         "blob": "76ac3e2e4dfdc682152ea41852e23f3e3714fe3d",
         "bytes": 1753
       },
       {
-        "path": "step0062/src/forge/backend/solidcraft/commands/cylinder.py",
+        "path": "step0063/src/forge/backend/solidcraft/commands/cylinder.py",
         "target": "forge/backend/solidcraft/commands/cylinder.py",
         "blob": "d20b0ff88e9d23114155320bc393c97a5d5610d9",
         "bytes": 1700
       },
       {
-        "path": "step0062/src/forge/backend/solidcraft/commands/edge_modifier.py",
+        "path": "step0063/src/forge/backend/solidcraft/commands/edge_modifier.py",
         "target": "forge/backend/solidcraft/commands/edge_modifier.py",
         "blob": "a54341723d756ed3befc5e274b63e53a625108b1",
         "bytes": 2298
       },
       {
-        "path": "step0062/src/forge/backend/solidcraft/commands/extrude.py",
+        "path": "step0063/src/forge/backend/solidcraft/commands/extrude.py",
         "target": "forge/backend/solidcraft/commands/extrude.py",
         "blob": "549c2d130a674d35473e7c35498682294eca40d1",
         "bytes": 2667
       },
       {
-        "path": "step0062/src/forge/backend/solidcraft/commands/hole.py",
+        "path": "step0063/src/forge/backend/solidcraft/commands/hole.py",
         "target": "forge/backend/solidcraft/commands/hole.py",
         "blob": "005712c54588abcae19ed46feabe9cc87e5ba0b0",
         "bytes": 2351
       },
       {
-        "path": "step0062/src/forge/backend/solidcraft/commands/mirror.py",
+        "path": "step0063/src/forge/backend/solidcraft/commands/mirror.py",
         "target": "forge/backend/solidcraft/commands/mirror.py",
         "blob": "1c9df7a00708a2390fc14077a64a5cc92b447919",
         "bytes": 2034
       },
       {
-        "path": "step0062/src/forge/backend/solidcraft/commands/move.py",
+        "path": "step0063/src/forge/backend/solidcraft/commands/move.py",
         "target": "forge/backend/solidcraft/commands/move.py",
         "blob": "aede41bed2d447ea8fa0c3c04513aaba99cab440",
         "bytes": 1090
       },
       {
-        "path": "step0062/src/forge/backend/solidcraft/commands/naming.py",
+        "path": "step0063/src/forge/backend/solidcraft/commands/naming.py",
         "target": "forge/backend/solidcraft/commands/naming.py",
         "blob": "3c18e75a49a849ed38471e28ed69c7fff84a7891",
         "bytes": 1969
       },
       {
-        "path": "step0062/src/forge/backend/solidcraft/commands/parameters.py",
+        "path": "step0063/src/forge/backend/solidcraft/commands/parameters.py",
         "target": "forge/backend/solidcraft/commands/parameters.py",
         "blob": "f0e7889f2ebaec36ee2725bc99bdfb62d2b4d381",
         "bytes": 676
       },
       {
-        "path": "step0062/src/forge/backend/solidcraft/commands/pattern.py",
+        "path": "step0063/src/forge/backend/solidcraft/commands/pattern.py",
         "target": "forge/backend/solidcraft/commands/pattern.py",
         "blob": "03b3f7fabf212dd8c2ed9e0758f187fdcd7b6dbb",
         "bytes": 1993
       },
       {
-        "path": "step0062/src/forge/backend/solidcraft/commands/rotate.py",
+        "path": "step0063/src/forge/backend/solidcraft/commands/rotate.py",
         "target": "forge/backend/solidcraft/commands/rotate.py",
         "blob": "4a4956bd006e76c83d59366ec1ecc687f258b5b8",
         "bytes": 1650
       },
       {
-        "path": "step0062/src/forge/backend/solidcraft/commands/sketch.py",
+        "path": "step0063/src/forge/backend/solidcraft/commands/sketch.py",
         "target": "forge/backend/solidcraft/commands/sketch.py",
         "blob": "48bb014107df4b8df7bab4074793c26338de3b34",
         "bytes": 17155
       },
       {
-        "path": "step0062/src/forge/backend/solidcraft/commands/sketch_pattern.py",
+        "path": "step0063/src/forge/backend/solidcraft/commands/sketch_pattern.py",
         "target": "forge/backend/solidcraft/commands/sketch_pattern.py",
         "blob": "5fe781309d492121a22be220a89610b711fe7776",
         "bytes": 1850
       },
       {
-        "path": "step0062/src/forge/backend/solidcraft/commands/sphere.py",
+        "path": "step0063/src/forge/backend/solidcraft/commands/sphere.py",
         "target": "forge/backend/solidcraft/commands/sphere.py",
         "blob": "29aeb7141d4cbe39dfe8385e35c8b7b7209985d0",
         "bytes": 1504
       },
       {
-        "path": "step0062/src/forge/backend/solidcraft/commands/torus.py",
+        "path": "step0063/src/forge/backend/solidcraft/commands/torus.py",
         "target": "forge/backend/solidcraft/commands/torus.py",
         "blob": "26748791eccaef4839b13cb2f54797931e8f0636",
         "bytes": 1551
       },
       {
-        "path": "step0062/src/forge/backend/solidcraft/connector.py",
+        "path": "step0063/src/forge/backend/solidcraft/connector.py",
         "target": "forge/backend/solidcraft/connector.py",
         "blob": "bbf84343f22f3aa5f3f14657c70eee42fd97aa99",
         "bytes": 767
       },
       {
-        "path": "step0062/src/forge/backend/solidcraft/edges.py",
+        "path": "step0063/src/forge/backend/solidcraft/edges.py",
         "target": "forge/backend/solidcraft/edges.py",
         "blob": "d8bdcb619dbc7ecc8193be0f4013ce80bcbd2711",
         "bytes": 6192
       },
       {
-        "path": "step0062/src/forge/backend/solidcraft/embedded_connector.py",
+        "path": "step0063/src/forge/backend/solidcraft/embedded_connector.py",
         "target": "forge/backend/solidcraft/embedded_connector.py",
         "blob": "76fea7d8ae4f8df9b3a82071c2c46712036115b0",
         "bytes": 4478
       },
       {
-        "path": "step0062/src/forge/backend/solidcraft/faces.py",
+        "path": "step0063/src/forge/backend/solidcraft/faces.py",
         "target": "forge/backend/solidcraft/faces.py",
         "blob": "98e575ee98d6648162e2c086aea18ea49e497aca",
         "bytes": 2871
       },
       {
-        "path": "step0062/src/forge/backend/solidcraft/hole_entry.py",
+        "path": "step0063/src/forge/backend/solidcraft/hole_entry.py",
         "target": "forge/backend/solidcraft/hole_entry.py",
         "blob": "44bb18c1b4865da1edb8a8ebc822819302389960",
         "bytes": 4487
       },
       {
-        "path": "step0062/src/forge/backend/solidcraft/named_edges.py",
+        "path": "step0063/src/forge/backend/solidcraft/named_edges.py",
         "target": "forge/backend/solidcraft/named_edges.py",
         "blob": "b1eeb616ce1ff03b8b39f7f39dbdb51189512591",
         "bytes": 12123
       },
       {
-        "path": "step0062/src/forge/backend/solidcraft/pattern_alignment.py",
+        "path": "step0063/src/forge/backend/solidcraft/pattern_alignment.py",
         "target": "forge/backend/solidcraft/pattern_alignment.py",
         "blob": "e574916557ea967786aecae7fb085c827264788a",
         "bytes": 272
       },
       {
-        "path": "step0062/src/forge/backend/solidcraft/session.py",
+        "path": "step0063/src/forge/backend/solidcraft/session.py",
         "target": "forge/backend/solidcraft/session.py",
         "blob": "c3b913179fa60dbc3083c30e2504f480077a1307",
         "bytes": 657
       },
       {
-        "path": "step0062/src/forge/backend/solidcraft/sketch_grid.py",
+        "path": "step0063/src/forge/backend/solidcraft/sketch_grid.py",
         "target": "forge/backend/solidcraft/sketch_grid.py",
         "blob": "7fbe3c98f86c1b07cccabe21cb4a6ccd5ab01c28",
         "bytes": 2980
       },
       {
-        "path": "step0062/src/forge/backend/solidcraft/stub_connector.py",
+        "path": "step0063/src/forge/backend/solidcraft/stub_connector.py",
         "target": "forge/backend/solidcraft/stub_connector.py",
         "blob": "857344643baef832ee761f8f113a418fcd1a8e85",
         "bytes": 152
       },
       {
-        "path": "step0062/src/forge/backend/solidcraft/translators/__init__.py",
+        "path": "step0063/src/forge/backend/solidcraft/translators/__init__.py",
         "target": "forge/backend/solidcraft/translators/__init__.py",
         "blob": "b536c4feac0a12c45cc1ca9c8f0f5c3ce0a76016",
         "bytes": 258
       },
       {
-        "path": "step0062/src/forge/backend/solidcraft/translators/extrude.py",
+        "path": "step0063/src/forge/backend/solidcraft/translators/extrude.py",
         "target": "forge/backend/solidcraft/translators/extrude.py",
         "blob": "3cd8007b1ea317f69dd10ffd3942d70f43270146",
         "bytes": 6395
       },
       {
-        "path": "step0062/src/forge/backend/solidcraft/translators/parameters.py",
+        "path": "step0063/src/forge/backend/solidcraft/translators/parameters.py",
         "target": "forge/backend/solidcraft/translators/parameters.py",
         "blob": "1fb80e89d1f93b4e62d3678201a1a7d521a3f744",
         "bytes": 3982
       },
       {
-        "path": "step0062/src/forge/backend/solidcraft/translators/primitives2d/__init__.py",
+        "path": "step0063/src/forge/backend/solidcraft/translators/primitives2d/__init__.py",
         "target": "forge/backend/solidcraft/translators/primitives2d/__init__.py",
         "blob": "c8d275b03eba9f247d7792c02e5089e9f2490286",
         "bytes": 43
       },
       {
-        "path": "step0062/src/forge/backend/solidcraft/translators/primitives2d/circle.py",
+        "path": "step0063/src/forge/backend/solidcraft/translators/primitives2d/circle.py",
         "target": "forge/backend/solidcraft/translators/primitives2d/circle.py",
         "blob": "f23593ff583a1b21d60038be7e42db8f89d0922d",
         "bytes": 780
       },
       {
-        "path": "step0062/src/forge/backend/solidcraft/translators/primitives2d/contour.py",
+        "path": "step0063/src/forge/backend/solidcraft/translators/primitives2d/contour.py",
         "target": "forge/backend/solidcraft/translators/primitives2d/contour.py",
         "blob": "da3d094ab5174a0ecc06a2f4d6ebd9fc3536e7c3",
         "bytes": 3533
       },
       {
-        "path": "step0062/src/forge/backend/solidcraft/translators/primitives2d/ellipse.py",
+        "path": "step0063/src/forge/backend/solidcraft/translators/primitives2d/ellipse.py",
         "target": "forge/backend/solidcraft/translators/primitives2d/ellipse.py",
         "blob": "555c0c5cd0487657279dc17de89f3677d77c1994",
         "bytes": 1111
       },
       {
-        "path": "step0062/src/forge/backend/solidcraft/translators/primitives2d/primitive.py",
+        "path": "step0063/src/forge/backend/solidcraft/translators/primitives2d/primitive.py",
         "target": "forge/backend/solidcraft/translators/primitives2d/primitive.py",
         "blob": "f718ae01d4b43f39c94e753249a37538e0fef826",
         "bytes": 563
       },
       {
-        "path": "step0062/src/forge/backend/solidcraft/translators/primitives2d/rectangle.py",
+        "path": "step0063/src/forge/backend/solidcraft/translators/primitives2d/rectangle.py",
         "target": "forge/backend/solidcraft/translators/primitives2d/rectangle.py",
         "blob": "59c698b2e0fcb33d77c5cefbf0fbd5a782734438",
         "bytes": 867
       },
       {
-        "path": "step0062/src/forge/backend/solidcraft/translators/primitives2d/regular_polygon.py",
+        "path": "step0063/src/forge/backend/solidcraft/translators/primitives2d/regular_polygon.py",
         "target": "forge/backend/solidcraft/translators/primitives2d/regular_polygon.py",
         "blob": "5ce24481d9f0ab3b81a0dd90e4fd7de62b990c71",
         "bytes": 1573
       },
       {
-        "path": "step0062/src/forge/backend/solidcraft/translators/primitives2d/rounded_rectangle.py",
+        "path": "step0063/src/forge/backend/solidcraft/translators/primitives2d/rounded_rectangle.py",
         "target": "forge/backend/solidcraft/translators/primitives2d/rounded_rectangle.py",
         "blob": "d0df0ea5d3227c047b167c2b4743b4ad230f1048",
         "bytes": 1219
       },
       {
-        "path": "step0062/src/forge/backend/solidcraft/translators/primitives2d/slot.py",
+        "path": "step0063/src/forge/backend/solidcraft/translators/primitives2d/slot.py",
         "target": "forge/backend/solidcraft/translators/primitives2d/slot.py",
         "blob": "7fc2cf02c498926510b54e03606e5838ffc11180",
         "bytes": 5997
       },
       {
-        "path": "step0062/src/forge/backend/solidcraft/translators/primitives3d/__init__.py",
+        "path": "step0063/src/forge/backend/solidcraft/translators/primitives3d/__init__.py",
         "target": "forge/backend/solidcraft/translators/primitives3d/__init__.py",
         "blob": "dbaca48415b9b782d5cd66c295619a3b25627bcf",
         "bytes": 43
       },
       {
-        "path": "step0062/src/forge/backend/solidcraft/translators/primitives3d/box.py",
+        "path": "step0063/src/forge/backend/solidcraft/translators/primitives3d/box.py",
         "target": "forge/backend/solidcraft/translators/primitives3d/box.py",
         "blob": "3eb4410cce95234d65bbefda0ec8d4cc60c7eb35",
         "bytes": 1916
       },
       {
-        "path": "step0062/src/forge/backend/solidcraft/translators/primitives3d/cone.py",
+        "path": "step0063/src/forge/backend/solidcraft/translators/primitives3d/cone.py",
         "target": "forge/backend/solidcraft/translators/primitives3d/cone.py",
         "blob": "2210e56c2cf178be4546a7324416585604c3f948",
         "bytes": 1524
       },
       {
-        "path": "step0062/src/forge/backend/solidcraft/translators/primitives3d/cylinder.py",
+        "path": "step0063/src/forge/backend/solidcraft/translators/primitives3d/cylinder.py",
         "target": "forge/backend/solidcraft/translators/primitives3d/cylinder.py",
         "blob": "83a2bd85304a50490e58fbf71fe0dc7834187155",
         "bytes": 1442
       },
       {
-        "path": "step0062/src/forge/backend/solidcraft/translators/primitives3d/primitive.py",
+        "path": "step0063/src/forge/backend/solidcraft/translators/primitives3d/primitive.py",
         "target": "forge/backend/solidcraft/translators/primitives3d/primitive.py",
         "blob": "2e382da10146441f3009186651be37180ff90638",
         "bytes": 1020
       },
       {
-        "path": "step0062/src/forge/backend/solidcraft/translators/primitives3d/sphere.py",
+        "path": "step0063/src/forge/backend/solidcraft/translators/primitives3d/sphere.py",
         "target": "forge/backend/solidcraft/translators/primitives3d/sphere.py",
         "blob": "d80b200d01dd43654b876a81fe25f6f9a56954a5",
         "bytes": 1022
       },
       {
-        "path": "step0062/src/forge/backend/solidcraft/translators/primitives3d/torus.py",
+        "path": "step0063/src/forge/backend/solidcraft/translators/primitives3d/torus.py",
         "target": "forge/backend/solidcraft/translators/primitives3d/torus.py",
         "blob": "fef7d6c1003bf18a0fb5a013c30e61713f568399",
         "bytes": 1051
       },
       {
-        "path": "step0062/src/forge/backend/solidcraft/translators/shape.py",
+        "path": "step0063/src/forge/backend/solidcraft/translators/shape.py",
         "target": "forge/backend/solidcraft/translators/shape.py",
         "blob": "5d85a1a4baa1b4d0cec75bcb830a154a909841f8",
         "bytes": 37971
       },
       {
-        "path": "step0062/src/forge/backend/solidcraft/translators/sketch.py",
+        "path": "step0063/src/forge/backend/solidcraft/translators/sketch.py",
         "target": "forge/backend/solidcraft/translators/sketch.py",
         "blob": "dfb5e57c4e540b958bbb916a566cc57aea79eabb",
         "bytes": 4189
       },
       {
-        "path": "step0062/src/forge/backend/solidcraft/translators/sketch_pattern.py",
+        "path": "step0063/src/forge/backend/solidcraft/translators/sketch_pattern.py",
         "target": "forge/backend/solidcraft/translators/sketch_pattern.py",
         "blob": "9ac149035f4e524a1651cede07e70cd97d78de47",
         "bytes": 2673
       },
       {
-        "path": "step0062/src/forge/backend/stub_connector.py",
+        "path": "step0063/src/forge/backend/stub_connector.py",
         "target": "forge/backend/stub_connector.py",
         "blob": "8fed52f26a9bcf16987da94e1bcf68c9c52b718d",
         "bytes": 2725
       },
       {
-        "path": "step0062/src/forge/backend/transport.py",
+        "path": "step0063/src/forge/backend/transport.py",
         "target": "forge/backend/transport.py",
         "blob": "4c22a58b4e17dec0596ba7d099f2be793eee5c2b",
         "bytes": 4465
       },
       {
-        "path": "step0062/src/forge/cadmath.py",
+        "path": "step0063/src/forge/cadmath.py",
         "target": "forge/cadmath.py",
         "blob": "16c3d5c2ad7ff4ab4b26f8315ae3f6acaf625804",
         "bytes": 1788
       },
       {
-        "path": "step0062/src/forge/forge.py",
+        "path": "step0063/src/forge/forge.py",
         "target": "forge/forge.py",
         "blob": "e8224b40dca32d19aeceef448186780217bb9bc5",
         "bytes": 11262
       },
       {
-        "path": "step0062/src/forge/frontend/__init__.py",
+        "path": "step0063/src/forge/frontend/__init__.py",
         "target": "forge/frontend/__init__.py",
         "blob": "be0ab3764df3437846972464c3a3ada3d9c3d17d",
         "bytes": 1358
       },
       {
-        "path": "step0062/src/forge/frontend/authoring.py",
+        "path": "step0063/src/forge/frontend/authoring.py",
         "target": "forge/frontend/authoring.py",
         "blob": "0d75fd871dfcd17325e249904d46e0ccfb53f977",
         "bytes": 3560
       },
       {
-        "path": "step0062/src/forge/frontend/components/__init__.py",
+        "path": "step0063/src/forge/frontend/components/__init__.py",
         "target": "forge/frontend/components/__init__.py",
         "blob": "289c1109af383f188f86bc4bd6f51eff58664548",
         "bytes": 64
       },
       {
-        "path": "step0062/src/forge/frontend/components/component.py",
+        "path": "step0063/src/forge/frontend/components/component.py",
         "target": "forge/frontend/components/component.py",
         "blob": "ba17748fd17b2ea294a95023c6b4be73adcc268e",
         "bytes": 13179
       },
       {
-        "path": "step0062/src/forge/frontend/components/parameters.py",
+        "path": "step0063/src/forge/frontend/components/parameters.py",
         "target": "forge/frontend/components/parameters.py",
-        "blob": "552dc68037513f872fa4a1ac078921e94164cd4e",
-        "bytes": 4046
+        "blob": "cd7f6f1213ded65bc53bfedd04c693faeeb877b9",
+        "bytes": 4104
       },
       {
-        "path": "step0062/src/forge/frontend/features/__init__.py",
+        "path": "step0063/src/forge/frontend/features/__init__.py",
         "target": "forge/frontend/features/__init__.py",
         "blob": "53814b0f11334de305a8fa167d0786e933836843",
         "bytes": 40
       },
       {
-        "path": "step0062/src/forge/frontend/features/feature.py",
+        "path": "step0063/src/forge/frontend/features/feature.py",
         "target": "forge/frontend/features/feature.py",
         "blob": "0abf5ab082841e5cecb47a827e11a189b80602ab",
         "bytes": 3169
       },
       {
-        "path": "step0062/src/forge/frontend/named_references.py",
+        "path": "step0063/src/forge/frontend/named_references.py",
         "target": "forge/frontend/named_references.py",
         "blob": "c7db1b8bef08e1e6f9d9cfe53711f6c84d425fca",
         "bytes": 2111
       },
       {
-        "path": "step0062/src/forge/frontend/parameters.py",
+        "path": "step0063/src/forge/frontend/parameters.py",
         "target": "forge/frontend/parameters.py",
-        "blob": "209a2950572771e520d7707f1905089c194d2708",
-        "bytes": 7336
+        "blob": "68411591788209879bc72dff8be810a80b2518f1",
+        "bytes": 7408
       },
       {
-        "path": "step0062/src/forge/frontend/primitives2d/__init__.py",
+        "path": "step0063/src/forge/frontend/primitives2d/__init__.py",
         "target": "forge/frontend/primitives2d/__init__.py",
         "blob": "b0ffb0d9c0eccfa83853fdc1723dc5f957537516",
         "bytes": 1293
       },
       {
-        "path": "step0062/src/forge/frontend/primitives2d/circle.py",
+        "path": "step0063/src/forge/frontend/primitives2d/circle.py",
         "target": "forge/frontend/primitives2d/circle.py",
         "blob": "1ad36210be3ef15950d28d3489f4efdd0bb1259e",
         "bytes": 601
       },
       {
-        "path": "step0062/src/forge/frontend/primitives2d/contour.py",
+        "path": "step0063/src/forge/frontend/primitives2d/contour.py",
         "target": "forge/frontend/primitives2d/contour.py",
         "blob": "94e663c673003615e199b1eed3bf22593c23956e",
         "bytes": 2241
       },
       {
-        "path": "step0062/src/forge/frontend/primitives2d/ellipse.py",
+        "path": "step0063/src/forge/frontend/primitives2d/ellipse.py",
         "target": "forge/frontend/primitives2d/ellipse.py",
         "blob": "77c30427fe0975ba224efd0e0741998c88b19e8e",
         "bytes": 493
       },
       {
-        "path": "step0062/src/forge/frontend/primitives2d/path.py",
+        "path": "step0063/src/forge/frontend/primitives2d/path.py",
         "target": "forge/frontend/primitives2d/path.py",
         "blob": "547358eea5fb053abd5473da6ef0eefbdc3d628a",
         "bytes": 4949
       },
       {
-        "path": "step0062/src/forge/frontend/primitives2d/path_elements.py",
+        "path": "step0063/src/forge/frontend/primitives2d/path_elements.py",
         "target": "forge/frontend/primitives2d/path_elements.py",
         "blob": "08deebd2a3d1812b5df28ef6988091e1feb807e7",
         "bytes": 5847
       },
       {
-        "path": "step0062/src/forge/frontend/primitives2d/polygon.py",
+        "path": "step0063/src/forge/frontend/primitives2d/polygon.py",
         "target": "forge/frontend/primitives2d/polygon.py",
         "blob": "9e96aaa4eca1568e0dc6dc944c63fe9624b6b65b",
         "bytes": 2746
       },
       {
-        "path": "step0062/src/forge/frontend/primitives2d/rectangle.py",
+        "path": "step0063/src/forge/frontend/primitives2d/rectangle.py",
         "target": "forge/frontend/primitives2d/rectangle.py",
         "blob": "a7c38cf8a967c54c70dce340d9ff5fd5caa5d9e0",
         "bytes": 627
       },
       {
-        "path": "step0062/src/forge/frontend/primitives2d/regular_polygon.py",
+        "path": "step0063/src/forge/frontend/primitives2d/regular_polygon.py",
         "target": "forge/frontend/primitives2d/regular_polygon.py",
         "blob": "1c6cc59c15e7f6e601e3836ebde9b87fbe8a1664",
         "bytes": 819
       },
       {
-        "path": "step0062/src/forge/frontend/primitives2d/rounded_rectangle.py",
+        "path": "step0063/src/forge/frontend/primitives2d/rounded_rectangle.py",
         "target": "forge/frontend/primitives2d/rounded_rectangle.py",
         "blob": "857bc2add26ad191608711fd9ec1d8ee3fbac644",
         "bytes": 646
       },
       {
-        "path": "step0062/src/forge/frontend/primitives2d/shape.py",
+        "path": "step0063/src/forge/frontend/primitives2d/shape.py",
         "target": "forge/frontend/primitives2d/shape.py",
         "blob": "a7cbda7d126c22285678dd955245f6fd7f11c4a1",
         "bytes": 4222
       },
       {
-        "path": "step0062/src/forge/frontend/primitives2d/slot.py",
+        "path": "step0063/src/forge/frontend/primitives2d/slot.py",
         "target": "forge/frontend/primitives2d/slot.py",
         "blob": "703f6736dcad30db6fc3a59ceff23bdf21018217",
         "bytes": 3634
       },
       {
-        "path": "step0062/src/forge/frontend/primitives3d/__init__.py",
+        "path": "step0063/src/forge/frontend/primitives3d/__init__.py",
         "target": "forge/frontend/primitives3d/__init__.py",
         "blob": "53038251200d762df84dc4cdc96295f629084528",
         "bytes": 699
       },
       {
-        "path": "step0062/src/forge/frontend/primitives3d/box.py",
+        "path": "step0063/src/forge/frontend/primitives3d/box.py",
         "target": "forge/frontend/primitives3d/box.py",
         "blob": "dfc6b4b9fa1f34e49cc92227039f58ed1e976432",
         "bytes": 1291
       },
       {
-        "path": "step0062/src/forge/frontend/primitives3d/cone.py",
+        "path": "step0063/src/forge/frontend/primitives3d/cone.py",
         "target": "forge/frontend/primitives3d/cone.py",
         "blob": "ff694a277dbcc68a95f47e2ac073278710647f86",
         "bytes": 1649
       },
       {
-        "path": "step0062/src/forge/frontend/primitives3d/cylinder.py",
+        "path": "step0063/src/forge/frontend/primitives3d/cylinder.py",
         "target": "forge/frontend/primitives3d/cylinder.py",
         "blob": "d0a628aadf4e3526ce4318aee0b5bf2da61a399b",
         "bytes": 1294
       },
       {
-        "path": "step0062/src/forge/frontend/primitives3d/hole.py",
+        "path": "step0063/src/forge/frontend/primitives3d/hole.py",
         "target": "forge/frontend/primitives3d/hole.py",
         "blob": "a815553a97c7c46ec55b606a985a44f8209fdc85",
         "bytes": 8478
       },
       {
-        "path": "step0062/src/forge/frontend/primitives3d/shape.py",
+        "path": "step0063/src/forge/frontend/primitives3d/shape.py",
         "target": "forge/frontend/primitives3d/shape.py",
         "blob": "65989f6683a47a08504b2cf1efee6758f7c4b6c5",
         "bytes": 22741
       },
       {
-        "path": "step0062/src/forge/frontend/primitives3d/sphere.py",
+        "path": "step0063/src/forge/frontend/primitives3d/sphere.py",
         "target": "forge/frontend/primitives3d/sphere.py",
         "blob": "27e243f45ba6a3a2fc3e09a8ed5e838077be6603",
         "bytes": 1280
       },
       {
-        "path": "step0062/src/forge/frontend/primitives3d/torus.py",
+        "path": "step0063/src/forge/frontend/primitives3d/torus.py",
         "target": "forge/frontend/primitives3d/torus.py",
         "blob": "4bbcddac6938741fc6639682e4f3a063b4f356a8",
         "bytes": 990
       },
       {
-        "path": "step0062/src/forge/frontend/provenance.py",
+        "path": "step0063/src/forge/frontend/provenance.py",
         "target": "forge/frontend/provenance.py",
         "blob": "3069c54db9960cdf748309222a7b1e6c0bd4d099",
         "bytes": 1357
       },
       {
-        "path": "step0062/src/forge/frontend/sketch.py",
+        "path": "step0063/src/forge/frontend/sketch.py",
         "target": "forge/frontend/sketch.py",
         "blob": "3ea2f03a336ac5ccc0c2607b06b2a0c601ed06a3",
         "bytes": 13244
       },
       {
-        "path": "step0062/src/forge/frontend/transformations/__init__.py",
+        "path": "step0063/src/forge/frontend/transformations/__init__.py",
         "target": "forge/frontend/transformations/__init__.py",
         "blob": "e95a6e4f8d45d79396e29f2c9670487bc58c48d8",
         "bytes": 45
       },
       {
-        "path": "step0062/src/forge/frontend/transformations/rotation.py",
+        "path": "step0063/src/forge/frontend/transformations/rotation.py",
         "target": "forge/frontend/transformations/rotation.py",
         "blob": "30707a9b8278bbf7d23d2a506e023bfe8000d933",
         "bytes": 1648
       },
       {
-        "path": "step0062/src/forge/ir/__init__.py",
+        "path": "step0063/src/forge/ir/__init__.py",
         "target": "forge/ir/__init__.py",
         "blob": "2c32d656bb470a772363e3ac12fbfd04b79eae41",
         "bytes": 1204
       },
       {
-        "path": "step0062/src/forge/ir/component.py",
+        "path": "step0063/src/forge/ir/component.py",
         "target": "forge/ir/component.py",
         "blob": "4d550b0198c8e0859fcc06b135a9aee5f4c110a0",
         "bytes": 7098
       },
       {
-        "path": "step0062/src/forge/ir/coordinates.py",
+        "path": "step0063/src/forge/ir/coordinates.py",
         "target": "forge/ir/coordinates.py",
         "blob": "640c573cdfcc86e56d650e9fe075afbedb346469",
         "bytes": 1749
       },
       {
-        "path": "step0062/src/forge/ir/dimensions.py",
+        "path": "step0063/src/forge/ir/dimensions.py",
         "target": "forge/ir/dimensions.py",
         "blob": "a2cef8a2f0305a955c109397a1036766554ac03c",
         "bytes": 1648
       },
       {
-        "path": "step0062/src/forge/ir/extrude.py",
+        "path": "step0063/src/forge/ir/extrude.py",
         "target": "forge/ir/extrude.py",
         "blob": "536822f07d609c661fc6579aa94d2bddfa4eb7ac",
         "bytes": 5131
       },
       {
-        "path": "step0062/src/forge/ir/model.py",
+        "path": "step0063/src/forge/ir/model.py",
         "target": "forge/ir/model.py",
         "blob": "cb3b915dadcfe60b1960c5a93f3751ee67f34f3c",
         "bytes": 1323
       },
       {
-        "path": "step0062/src/forge/ir/operations/__init__.py",
+        "path": "step0063/src/forge/ir/operations/__init__.py",
         "target": "forge/ir/operations/__init__.py",
         "blob": "c8c306b5c4b184ece0b2b550e6ee43c79f2d9242",
         "bytes": 54
       },
       {
-        "path": "step0062/src/forge/ir/operations/origin.py",
+        "path": "step0063/src/forge/ir/operations/origin.py",
         "target": "forge/ir/operations/origin.py",
         "blob": "a379a918f83a73544b1f99a0dc6b79e85fabaf47",
         "bytes": 787
       },
       {
-        "path": "step0062/src/forge/ir/operations/profile.py",
+        "path": "step0063/src/forge/ir/operations/profile.py",
         "target": "forge/ir/operations/profile.py",
         "blob": "913328e1b2984005badc06bb581dda16c2fe51a0",
         "bytes": 1793
       },
       {
-        "path": "step0062/src/forge/ir/parameter.py",
+        "path": "step0063/src/forge/ir/parameter.py",
         "target": "forge/ir/parameter.py",
         "blob": "f0c095b4cecc736846964d15d18d6b7689f90c2a",
         "bytes": 3169
       },
       {
-        "path": "step0062/src/forge/ir/parameter_units.py",
+        "path": "step0063/src/forge/ir/parameter_units.py",
         "target": "forge/ir/parameter_units.py",
         "blob": "9d4de29a0dea359cf63823092ca9129f5dc7cab7",
         "bytes": 7875
       },
       {
-        "path": "step0062/src/forge/ir/pose.py",
+        "path": "step0063/src/forge/ir/pose.py",
         "target": "forge/ir/pose.py",
         "blob": "feef6abee814ac39379e7d4cacccbe467b0bb80d",
         "bytes": 1291
       },
       {
-        "path": "step0062/src/forge/ir/primitives2d/__init__.py",
+        "path": "step0063/src/forge/ir/primitives2d/__init__.py",
         "target": "forge/ir/primitives2d/__init__.py",
         "blob": "107aa5c2fe258dd66a3cea585d683f6bb632a158",
         "bytes": 56
       },
       {
-        "path": "step0062/src/forge/ir/primitives2d/circle.py",
+        "path": "step0063/src/forge/ir/primitives2d/circle.py",
         "target": "forge/ir/primitives2d/circle.py",
         "blob": "2de08e3211d3bbc52e5cfd7483de6de033d15d8f",
         "bytes": 973
       },
       {
-        "path": "step0062/src/forge/ir/primitives2d/contour.py",
+        "path": "step0063/src/forge/ir/primitives2d/contour.py",
         "target": "forge/ir/primitives2d/contour.py",
         "blob": "d0da87a5c42b5a169f045b2d6710afb0e42b900a",
         "bytes": 6328
       },
       {
-        "path": "step0062/src/forge/ir/primitives2d/ellipse.py",
+        "path": "step0063/src/forge/ir/primitives2d/ellipse.py",
         "target": "forge/ir/primitives2d/ellipse.py",
         "blob": "05deaf6f683b68cc647bdb3d968e6289a36c9c96",
         "bytes": 1351
       },
       {
-        "path": "step0062/src/forge/ir/primitives2d/profile.py",
+        "path": "step0063/src/forge/ir/primitives2d/profile.py",
         "target": "forge/ir/primitives2d/profile.py",
         "blob": "e9bc903dd82641b0b6bded74ac51e842aada6d06",
         "bytes": 1611
       },
       {
-        "path": "step0062/src/forge/ir/primitives2d/rectangle.py",
+        "path": "step0063/src/forge/ir/primitives2d/rectangle.py",
         "target": "forge/ir/primitives2d/rectangle.py",
         "blob": "99667c741c79199f98a4202236949aea3c75e59c",
         "bytes": 1171
       },
       {
-        "path": "step0062/src/forge/ir/primitives2d/regular_polygon.py",
+        "path": "step0063/src/forge/ir/primitives2d/regular_polygon.py",
         "target": "forge/ir/primitives2d/regular_polygon.py",
         "blob": "18ba4de1a00f92456793926d0f011891aa5233b6",
         "bytes": 1854
       },
       {
-        "path": "step0062/src/forge/ir/primitives2d/rounded_rectangle.py",
+        "path": "step0063/src/forge/ir/primitives2d/rounded_rectangle.py",
         "target": "forge/ir/primitives2d/rounded_rectangle.py",
         "blob": "cb3182cf54a980a3fd1a2dbafb915f0f98b6a343",
         "bytes": 1524
       },
       {
-        "path": "step0062/src/forge/ir/primitives2d/slot.py",
+        "path": "step0063/src/forge/ir/primitives2d/slot.py",
         "target": "forge/ir/primitives2d/slot.py",
         "blob": "92c9566de3e4cba9d0e64fed9f2b4557b26f73d8",
         "bytes": 6562
       },
       {
-        "path": "step0062/src/forge/ir/primitives3d/__init__.py",
+        "path": "step0063/src/forge/ir/primitives3d/__init__.py",
         "target": "forge/ir/primitives3d/__init__.py",
         "blob": "012178feccd5aed3f76d940508f93580472d9371",
         "bytes": 473
       },
       {
-        "path": "step0062/src/forge/ir/primitives3d/box.py",
+        "path": "step0063/src/forge/ir/primitives3d/box.py",
         "target": "forge/ir/primitives3d/box.py",
         "blob": "e63bf18a7391ecc956983d425a62b98529af2383",
         "bytes": 1486
       },
       {
-        "path": "step0062/src/forge/ir/primitives3d/cone.py",
+        "path": "step0063/src/forge/ir/primitives3d/cone.py",
         "target": "forge/ir/primitives3d/cone.py",
         "blob": "169860db4a160e504f3d7483bcc66b8901c0916a",
         "bytes": 4847
       },
       {
-        "path": "step0062/src/forge/ir/primitives3d/cylinder.py",
+        "path": "step0063/src/forge/ir/primitives3d/cylinder.py",
         "target": "forge/ir/primitives3d/cylinder.py",
         "blob": "0d8592b47685ea0bc826163a8946d8b7612415c1",
         "bytes": 2821
       },
       {
-        "path": "step0062/src/forge/ir/primitives3d/hole.py",
+        "path": "step0063/src/forge/ir/primitives3d/hole.py",
         "target": "forge/ir/primitives3d/hole.py",
         "blob": "6ac6014f2c5362ae72fc680275a961963742e1de",
         "bytes": 8808
       },
       {
-        "path": "step0062/src/forge/ir/primitives3d/primitive.py",
+        "path": "step0063/src/forge/ir/primitives3d/primitive.py",
         "target": "forge/ir/primitives3d/primitive.py",
         "blob": "894868b414260277e4ec9c718f5e9b885197eb3d",
         "bytes": 1130
       },
       {
-        "path": "step0062/src/forge/ir/primitives3d/sphere.py",
+        "path": "step0063/src/forge/ir/primitives3d/sphere.py",
         "target": "forge/ir/primitives3d/sphere.py",
         "blob": "a034d18fe9582af8ce068ebaeace1481336aca9b",
         "bytes": 967
       },
       {
-        "path": "step0062/src/forge/ir/primitives3d/torus.py",
+        "path": "step0063/src/forge/ir/primitives3d/torus.py",
         "target": "forge/ir/primitives3d/torus.py",
         "blob": "3186e7a19ef97f974e2fcdd87769e3695440ccb8",
         "bytes": 1424
       },
       {
-        "path": "step0062/src/forge/ir/profile_selection.py",
+        "path": "step0063/src/forge/ir/profile_selection.py",
         "target": "forge/ir/profile_selection.py",
         "blob": "a96e215ff51e43730d37c647a1f7e2c0d1fe58bb",
         "bytes": 3440
       },
       {
-        "path": "step0062/src/forge/ir/scalar.py",
+        "path": "step0063/src/forge/ir/scalar.py",
         "target": "forge/ir/scalar.py",
         "blob": "726c24f6c184619e55d979d24428fdaa5ccdaf4c",
         "bytes": 6770
       },
       {
-        "path": "step0062/src/forge/ir/shape.py",
+        "path": "step0063/src/forge/ir/shape.py",
         "target": "forge/ir/shape.py",
         "blob": "9d5ed15c290e612bbc864674db3c0e28d363cd55",
         "bytes": 41098
       },
       {
-        "path": "step0062/src/forge/ir/sketch.py",
+        "path": "step0063/src/forge/ir/sketch.py",
         "target": "forge/ir/sketch.py",
         "blob": "9bcf6d649d91fec0a6dfd16255e4e502e009e0a4",
         "bytes": 5579
       },
       {
-        "path": "step0062/src/forge/ir/sketch_pattern.py",
+        "path": "step0063/src/forge/ir/sketch_pattern.py",
         "target": "forge/ir/sketch_pattern.py",
         "blob": "3772cce9ee8500784c645a48d2cf843ca2fa3c0d",
         "bytes": 7701
       },
       {
-        "path": "step0062/src/forge/model_compiler.py",
+        "path": "step0063/src/forge/model_compiler.py",
         "target": "forge/model_compiler.py",
         "blob": "df92b24be20285954fe5d8110892542dc9c936dd",
         "bytes": 4791
       },
       {
-        "path": "step0062/src/forge/model_loader.py",
+        "path": "step0063/src/forge/model_loader.py",
         "target": "forge/model_loader.py",
         "blob": "fdb346b34e420d857a3693efc2b1d80333750fde",
         "bytes": 4742
       },
       {
-        "path": "step0062/src/forge/model_parser.py",
+        "path": "step0063/src/forge/model_parser.py",
         "target": "forge/model_parser.py",
         "blob": "dc4e6d9ca7e4f64caee15ee1471421ae3f6639ba",
         "bytes": 5288
       },
       {
-        "path": "step0062/src/forge/model_preprocessor.py",
+        "path": "step0063/src/forge/model_preprocessor.py",
         "target": "forge/model_preprocessor.py",
         "blob": "9323c6a98e9e0af836687f16fb20c896193f4c85",
         "bytes": 1592
       },
       {
-        "path": "step0062/src/forge/root_parameter_binding.py",
+        "path": "step0063/src/forge/root_parameter_binding.py",
         "target": "forge/root_parameter_binding.py",
         "blob": "29e59ec0698fdcdbddb6546fec92e05e555a9e85",
         "bytes": 1971
       },
       {
-        "path": "step0062/src/forge/run_log.py",
+        "path": "step0063/src/forge/run_log.py",
         "target": "forge/run_log.py",
         "blob": "e5f43990927e48b369f7d4f2f5d0dec332ac2670",
         "bytes": 2643
       },
       {
-        "path": "step0062/src/forge/shared/__init__.py",
+        "path": "step0063/src/forge/shared/__init__.py",
         "target": "forge/shared/__init__.py",
         "blob": "e47a1ccbe7d0e3dd1b0cb3818c2abe87de12e487",
         "bytes": 61
       },
       {
-        "path": "step0062/src/forge/shared/diagnostics.py",
+        "path": "step0063/src/forge/shared/diagnostics.py",
         "target": "forge/shared/diagnostics.py",
         "blob": "156e91488e8110aea8a9e7750e56cd8b83d0a334",
         "bytes": 2421
       },
       {
-        "path": "step0062/src/forge/shared/geometry/__init__.py",
+        "path": "step0063/src/forge/shared/geometry/__init__.py",
         "target": "forge/shared/geometry/__init__.py",
         "blob": "a8eca0ca4898f594ba07051ca8e8242567385230",
         "bytes": 465
       },
       {
-        "path": "step0062/src/forge/shared/geometry/anchor.py",
+        "path": "step0063/src/forge/shared/geometry/anchor.py",
         "target": "forge/shared/geometry/anchor.py",
         "blob": "ebbf61a6702b42a6a698f87f5be6f755a8b334f8",
         "bytes": 2226
       },
       {
-        "path": "step0062/src/forge/shared/geometry/axis.py",
+        "path": "step0063/src/forge/shared/geometry/axis.py",
         "target": "forge/shared/geometry/axis.py",
         "blob": "8b5ef7c640e1dc48f56e0b82831faac1a3b530f4",
         "bytes": 455
       },
       {
-        "path": "step0062/src/forge/shared/geometry/contour_reference.py",
+        "path": "step0063/src/forge/shared/geometry/contour_reference.py",
         "target": "forge/shared/geometry/contour_reference.py",
         "blob": "d844dfd97a07b255ac128b97a255975c806f82d9",
         "bytes": 449
       },
       {
-        "path": "step0062/src/forge/shared/geometry/direction.py",
+        "path": "step0063/src/forge/shared/geometry/direction.py",
         "target": "forge/shared/geometry/direction.py",
         "blob": "f2dd1de5fbfd0c9db838d31c4e791652f16e7c8f",
         "bytes": 256
       },
       {
-        "path": "step0062/src/forge/shared/geometry/edges.py",
+        "path": "step0063/src/forge/shared/geometry/edges.py",
         "target": "forge/shared/geometry/edges.py",
         "blob": "8a395313fea35944b5409ca5bf773cd3aba11c01",
         "bytes": 7460
       },
       {
-        "path": "step0062/src/forge/shared/geometry/faces.py",
+        "path": "step0063/src/forge/shared/geometry/faces.py",
         "target": "forge/shared/geometry/faces.py",
         "blob": "e308e0b99e6ae4f68665edfa49dadece3c5731f8",
         "bytes": 282
       },
       {
-        "path": "step0062/src/forge/shared/geometry/frame.py",
+        "path": "step0063/src/forge/shared/geometry/frame.py",
         "target": "forge/shared/geometry/frame.py",
         "blob": "5ea28094b02e72b7042e8afacb37670f416c2394",
         "bytes": 2974
       },
       {
-        "path": "step0062/src/forge/shared/geometry/plane.py",
+        "path": "step0063/src/forge/shared/geometry/plane.py",
         "target": "forge/shared/geometry/plane.py",
         "blob": "42f908b6231397315d4469dd1db78ace759ee64f",
         "bytes": 203
       },
       {
-        "path": "step0062/src/forge/shared/geometry/rotation.py",
+        "path": "step0063/src/forge/shared/geometry/rotation.py",
         "target": "forge/shared/geometry/rotation.py",
         "blob": "2a15a352e0e252d3c76c3021357923f6931ff574",
         "bytes": 1392
       },
       {
-        "path": "step0062/src/forge/shared/geometry/vector.py",
+        "path": "step0063/src/forge/shared/geometry/vector.py",
         "target": "forge/shared/geometry/vector.py",
         "blob": "635d2e23c9796359545a20a0b2908339fbc56875",
         "bytes": 1914
       },
       {
-        "path": "step0062/src/forge/shared/logging.py",
+        "path": "step0063/src/forge/shared/logging.py",
         "target": "forge/shared/logging.py",
         "blob": "f6e72e02e1ec91f85c07ccb4cf286f791dc16556",
         "bytes": 1150
@@ -1455,445 +1455,451 @@
     ],
     "fixtures": [
       {
-        "path": "step0062/examples/absolute_box/expected-ir.yml",
+        "path": "step0063/examples/absolute_box/expected-ir.yml",
         "target": "absolute_box/expected-ir.yml",
         "blob": "c847aa810ef8dc0f1425faf220ec8c699a9d31b5",
         "bytes": 257
       },
       {
-        "path": "step0062/examples/absolute_box/model.py",
+        "path": "step0063/examples/absolute_box/model.py",
         "target": "absolute_box/model.py",
         "blob": "14f5f7b29790150e32b655e4994b45f9e3f4465d",
         "bytes": 96
       },
       {
-        "path": "step0062/examples/arc_center_slot/expected-ir.yml",
+        "path": "step0063/examples/arc_center_slot/expected-ir.yml",
         "target": "arc_center_slot/expected-ir.yml",
         "blob": "88ab56418b49684e41b28d7230b627c11d147a21",
         "bytes": 1801
       },
       {
-        "path": "step0062/examples/arc_center_slot/model.py",
+        "path": "step0063/examples/arc_center_slot/model.py",
         "target": "arc_center_slot/model.py",
         "blob": "85f9fa950ced85e4e3e0eeb999c39cb0be6e1163",
         "bytes": 240
       },
       {
-        "path": "step0062/examples/arc_three_point_slot/expected-ir.yml",
+        "path": "step0063/examples/arc_three_point_slot/expected-ir.yml",
         "target": "arc_three_point_slot/expected-ir.yml",
         "blob": "1afc64d7e9b8a0258d03a3bf43109e89aba40a99",
         "bytes": 1871
       },
       {
-        "path": "step0062/examples/arc_three_point_slot/model.py",
+        "path": "step0063/examples/arc_three_point_slot/model.py",
         "target": "arc_three_point_slot/model.py",
         "blob": "07239f7f90e2daf669b3c19e7ed19488bec01ed6",
         "bytes": 248
       },
       {
-        "path": "step0062/tests/fixtures/bolted_flange.expected.json",
+        "path": "step0063/tests/fixtures/bolted_flange.expected.json",
         "target": "bolted_flange/geometry-contract.json",
         "blob": "3529b58b9371d8ea85f6d94e7b59398bc4e196a8",
         "bytes": 29192
       },
       {
-        "path": "step0062/tests/fixtures/bolted_flange.py",
+        "path": "step0063/tests/fixtures/bolted_flange.py",
         "target": "bolted_flange/model.py",
         "blob": "94227a9952efc294301d19f8b0bc72605773b44d",
         "bytes": 670
       },
       {
-        "path": "step0062/examples/center_point_slot/expected-ir.yml",
+        "path": "step0063/examples/center_point_slot/expected-ir.yml",
         "target": "center_point_slot/expected-ir.yml",
         "blob": "12f4cbc67a5cb6a94dc89ee9165005a25d6eed71",
         "bytes": 1766
       },
       {
-        "path": "step0062/examples/center_point_slot/model.py",
+        "path": "step0063/examples/center_point_slot/model.py",
         "target": "center_point_slot/model.py",
         "blob": "e3229aa98a531462f72d1665dada3c8dc116fd6e",
         "bytes": 233
       },
       {
-        "path": "step0062/examples/center_to_center_slot/expected-ir.yml",
+        "path": "step0063/examples/center_to_center_slot/expected-ir.yml",
         "target": "center_to_center_slot/expected-ir.yml",
         "blob": "6aece77cd3993d21eb0c8cd7d4550d32606d5fb7",
         "bytes": 1772
       },
       {
-        "path": "step0062/examples/center_to_center_slot/model.py",
+        "path": "step0063/examples/center_to_center_slot/model.py",
         "target": "center_to_center_slot/model.py",
         "blob": "e3636c3fd2ed9d9b2eac42bbe364af0bf9929163",
         "bytes": 241
       },
       {
-        "path": "step0062/examples/chamfer_asymmetric/expected-ir.yml",
+        "path": "step0063/examples/chamfer_asymmetric/expected-ir.yml",
         "target": "chamfer_asymmetric/expected-ir.yml",
         "blob": "ff420ba16f68db4bd28051f5f4b860d93a23710a",
         "bytes": 1456
       },
       {
-        "path": "step0062/examples/chamfer_asymmetric/model.py",
+        "path": "step0063/examples/chamfer_asymmetric/model.py",
         "target": "chamfer_asymmetric/model.py",
         "blob": "b092f5df188730a211e309cce8565da8d8a67147",
         "bytes": 186
       },
       {
-        "path": "step0062/examples/component_context/expected-ir.yml",
+        "path": "step0063/examples/component_context/expected-ir.yml",
         "target": "component_context/expected-ir.yml",
         "blob": "15b7df8343ff186b408bc1db3b825adef56a4859",
         "bytes": 813
       },
       {
-        "path": "step0062/examples/component_context/model.py",
+        "path": "step0063/examples/component_context/model.py",
         "target": "component_context/model.py",
         "blob": "f4e7c93880df34ed5afc0b09c49ce85be39cc2c2",
         "bytes": 156
       },
       {
-        "path": "step0062/examples/component_parameter_model/expected-ir.yml",
+        "path": "step0063/tests/fixtures/component_enum.py",
+        "target": "component_enum_chamfer/model.py",
+        "blob": "756d970787e4468375fd52294cb73792882a0a8b",
+        "bytes": 813
+      },
+      {
+        "path": "step0063/examples/component_parameter_model/expected-ir.yml",
         "target": "component_parameter_model/expected-ir.yml",
         "blob": "05bcb86d5b13a8a50394c9e5fddb966051a61e66",
         "bytes": 1541
       },
       {
-        "path": "step0062/examples/component_parameter_model/model.py",
+        "path": "step0063/examples/component_parameter_model/model.py",
         "target": "component_parameter_model/model.py",
         "blob": "fd54b9a64433ae8c47ce156373ee185cf76cd14a",
         "bytes": 230
       },
       {
-        "path": "step0062/examples/cone/expected-ir.yml",
+        "path": "step0063/examples/cone/expected-ir.yml",
         "target": "cone/expected-ir.yml",
         "blob": "de90eccc30befcaecaabae259db4bace234f675e",
         "bytes": 261
       },
       {
-        "path": "step0062/examples/cone/model.py",
+        "path": "step0063/examples/cone/model.py",
         "target": "cone/model.py",
         "blob": "b872717eac0036af0aec0e6ca0a6faf6573402ae",
         "bytes": 51
       },
       {
-        "path": "step0062/examples/consumer_plate/expected-ir.yml",
+        "path": "step0063/examples/consumer_plate/expected-ir.yml",
         "target": "consumer_plate/expected-ir.yml",
         "blob": "7b89e0d6d231147b7a8531755486022e85097d61",
         "bytes": 6085
       },
       {
-        "path": "step0062/examples/consumer_plate/model.py",
+        "path": "step0063/examples/consumer_plate/model.py",
         "target": "consumer_plate/model.py",
         "blob": "d6e70e69dedad3639d104e2bf75394afbfafc6e8",
         "bytes": 570
       },
       {
-        "path": "step0062/examples/dimensioned_constants/expected-ir.yml",
+        "path": "step0063/examples/dimensioned_constants/expected-ir.yml",
         "target": "dimensioned_constants/expected-ir.yml",
         "blob": "d7b3e6227707de2f74242968ed16ceb9756bbd3b",
         "bytes": 2564
       },
       {
-        "path": "step0062/examples/dimensioned_constants/model.py",
+        "path": "step0063/examples/dimensioned_constants/model.py",
         "target": "dimensioned_constants/model.py",
         "blob": "3f7fba6d93d185e6a28c5d1b3896cfc6bca6a0db",
         "bytes": 231
       },
       {
-        "path": "step0062/examples/ellipse2d/expected-ir.yml",
+        "path": "step0063/examples/ellipse2d/expected-ir.yml",
         "target": "ellipse2d/expected-ir.yml",
         "blob": "a5df34e1ad35ae3d09febd930411c92f66f586cc",
         "bytes": 394
       },
       {
-        "path": "step0062/examples/ellipse2d/model.py",
+        "path": "step0063/examples/ellipse2d/model.py",
         "target": "ellipse2d/model.py",
         "blob": "af4c010067db5436952f30dcc38e01d0ce3d8fc9",
         "bytes": 67
       },
       {
-        "path": "step0062/examples/extrude_cut/expected-ir.yml",
+        "path": "step0063/examples/extrude_cut/expected-ir.yml",
         "target": "extrude_cut/expected-ir.yml",
         "blob": "440d23d0037c038209338d3080d69bd635243ec5",
         "bytes": 670
       },
       {
-        "path": "step0062/examples/extrude_cut/model.py",
+        "path": "step0063/examples/extrude_cut/model.py",
         "target": "extrude_cut/model.py",
         "blob": "8a2c79dc3bcd67da26cbbca9d3ecd687077d37cc",
         "bytes": 100
       },
       {
-        "path": "step0062/examples/face_through/expected-ir.yml",
+        "path": "step0063/examples/face_through/expected-ir.yml",
         "target": "face_through/expected-ir.yml",
         "blob": "b445fe1faa31f4554041151d177092faf1d6bd1b",
         "bytes": 1531
       },
       {
-        "path": "step0062/examples/face_through/model.py",
+        "path": "step0063/examples/face_through/model.py",
         "target": "face_through/model.py",
         "blob": "a10a9ab7f1056f1da366dcdbb8b42931dc81ec1e",
         "bytes": 208
       },
       {
-        "path": "step0062/examples/fillet_hole/expected-ir.yml",
+        "path": "step0063/examples/fillet_hole/expected-ir.yml",
         "target": "fillet_hole/expected-ir.yml",
         "blob": "55a19bb06cc4f758c60a075014388edbcd91d937",
         "bytes": 1689
       },
       {
-        "path": "step0062/examples/fillet_hole/model.py",
+        "path": "step0063/examples/fillet_hole/model.py",
         "target": "fillet_hole/model.py",
         "blob": "2a5e70b7b990d4488648d6acb1b683e178caa5c1",
         "bytes": 175
       },
       {
-        "path": "step0062/examples/fillet_vertical/expected-ir.yml",
+        "path": "step0063/examples/fillet_vertical/expected-ir.yml",
         "target": "fillet_vertical/expected-ir.yml",
         "blob": "83857339f85204c5edf83c1b238d31502548ca46",
         "bytes": 1000
       },
       {
-        "path": "step0062/examples/fillet_vertical/model.py",
+        "path": "step0063/examples/fillet_vertical/model.py",
         "target": "fillet_vertical/model.py",
         "blob": "100450f539be3d428b1754d8e90bf483ff28ef38",
         "bytes": 136
       },
       {
-        "path": "step0062/examples/hole_counterbore/expected-ir.yml",
+        "path": "step0063/examples/hole_counterbore/expected-ir.yml",
         "target": "hole_counterbore/expected-ir.yml",
         "blob": "a30a2faebfcd140926ef7285406bb0f91ee84db4",
         "bytes": 775
       },
       {
-        "path": "step0062/examples/hole_counterbore/model.py",
+        "path": "step0063/examples/hole_counterbore/model.py",
         "target": "hole_counterbore/model.py",
         "blob": "1a42927b5e3cfc78912fd884ed69eac875dbed6f",
         "bytes": 194
       },
       {
-        "path": "step0062/examples/hole_countersink/expected-ir.yml",
+        "path": "step0063/examples/hole_countersink/expected-ir.yml",
         "target": "hole_countersink/expected-ir.yml",
         "blob": "0e695c159b6874a60e13beea1a4cba363dfffce6",
         "bytes": 776
       },
       {
-        "path": "step0062/examples/hole_countersink/model.py",
+        "path": "step0063/examples/hole_countersink/model.py",
         "target": "hole_countersink/model.py",
         "blob": "3ffa74083cfc148e9d40580b7c9068fb736579cc",
         "bytes": 173
       },
       {
-        "path": "step0062/examples/hole_face/expected-ir.yml",
+        "path": "step0063/examples/hole_face/expected-ir.yml",
         "target": "hole_face/expected-ir.yml",
         "blob": "4b61fffb23c095cfa06720e573d7db645d41859a",
         "bytes": 697
       },
       {
-        "path": "step0062/examples/hole_face/model.py",
+        "path": "step0063/examples/hole_face/model.py",
         "target": "hole_face/model.py",
         "blob": "59a42e1c8e5b475be006cd5cacf015425f677e9a",
         "bytes": 118
       },
       {
-        "path": "step0062/examples/hole_simple/expected-ir.yml",
+        "path": "step0063/examples/hole_simple/expected-ir.yml",
         "target": "hole_simple/expected-ir.yml",
         "blob": "428230e7f0b2147df83149997c55a87871903a78",
         "bytes": 688
       },
       {
-        "path": "step0062/examples/hole_simple/model.py",
+        "path": "step0063/examples/hole_simple/model.py",
         "target": "hole_simple/model.py",
         "blob": "dafcac773b7daeef42e2f1a94e70a451d58038e9",
         "bytes": 133
       },
       {
-        "path": "step0062/examples/hole_threaded/expected-ir.yml",
+        "path": "step0063/examples/hole_threaded/expected-ir.yml",
         "target": "hole_threaded/expected-ir.yml",
         "blob": "72c9b82d2fa75a5932c93ecf94895f21fba08fb4",
         "bytes": 861
       },
       {
-        "path": "step0062/examples/hole_threaded/model.py",
+        "path": "step0063/examples/hole_threaded/model.py",
         "target": "hole_threaded/model.py",
         "blob": "9c69474f65cd4abc10fae173fb92a4abb39c92a6",
         "bytes": 157
       },
       {
-        "path": "step0062/examples/mounting_rail_m8/expected-ir.yml",
+        "path": "step0063/examples/mounting_rail_m8/expected-ir.yml",
         "target": "mounting_rail_m8/expected-ir.yml",
         "blob": "4c6011bfcb30485ea522d07d68a5a858da2c33ba",
         "bytes": 9965
       },
       {
-        "path": "step0062/examples/mounting_rail_m8/model.py",
+        "path": "step0063/examples/mounting_rail_m8/model.py",
         "target": "mounting_rail_m8/model.py",
         "blob": "c911893f410c7b07de3c12285637ba8dd2be00ba",
         "bytes": 1188
       },
       {
-        "path": "step0062/examples/overall_slot/expected-ir.yml",
+        "path": "step0063/examples/overall_slot/expected-ir.yml",
         "target": "overall_slot/expected-ir.yml",
         "blob": "9b4bc2cc81b7ed832df876704a08a72e54fda087",
         "bytes": 1763
       },
       {
-        "path": "step0062/examples/overall_slot/model.py",
+        "path": "step0063/examples/overall_slot/model.py",
         "target": "overall_slot/model.py",
         "blob": "c33f6fa84ba7042d12f2d8f35a17b808643d1798",
         "bytes": 227
       },
       {
-        "path": "step0062/examples/parameter_box/expected-ir.yml",
+        "path": "step0063/examples/parameter_box/expected-ir.yml",
         "target": "parameter_box/expected-ir.yml",
         "blob": "8f65056b5d97572f718f3ac4c01c38cb534d5851",
         "bytes": 4829
       },
       {
-        "path": "step0062/examples/parameter_box/model.py",
+        "path": "step0063/examples/parameter_box/model.py",
         "target": "parameter_box/model.py",
         "blob": "6948d9055b9eaae0cab83d35ec4341db5aa11404",
         "bytes": 310
       },
       {
-        "path": "step0062/examples/parameter_plate_function/expected-ir.yml",
+        "path": "step0063/examples/parameter_plate_function/expected-ir.yml",
         "target": "parameter_plate_function/expected-ir.yml",
         "blob": "0891f12b690f676a098a25c5048fd0813020cd51",
         "bytes": 2725
       },
       {
-        "path": "step0062/examples/parameter_plate_function/model.py",
+        "path": "step0063/examples/parameter_plate_function/model.py",
         "target": "parameter_plate_function/model.py",
         "blob": "d06f2e99583cf49604da5fe470568b9183864095",
         "bytes": 304
       },
       {
-        "path": "step0062/examples/parameter_plate/expected-ir.yml",
+        "path": "step0063/examples/parameter_plate/expected-ir.yml",
         "target": "parameter_plate/expected-ir.yml",
         "blob": "0891f12b690f676a098a25c5048fd0813020cd51",
         "bytes": 2725
       },
       {
-        "path": "step0062/examples/parameter_plate/model.py",
+        "path": "step0063/examples/parameter_plate/model.py",
         "target": "parameter_plate/model.py",
         "blob": "8be76d113285ac78d637e6595cfb8178c0d0cfdd",
         "bytes": 258
       },
       {
-        "path": "step0062/examples/parametric_bottom_box/expected-ir.yml",
+        "path": "step0063/examples/parametric_bottom_box/expected-ir.yml",
         "target": "parametric_bottom_box/expected-ir.yml",
         "blob": "582867519ff9cfd01acdad9fb61ae969d4c43004",
         "bytes": 1332
       },
       {
-        "path": "step0062/examples/parametric_bottom_box/model.py",
+        "path": "step0063/examples/parametric_bottom_box/model.py",
         "target": "parametric_bottom_box/model.py",
         "blob": "8b245f653c47b0a3432c3234ad8e36c6e2ea3aa8",
         "bytes": 132
       },
       {
-        "path": "step0062/examples/regular_polygon2d/expected-ir.yml",
+        "path": "step0063/examples/regular_polygon2d/expected-ir.yml",
         "target": "regular_polygon2d/expected-ir.yml",
         "blob": "7842b0ce5a84fd5cfbb8fdd2d1e18e02249894a5",
         "bytes": 441
       },
       {
-        "path": "step0062/examples/regular_polygon2d/model.py",
+        "path": "step0063/examples/regular_polygon2d/model.py",
         "target": "regular_polygon2d/model.py",
         "blob": "80d8c7491d682e0bb06da7c0cadb5b58744534eb",
         "bytes": 99
       },
       {
-        "path": "step0062/examples/rounded_rectangle2d/expected-ir.yml",
+        "path": "step0063/examples/rounded_rectangle2d/expected-ir.yml",
         "target": "rounded_rectangle2d/expected-ir.yml",
         "blob": "32aaaf6032e072d961848a8700b2a594bf81bfc4",
         "bytes": 427
       },
       {
-        "path": "step0062/examples/rounded_rectangle2d/model.py",
+        "path": "step0063/examples/rounded_rectangle2d/model.py",
         "target": "rounded_rectangle2d/model.py",
         "blob": "9a4709fb02bf44b58c0e8fa030aebbe3ffb9c8fe",
         "bytes": 95
       },
       {
-        "path": "step0062/examples/shape_pattern_circular/expected-ir.yml",
+        "path": "step0063/examples/shape_pattern_circular/expected-ir.yml",
         "target": "shape_pattern_circular/expected-ir.yml",
         "blob": "1689da8de9582322104a49ca571197a3ba2b3296",
         "bytes": 1510
       },
       {
-        "path": "step0062/examples/shape_pattern_circular/model.py",
+        "path": "step0063/examples/shape_pattern_circular/model.py",
         "target": "shape_pattern_circular/model.py",
         "blob": "f17930be35eea9a93fe012825bc0c1c97693482b",
         "bytes": 173
       },
       {
-        "path": "step0062/examples/shape_pattern_feature/expected-ir.yml",
+        "path": "step0063/examples/shape_pattern_feature/expected-ir.yml",
         "target": "shape_pattern_feature/expected-ir.yml",
         "blob": "712dbe9917f3386b55b59f594441db45d5cd2418",
         "bytes": 2144
       },
       {
-        "path": "step0062/examples/shape_pattern_feature/model.py",
+        "path": "step0063/examples/shape_pattern_feature/model.py",
         "target": "shape_pattern_feature/model.py",
         "blob": "5aae77f70cf2461b5df0be416d044ddd117401a3",
         "bytes": 307
       },
       {
-        "path": "step0062/examples/shape_pattern_linear/expected-ir.yml",
+        "path": "step0063/examples/shape_pattern_linear/expected-ir.yml",
         "target": "shape_pattern_linear/expected-ir.yml",
         "blob": "6890ad415755b8771fd627a7adcf750ed3626258",
         "bytes": 1540
       },
       {
-        "path": "step0062/examples/shape_pattern_linear/model.py",
+        "path": "step0063/examples/shape_pattern_linear/model.py",
         "target": "shape_pattern_linear/model.py",
         "blob": "cfa1e6fba93c76aa884727076266e5d5b6656a54",
         "bytes": 164
       },
       {
-        "path": "step0062/examples/shape_pattern_rectangular/expected-ir.yml",
+        "path": "step0063/examples/shape_pattern_rectangular/expected-ir.yml",
         "target": "shape_pattern_rectangular/expected-ir.yml",
         "blob": "cd4ed4badc9190459fd860e969e862b8c137084b",
         "bytes": 1653
       },
       {
-        "path": "step0062/examples/shape_pattern_rectangular/model.py",
+        "path": "step0063/examples/shape_pattern_rectangular/model.py",
         "target": "shape_pattern_rectangular/model.py",
         "blob": "b7a4a769271c8502c394545f479cfdec5c2dfec6",
         "bytes": 185
       },
       {
-        "path": "step0062/examples/sketch_pattern_rectangular/expected-ir.yml",
+        "path": "step0063/examples/sketch_pattern_rectangular/expected-ir.yml",
         "target": "sketch_pattern_rectangular/expected-ir.yml",
         "blob": "2f62112affef5c4c15b29f58eaae29b7355eba4a",
         "bytes": 6549
       },
       {
-        "path": "step0062/examples/sketch_pattern_rectangular/model.py",
+        "path": "step0063/examples/sketch_pattern_rectangular/model.py",
         "target": "sketch_pattern_rectangular/model.py",
         "blob": "ea0d6078699072276c3a925e8d67ff69c5d617f0",
         "bytes": 514
       },
       {
-        "path": "step0062/examples/sketch_plate/expected-ir.yml",
+        "path": "step0063/examples/sketch_plate/expected-ir.yml",
         "target": "sketch_plate/expected-ir.yml",
         "blob": "44e87b0af97b50520a0603425766aebdfaf34a0e",
         "bytes": 600
       },
       {
-        "path": "step0062/examples/sketch_plate/model.py",
+        "path": "step0063/examples/sketch_plate/model.py",
         "target": "sketch_plate/model.py",
         "blob": "502508307070197d1bcfd2c21b436b3b07c24f85",
         "bytes": 208
       },
       {
-        "path": "step0062/examples/torus/expected-ir.yml",
+        "path": "step0063/examples/torus/expected-ir.yml",
         "target": "torus/expected-ir.yml",
         "blob": "76f337c11243ae70c499ae05d433921ea206b9a9",
         "bytes": 208
       },
       {
-        "path": "step0062/examples/torus/model.py",
+        "path": "step0063/examples/torus/model.py",
         "target": "torus/model.py",
         "blob": "75b3a8270765e03485a6dae04e2eb9b8d0ad9103",
         "bytes": 50

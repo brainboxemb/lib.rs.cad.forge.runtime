@@ -13,6 +13,7 @@ All notable changes to the shared Forge runtime are recorded here. No published 
 - Isolated fixed-source WASM bootstrap and 32-case Forge Step0056 IR parity experiment (#22, #24). Separate locks and explicit profiles; no production sandbox or arbitrary source execution.
 
 ### Changed
+- Freeze Forge DEV Step0063 Enum/IntEnum component inputs; native Linux/Windows and fixed WASM resource gates qualified (#45).
 - Freeze Forge DEV Step0062 including composite TOP and independent Bolted Flange reference; native Linux/Windows and fixed WASM resources qualified (#43).
 - Freeze Forge DEV Step0061 (158 Python modules, 36 IR pairs), native Linux/Windows and fixed WASM resource qualification (#37).
 - Upgrade frozen Forge DEV to Step0056, including nullable embedded feature diagnostics, Hole and named-edge changes (#20).
