@@ -18,7 +18,11 @@ thread_local! {
 pub extern "C" fn forge_fixed_fixture(index: u32, seed: u32) -> u32 {
     if seed == 0 || USED.with(|used| used.replace(true)) { return 1; }
     let Ok(data) = serde_json::from_str::<Value>(SOURCES) else { return 2; };
-    let Some(source) = data.get(index as usize).and_then(Value::as_str) else { return 2; };
+    let Some(fixture) = data.get(index as usize) else { return 2; };
+    let Some(source) = fixture["source"].as_str() else { return 2; };
+    let script = if fixture["ast"] == true {
+        format!("__name__ = '_embedded_probe'\n{source}\nresult = json.dumps(result)\n")
+    } else { RUN.to_owned() };
     let mut settings = rustpython_vm::Settings::default();
     settings.hash_seed = Some(seed);
     settings.isolated = true;
@@ -36,7 +40,7 @@ pub extern "C" fn forge_fixed_fixture(index: u32, seed: u32) -> u32 {
         .build().enter(|vm| {
             let scope = vm.new_scope_with_builtins();
             if scope.globals.set_item("source", vm.ctx.new_str(source).into(), vm).is_err() { return 3; }
-            let Ok(code) = vm.compile(RUN, Mode::Exec, "<forge-fixed-fixtures>") else { return 4; };
+            let Ok(code) = vm.compile(&script, Mode::Exec, "<forge-fixed-fixtures>") else { return 4; };
             if let Err(error) = vm.run_code_obj(code, scope.clone()) {
                 let mut traceback = String::new();
                 let _ = vm.write_exception(&mut traceback, &error);
