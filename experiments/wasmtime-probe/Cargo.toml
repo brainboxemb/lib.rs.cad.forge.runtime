@@ -7,6 +7,7 @@ publish = false
 
 [features]
 staged-abi = []
+validation-worker = []
 
 [[bin]]
 name = "staged-abi"
@@ -17,6 +18,11 @@ required-features = ["staged-abi"]
 name = "staged-source"
 path = "src/bin/staged_source.rs"
 required-features = ["staged-abi"]
+
+[[bin]]
+name = "forge-validation-worker"
+path = "src/bin/validation_worker.rs"
+required-features = ["validation-worker"]
 
 [dependencies]
 wasmtime = { version = "=48.0.10", default-features = false, features = ["cranelift", "runtime", "std", "wat"] }
