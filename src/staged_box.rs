@@ -164,25 +164,50 @@ impl BoxTransaction {
     }
 }
 
-// Decode one flat JSON object, rejecting repeated keys (including escaped aliases).
-// Nested values are independently constrained by each command/reply schema.
-// serde_json's normal Value object decoder alone silently accepts duplicates.
+// Bounded recursive structural decoder; serde_json parses scalar tokens.
+// Reject duplicate decoded keys at every object depth, including escaped aliases.
 fn strict_object(raw:&[u8])->Option<Map<String,Value>>{
-    let mut rest=std::str::from_utf8(raw).ok()?.trim_start_matches(json_ws).strip_prefix('{')?.trim_start_matches(json_ws);
-    let mut out=Map::new();
-    if let Some(tail)=rest.strip_prefix('}'){return tail.trim_matches(json_ws).is_empty().then_some(out);}
-    loop{
-        let mut key=serde_json::Deserializer::from_str(rest).into_iter::<String>();
-        let name=key.next()?.ok()?;
-        rest=rest.get(key.byte_offset()..)?.trim_start_matches(json_ws).strip_prefix(':')?.trim_start_matches(json_ws);
-        let mut value=serde_json::Deserializer::from_str(rest).into_iter::<Value>();
-        let parsed=value.next()?.ok()?;
-        rest=rest.get(value.byte_offset()..)?.trim_start_matches(json_ws);
-        if out.insert(name,parsed).is_some(){return None;}
-        if let Some(tail)=rest.strip_prefix('}'){return tail.trim_matches(json_ws).is_empty().then_some(out);}
-        rest=rest.strip_prefix(',')?.trim_start_matches(json_ws);
-    }
+    let mut rest=std::str::from_utf8(raw).ok()?;
+    let value=strict_value(&mut rest,0)?;
+    if !rest.trim_matches(json_ws).is_empty(){return None;}
+    match value{Value::Object(map)=>Some(map),_=>None}
 }
+
+fn strict_value(rest:&mut &str,depth:usize)->Option<Value>{
+    if depth>8{return None;}
+    *rest=rest.trim_start_matches(json_ws);
+    if let Some(tail)=rest.strip_prefix('{'){
+        *rest=tail.trim_start_matches(json_ws);
+        let mut out=Map::new();
+        if let Some(tail)=rest.strip_prefix('}'){*rest=tail;return Some(Value::Object(out));}
+        loop{
+            let mut key=serde_json::Deserializer::from_str(rest).into_iter::<String>();
+            let name=key.next()?.ok()?;
+            *rest=rest.get(key.byte_offset()..)?.trim_start_matches(json_ws).strip_prefix(':')?;
+            let parsed=strict_value(rest,depth+1)?;
+            if out.insert(name,parsed).is_some(){return None;}
+            *rest=rest.trim_start_matches(json_ws);
+            if let Some(tail)=rest.strip_prefix('}'){*rest=tail;return Some(Value::Object(out));}
+            *rest=rest.strip_prefix(',')?.trim_start_matches(json_ws);
+        }
+    }
+    if let Some(tail)=rest.strip_prefix('['){
+        *rest=tail.trim_start_matches(json_ws);
+        let mut out=Vec::new();
+        if let Some(tail)=rest.strip_prefix(']'){*rest=tail;return Some(Value::Array(out));}
+        loop{
+            out.push(strict_value(rest,depth+1)?);
+            *rest=rest.trim_start_matches(json_ws);
+            if let Some(tail)=rest.strip_prefix(']'){*rest=tail;return Some(Value::Array(out));}
+            *rest=rest.strip_prefix(',')?;
+        }
+    }
+    let mut scalar=serde_json::Deserializer::from_str(rest).into_iter::<Value>();
+    let parsed=scalar.next()?.ok()?;
+    *rest=rest.get(scalar.byte_offset()..)?;
+    (!parsed.is_array() && !parsed.is_object()).then_some(parsed)
+}
+
 fn json_ws(c:char)->bool{matches!(c,' '|'\t'|'\r'|'\n')}
 
 fn parse_box(p:&Map<String,Value>)->Option<BoxSpec>{
@@ -308,6 +333,20 @@ mod tests{
         let mut t=BoxTransaction::new(binding());
         t.begin("solid.box",BOX).unwrap();
         assert_eq!(t.complete(Ok(&vec![b'x';MAX_REPLY+1])),Err(Failure::Quota));
+    }
+    #[test]
+    fn rejects_nested_duplicate_reply_and_depth(){
+        let mut t=BoxTransaction::new(binding());
+        t.begin("solid.box",BOX).unwrap();
+        t.complete(Ok(BODY)).unwrap();
+        t.begin("inspect.measure",b"{}").unwrap();
+        let dup=br#"{"body_count":1,"bodies":[{"name":"FixtureBody","closed":false,"closed":true,"volume_mm3":24000,"bbox":{"min":[-30,-20,-5],"max":[30,20,5]}}]}"#;
+        assert_eq!(t.complete(Ok(dup)),Err(Failure::Host));
+        assert!(strict_object(br#"{"a":[[[[[[[[[1]]]]]]]]]}"#).is_none());
+        assert!(strict_object(br#"{"a":[1,]}"#).is_none());
+        assert!(strict_object(br#"{"a":1} {}"#).is_none());
+        assert!(strict_object(br#"{"a":1,"\u0061":2}"#).is_none());
+        assert!(strict_object(br#" { "a" : [1,2,3], "b": true } "#).is_some());
     }
     #[test]
     fn changed_desktop_and_wrong_reopened_geometry_refused(){
