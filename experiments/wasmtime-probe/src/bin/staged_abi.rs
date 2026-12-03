@@ -4,6 +4,8 @@ mod staged_box;
 use staged_box::{BoxTransaction,DesktopBinding,Failure,ReopenedBox,StageCommand};
 use serde_json::{Value,json};
 use std::{fs,ops::Range,path::Path};
+#[path="staged_python/mod.rs"]
+mod staged_python;
 use wasmtime::{Caller,Config,Engine,ExternType,Linker,Module,Store,StoreLimits,StoreLimitsBuilder,ValType};
 
 const INPUT_MAX:u32=4096;
@@ -19,15 +21,32 @@ struct State{
     limits:StoreLimits,
     peer_calls:usize,
     host_failure:bool,
+    attempts:usize,
+    delivered:usize,
 }
 
 fn main(){
-    let path=std::env::args_os().nth(1).expect("trusted evidence path");
-    let mut report=json!({"result":"failed","scope":"fixed WAT synthetic peer only","cases":[]});
-    let result=qualify(&mut report);
+    let args:Vec<_>=std::env::args_os().skip(1).collect();
+    assert!(args.len()==1 || args.len()==2,"trusted evidence path [fixed Python module]");
+    let path=&args[0];
+    let mut report=json!({"result":"failed","scope":if args.len()==1{"fixed WAT synthetic peer only"}else{"fixed Python synthetic peer only"},"cases":[]});
+    let result=if args.len()==1{qualify(&mut report)}else{
+        thread_on_stack(Path::new(&args[1]),&mut report)
+    };
     if let Err(error)=&result{report["error"]=json!(error);}else{report["result"]=json!("passed");}
     fs::write(Path::new(&path),serde_json::to_vec_pretty(&report).unwrap()).unwrap();
     if let Err(error)=result{eprintln!("{error}");std::process::exit(1);}
+}
+
+fn thread_on_stack(module:&Path,report:&mut Value)->Result<(),String>{
+    let path=module.to_path_buf();
+    let (result,evidence)=std::thread::Builder::new().stack_size(32*1024*1024).spawn(move||{
+        let mut evidence=json!({"result":"failed","scope":"fixed Python synthetic peer only","cases":[]});
+        let result=staged_python::qualify(&path,&mut evidence);
+        (result,evidence)
+    }).map_err(string)?.join().map_err(|_|"Fixed Python host thread panicked".to_owned())?;
+    *report=evidence;
+    result
 }
 
 fn qualify(report:&mut Value)->Result<(),String>{
@@ -72,7 +91,7 @@ fn qualify(report:&mut Value)->Result<(),String>{
         let text=module_text(request,&program);
         let module=Module::new(&engine,text).map_err(string)?;
         check_abi(&module)?;
-        let mut store=Store::new(&engine,State{policy:BoxTransaction::new(binding()),peer_calls:0,host_failure,
+        let mut store=Store::new(&engine,State{policy:BoxTransaction::new(binding()),peer_calls:0,host_failure,attempts:0,delivered:0,
             limits:StoreLimitsBuilder::new().memory_size(PAGE).memories(1).instances(1).tables(0).trap_on_grow_failure(true).build()});
         store.limiter(|s|&mut s.limits);
         store.set_fuel(FUEL).map_err(string)?;
@@ -114,6 +133,7 @@ fn qualify(report:&mut Value)->Result<(),String>{
 }
 
 fn callback(mut caller:Caller<'_,State>,id:u32,ptr:u32,len:u32,out:u32,cap:u32)->i32{
+    caller.data_mut().attempts+=1;
     if caller.data().policy.failure().is_some(){return -1;}
     if len==0 || len>INPUT_MAX || cap==0 || cap>OUTPUT_MAX{return deny(&mut caller,Failure::Quota);}
     let Some(mem)=caller.get_export("memory").and_then(|e|e.into_memory()) else{return deny(&mut caller,Failure::Policy);};
@@ -137,6 +157,7 @@ fn callback(mut caller:Caller<'_,State>,id:u32,ptr:u32,len:u32,out:u32,cap:u32)-
     }
     if state.policy.complete(Ok(reply)).is_err(){return -1;}
     if mem.write(&mut caller,output.start,reply).is_err(){return deny(&mut caller,Failure::Host);}
+    caller.data_mut().delivered+=1;
     reply.len() as i32
 }
 
@@ -151,12 +172,17 @@ fn range(ptr:u32,len:u32,size:usize)->Option<Range<usize>>{
     (end<=size).then_some(start..end)
 }
 
-fn check_abi(module:&Module)->Result<(),String>{
+fn check_import(module:&Module)->Result<(),String>{
     let imports:Vec<_>=module.imports().collect();
     if imports.len()!=1 || imports[0].module()!="forge_stage" || imports[0].name()!="call"{return Err("Unexpected import inventory".into());}
     let ExternType::Func(ty)=imports[0].ty() else{return Err("Unexpected import type".into());};
     if ty.params().count()!=5 || !ty.params().all(|t|matches!(t,ValType::I32))
         || ty.results().count()!=1 || !ty.results().all(|t|matches!(t,ValType::I32)){return Err("Unexpected callback signature".into());}
+    Ok(())
+}
+
+fn check_abi(module:&Module)->Result<(),String>{
+    check_import(module)?;
     let exports:Vec<_>=module.exports().collect();
     if exports.len()!=2{return Err("Unexpected export count".into());}
     let mem=exports.iter().find(|e|e.name()=="memory").ok_or("Missing memory")?;
