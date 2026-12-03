@@ -24,13 +24,13 @@ fn run(module_path: &Path, reference_path: &Path, evidence_path: &Path) -> Resul
         "limits":{"fuel":FUEL,"memory_bytes":MEMORY,"wasm_stack_bytes":STACK,
             "timeout_ms":TIMEOUT.as_millis(),"table_elements":10000,"instances":1},
         "cases":[],"canaries":[]});
-    let result = qualify(module_path,reference_path,&mut evidence);
+    let result = qualify(module_path,reference_path,evidence_path,&mut evidence);
     match &result { Ok(()) => evidence["result"]=json!("passed"), Err(error) => evidence["error"]=json!(error) }
     fs::write(evidence_path,serde_json::to_vec_pretty(&evidence).unwrap()).map_err(string)?;
     result
 }
 
-fn qualify(module_path: &Path, reference_path: &Path, evidence: &mut Value) -> Result<(),String> {
+fn qualify(module_path: &Path, reference_path: &Path, evidence_path: &Path, evidence: &mut Value) -> Result<(),String> {
     let mut config = Config::new();
     config.consume_fuel(true).epoch_interruption(true).max_wasm_stack(STACK)
         .async_stack_size(32 * 1024 * 1024)
@@ -41,14 +41,21 @@ fn qualify(module_path: &Path, reference_path: &Path, evidence: &mut Value) -> R
     if cases.len()!=40 { return Err("Expected exact 40 fixtures".into()); }
     let bytes = fs::read(module_path).map_err(string)?;
     if bytes.len()>80*1024*1024 { return Err("Fixed module exceeds expected build bound".into()); }
+    evidence["phase"]=json!("compile");
+    checkpoint(evidence_path,evidence)?;
+    eprintln!("Compiling fixed guest: {} bytes",bytes.len());
     let started = Instant::now();
     let module=Module::new(&engine,&bytes).map_err(string)?;
     evidence["compile_ms"]=json!(started.elapsed().as_millis());
+    eprintln!("Fixed guest compiled in {} ms",started.elapsed().as_millis());
     check_abi(&module)?;
     evidence["imports"]=json!([]);
     evidence["exports"]=json!(module.exports().map(|e|e.name().to_owned()).collect::<Vec<_>>());
     for (index,case) in cases.iter().enumerate() {
         let name=case["name"].as_str().ok_or("Missing fixture name")?;
+        evidence["phase"]=json!("fixture");
+        evidence["current_fixture"]=json!(name);
+        checkpoint(evidence_path,evidence)?;
         let started=Instant::now();
         let mut store=store(&engine,FUEL,MEMORY)?;
         let result=watchdog(&engine,TIMEOUT,|| fixture(&module,&mut store,index as u32));
@@ -59,10 +66,22 @@ fn qualify(module_path: &Path, reference_path: &Path, evidence: &mut Value) -> R
             Err(error) => { row["error"]=json!(error); evidence["cases"].as_array_mut().unwrap().push(row); return Err(format!("{name}: {error}")); }
         }
         evidence["cases"].as_array_mut().unwrap().push(row);
+        checkpoint(evidence_path,evidence)?;
         println!("Wasmtime fixture completed: {name}");
     }
+    evidence["phase"]=json!("canaries");
+    evidence.as_object_mut().expect("evidence object").remove("current_fixture");
+    checkpoint(evidence_path,evidence)?;
     canaries(&engine,evidence)?;
+    evidence["phase"]=json!("complete");
     Ok(())
+}
+
+fn checkpoint(path:&Path,evidence:&Value)->Result<(),String>{
+    // Retain the last complete report even if the outer process deadline kills the host.
+    let temporary=path.with_extension("checkpoint");
+    fs::write(&temporary,serde_json::to_vec_pretty(evidence).map_err(string)?).map_err(string)?;
+    fs::rename(temporary,path).map_err(string)
 }
 
 fn check_abi(module: &Module) -> Result<(),String> {

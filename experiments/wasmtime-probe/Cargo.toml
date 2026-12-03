@@ -14,4 +14,6 @@ getrandom = "=0.4.3"
 unsafe_code = "forbid"
 
 [profile.dev]
+# Cranelift compiles a large RustPython guest; unoptimized host code is impractical.
 debug = 0
+opt-level = 2

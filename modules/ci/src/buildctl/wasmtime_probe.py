@@ -66,8 +66,15 @@ def qualify() -> None:
         if hashlib.sha256(path.read_bytes()).hexdigest() != provenance[key]:
             raise RuntimeError("Guest evidence mismatch")
     output = OUT / "wasmtime-results.json"
-    subprocess.run([str(TARGET/"debug/forge-wasmtime-probe"),str(module),str(references),str(output)],
-                   check=True,timeout=600)
+    log = OUT / "wasmtime-host.log"
+    # Persist output even when the process deadline terminates the compiler/host.
+    try:
+        with log.open("w", encoding="utf-8") as stream:
+            subprocess.run([str(TARGET/"debug/forge-wasmtime-probe"),str(module),str(references),str(output)],
+                           stdout=stream,stderr=subprocess.STDOUT,check=True,timeout=600)
+    finally:
+        if log.exists():
+            print(log.read_text(encoding="utf-8",errors="replace"),flush=True)
     result = json.loads(output.read_text())
     expected = json.loads(references.read_text())["cases"]
     rows = result["cases"]
