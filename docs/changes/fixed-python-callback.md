@@ -7,3 +7,5 @@ Actual unchanged Forge runner and EmbeddedConnector execute a literal named 60 x
 Candidate only.
 
 Initial run 47086158751: guest/host compiled, all 18 WAT cases passed, first actual Python Forge execution trapped in RustPython codegen. Existing Display-only error conversion omitted the underlying typed trap, so record full cause, typed trap, remaining fuel, callback counters and elapsed time before any resource-limit change. Re-run the same limits and fixtures. No qualification claim.
+
+Diagnostic retry 47087329726, job 144186798192: first Forge Box case typed OutOfFuel, exactly 10 billion units consumed in 3120 ms, zero callback attempts/admissions/replies. Failure occurs in RustPython codegen during backend imports, before the callback boundary. Do not raise the existing fuel, memory, epoch or stack caps. Instead build only the opt-in fixed staged guest with Cargo dev opt-level=1 (ordinary zero-import guest profile unchanged), record optimization and per-case fuel use, rerun identical nine Python and 18 WAT cases. This is an experimental resource-efficiency candidate, not an accepted limit change.

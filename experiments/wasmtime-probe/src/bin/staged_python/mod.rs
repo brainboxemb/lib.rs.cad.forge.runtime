@@ -107,6 +107,7 @@ pub(super) fn qualify(path:&Path,report:&mut Value)->Result<(),String>{
         if name=="syntax-error" && result["diagnostic"]["code"]!="MODEL_SYNTAX_ERROR"{
             return Err(format!("{name}: unexpected syntax diagnostic {result}"));
         }
+        let fuel_used=FUEL-store.get_fuel().map_err(string)?;
         let state=store.data_mut();
         let permit=state.policy.engine_finished(ok).and_then(|_|state.policy.authorize(&binding(),&reopened()));
         let authorized=permit.as_ref().is_ok_and(|p|p.binding()==&binding());
@@ -117,7 +118,7 @@ pub(super) fn qualify(path:&Path,report:&mut Value)->Result<(),String>{
         }
         let row=json!({"name":name,"attempts":attempts,"peer_calls":calls,"policy_calls":state.policy.calls(),
             "delivered":delivered,"authorized":authorized,"failure":failure.map(|f|format!("{f:?}")),
-            "python":result,"milliseconds":started.elapsed().as_millis()});
+            "python":result,"fuel_used":fuel_used,"milliseconds":started.elapsed().as_millis()});
         report["cases"].as_array_mut().unwrap().push(row);
         println!("Fixed Python staging verified: {name}");
     }

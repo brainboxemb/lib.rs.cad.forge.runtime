@@ -100,6 +100,7 @@ def main():
         source.write_text(json.dumps(fixtures()),encoding="utf-8")
         subprocess.run(["rustup","target","add",TARGET],check=True,timeout=300)
         env=dict(os.environ,CARGO_TARGET_DIR=str(GUEST_TARGET),
+                 CARGO_PROFILE_DEV_OPT_LEVEL="1",
                  CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUSTFLAGS=
                  '--cfg=getrandom_backend="unsupported" -Clink-arg=--max-memory=268435456 -Clink-arg=-zstack-size=16777216')
         subprocess.run(["cargo","build","--locked","--manifest-path",str(GUEST/"Cargo.toml"),
@@ -119,7 +120,7 @@ def main():
         if not verify(json.loads(report.read_text())):
             raise RuntimeError("Fixed Python staging evidence mismatch")
         (OUT/"staged-python-verification.json").write_text(json.dumps({
-            "result":"passed","python_cases":len(CASES),"wat_cases":18,
+            "result":"passed","python_cases":len(CASES),"wat_cases":18,"guest_opt_level":1,
             "guest_sha256":hashlib.sha256(restricted).hexdigest(),
             "raw_guest_sha256":hashlib.sha256(raw).hexdigest(),"raw_exports":inventory,
             "fixture_sha256":hashlib.sha256(source.read_bytes()).hexdigest(),
