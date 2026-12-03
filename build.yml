@@ -1,3 +1,2 @@
-# Routine fast build; explicit wasm-probe profile for fixed-source experiment.
 schema: 1
-profile: fast
+profile: wasm-forge-lock

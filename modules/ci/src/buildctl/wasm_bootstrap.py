@@ -32,22 +32,23 @@ def main() -> None:
             raise RuntimeError("Probe changed the production lock")
 
 
-def bootstrap_lock(original: bytes) -> None:
-    lock = PROBE / "Cargo.lock"
+def bootstrap_lock(original: bytes, *, probe: Path = PROBE,
+                   prefix: str = "wasm-bootstrap") -> None:
+    lock = probe / "Cargo.lock"
     if lock.exists():
         raise RuntimeError("Probe lock already exists; use locked build")
     # Seed with the qualified native resolution; Cargo may prune unrelated packages.
     lock.write_bytes(original)
-    metadata(locked=False)
-    metadata(locked=True)
+    metadata(locked=False, probe=probe, prefix=prefix)
+    metadata(locked=True, probe=probe, prefix=prefix)
     data = lock.read_bytes()
-    (OUT / "wasm-bootstrap-Cargo.lock").write_bytes(data)
+    (OUT / f"{prefix}-Cargo.lock").write_bytes(data)
     before = packages(original)
     after = packages(data)
     report = {"sha256": hashlib.sha256(data).hexdigest(),
               "packages": len(after), "added": sorted(after - before),
               "removed": sorted(before - after)}
-    (OUT / "wasm-bootstrap-lock.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+    (OUT / f"{prefix}-lock.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
     print("PROBE_LOCK_BASE64_BEGIN")
     encoded = base64.b64encode(data).decode("ascii")
     for start in range(0, len(encoded), 120):
@@ -83,12 +84,13 @@ def build() -> None:
                    check=True, timeout=60)
 
 
-def metadata(*, locked: bool) -> None:
+def metadata(*, locked: bool, probe: Path = PROBE,
+             prefix: str = "wasm-bootstrap") -> None:
     command = ["cargo", "metadata", "--format-version", "1",
-               "--filter-platform", TARGET, "--manifest-path", str(PROBE / "Cargo.toml")]
+               "--filter-platform", TARGET, "--manifest-path", str(probe / "Cargo.toml")]
     if locked:
         command.append("--locked")
-    with (OUT / "wasm-bootstrap-metadata.json").open("w", encoding="utf-8") as stream:
+    with (OUT / f"{prefix}-metadata.json").open("w", encoding="utf-8") as stream:
         subprocess.run(command, stdout=stream, check=True, timeout=300)
 
 

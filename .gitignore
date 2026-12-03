@@ -3,3 +3,7 @@
 /.cache/
 /build/
 __pycache__/
+
+/experiments/wasm-forge-fixtures/src/frozen/
+/experiments/wasm-forge-fixtures/src/fixtures/
+/experiments/wasm-forge-fixtures/target/
