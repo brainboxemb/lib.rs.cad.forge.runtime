@@ -1,4 +1,5 @@
-//! Fixed-fixture-only experimental Wasmtime host. No WASI or CAD linker.
+//! Experimental Wasmtime host: fixed fixtures and bounded compile-only source input. No WASI or CAD linker.
+mod source_input;
 use serde_json::{Value,json};
 use std::{fs, path::Path, sync::mpsc, thread, time::{Duration,Instant}};
 use wasmtime::{Config,Engine,ExternType,Instance,Module,Store,StoreLimits,StoreLimitsBuilder,Trap};
@@ -11,12 +12,14 @@ const TIMEOUT: Duration = Duration::from_secs(15);
 
 fn main() {
     let args: Vec<_> = std::env::args_os().skip(1).collect();
+    let source_input=args.len()==4 && args[3]=="--source-input";
     let resources=args.len()==4 && args[3]=="--resources";
     let capabilities=resources || (args.len()==4 && args[3]=="--capabilities");
-    assert!(args.len()==3 || capabilities, "trusted harness: module reference evidence [--capabilities|--resources]");
+    assert!(args.len()==3 || capabilities || source_input, "trusted harness: module reference evidence [--capabilities|--resources|--source-input]");
     let result = thread::Builder::new().name("fixed-wasmtime-probe".into())
         .stack_size(32 * 1024 * 1024).spawn(move || {
-            run(Path::new(&args[0]), Path::new(&args[1]), Path::new(&args[2]), capabilities, resources)
+            if source_input { source_input::run(Path::new(&args[0]),Path::new(&args[1]),Path::new(&args[2])) }
+            else { run(Path::new(&args[0]), Path::new(&args[1]), Path::new(&args[2]), capabilities, resources) }
         }).unwrap().join().unwrap();
     if let Err(message) = result { eprintln!("{message}"); std::process::exit(1); }
 }

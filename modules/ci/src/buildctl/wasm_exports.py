@@ -3,7 +3,12 @@
 ABI = {"memory": 2, "forge_fixed_fixture": 0, "forge_fixed_result_len": 0, "forge_fixed_result_ptr": 0}
 
 
-def restrict_exports(raw: bytes) -> tuple[bytes, list[dict]]:
+SOURCE_ABI = {name:kind for name,kind in ABI.items() if name!="forge_fixed_fixture"}
+SOURCE_ABI.update(forge_source_prepare=0,forge_source_run=0)
+
+
+def restrict_exports(raw: bytes, *, source_input: bool = False) -> tuple[bytes, list[dict]]:
+    allowed = SOURCE_ABI if source_input else ABI
     if raw[:8] != b"\x00asm\x01\x00\x00\x00":
         raise ValueError("Expected core WASM version 1")
     out = bytearray(raw[:8])
@@ -23,7 +28,7 @@ def restrict_exports(raw: bytes) -> tuple[bytes, list[dict]]:
             if found:
                 raise ValueError("Duplicate export section")
             found = True
-            section, inventory = _export_section(raw[cursor:end])
+            section, inventory = _export_section(raw[cursor:end], allowed)
             out.extend(bytes([7]) + _u32(len(section)) + section)
         cursor = end
     if not found:
@@ -31,7 +36,7 @@ def restrict_exports(raw: bytes) -> tuple[bytes, list[dict]]:
     return bytes(out), inventory
 
 
-def _export_section(data: bytes) -> tuple[bytes, list[dict]]:
+def _export_section(data: bytes, allowed: dict) -> tuple[bytes, list[dict]]:
     count, pos = _read_u32(data, 0)
     kept = []
     names = set()
@@ -49,13 +54,13 @@ def _export_section(data: bytes) -> tuple[bytes, list[dict]]:
             raise ValueError("Duplicate export name")
         names.add(name)
         inventory.append({"name": name, "kind": kind, "index": index})
-        if name in ABI and ABI[name] == kind:
+        if name in allowed and allowed[name] == kind:
             kept.append(data[start:pos])
         # The pinned xz-sys graph emits 114 extra lzma_* function exports.
         # Remove that specific namespace, never permit new ABI entries.
         elif not (kind == 0 and name.startswith("lzma_")):
             raise ValueError(f"Unexpected raw export: {name}")
-    if pos != len(data) or not ABI.keys() <= names or len(kept) != len(ABI):
+    if pos != len(data) or not allowed.keys() <= names or len(kept) != len(allowed):
         raise ValueError("Invalid export inventory")
     return _u32(len(kept)) + b"".join(kept), inventory
 
