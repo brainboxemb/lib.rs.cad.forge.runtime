@@ -8,6 +8,7 @@ import sys
 import time
 
 from . import lock, sources
+from .console import echo
 
 
 class Runner:
@@ -59,8 +60,8 @@ class Runner:
         path = self.logs / f"{name}.log"
         with path.open("w", encoding="utf-8") as log:
             process = subprocess.run(args, cwd=self.root, stdout=log, stderr=subprocess.STDOUT,
-                                     env=dict(os.environ, CARGO_TERM_COLOR="never"), timeout=1800)
-        print(path.read_text(encoding="utf-8", errors="replace"), end="", flush=True)
+                                     env=dict(os.environ, CARGO_TERM_COLOR="never", PYTHONIOENCODING="utf-8"), timeout=1800)
+        echo(path.read_text(encoding="utf-8", errors="replace"))
         process.check_returncode()
 
     def write_report(self) -> None:
