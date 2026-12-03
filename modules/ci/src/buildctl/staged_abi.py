@@ -27,6 +27,8 @@ def verify(report:dict)->bool:
     for row,(calls,failure) in zip(rows,CASES.values(),strict=True):
         if row.get("peer_calls")!=calls or row.get("policy_calls")!=calls or row.get("failure")!=failure:
             return False
+        if row.get("reply_bytes_verified") is not True:
+            return False
         if row.get("authorized") is not (failure is None):
             return False
         if row.get("guest_success") is not (row["name"]!="guest-trap"):

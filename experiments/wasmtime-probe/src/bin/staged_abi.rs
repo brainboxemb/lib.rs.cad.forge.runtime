@@ -38,8 +38,11 @@ fn qualify(report:&mut Value)->Result<(),String>{
     linker.func_wrap("forge_stage","call",callback).map_err(string)?;
     let call=|id:u32,p:u32,len:u32,out:u32,cap:u32|format!("i32.const {id} i32.const {p} i32.const {len} i32.const {out} i32.const {cap} call $call drop");
     let box_call=call(1,0,BOX.len() as u32,8192,4096);
-    let measure_call=call(2,4096,2,8192,4096);
-    let good=format!("{box_call} {measure_call} i32.const 0");
+    let measure_call=call(2,4096,2,16384,4096);
+    let checked=|id:u32,p:u32,len:u32,out:u32,cap:u32,expected:usize|
+        format!("i32.const {id} i32.const {p} i32.const {len} i32.const {out} i32.const {cap} call $call i32.const {expected} i32.ne if unreachable end");
+    let good=format!("{} {} i32.const 0",checked(1,0,BOX.len() as u32,8192,4096,BODY.len()),
+        checked(2,4096,2,16384,4096,MEASURE.len()));
     let duplicate=br#"{"length":60,"length":60}"#;
     let cases:Vec<(&str,&[u8],String,bool,usize,Option<Failure>,bool,bool)>=vec![
         ("success",BOX,good.clone(),false,2,None,false,false),
@@ -77,6 +80,21 @@ fn qualify(report:&mut Value)->Result<(),String>{
         let run=instance.get_typed_func::<(),i32>(&mut store,"run").map_err(string)?;
         let status=run.call(&mut store,());
         let guest_success=matches!(status,Ok(0));
+        // Verify actual returned guest-memory bytes, including unchanged zeroed
+        // reply buffers on rejected preflight and synthetic host failure.
+        let memory=instance.get_memory(&mut store,"memory").ok_or("Missing fixture memory")?;
+        let observed=memory.data(&store);
+        for (offset,reply,written) in [(8192,BODY,calls>=1 && !host_failure),
+                                      (16384,MEASURE,calls==2 && !host_failure)]{
+            let area=observed.get(offset..offset+4096).ok_or("Missing reply area")?;
+            if written{
+                if &area[..reply.len()]!=reply || area[reply.len()..].iter().any(|b|*b!=0){
+                    return Err(format!("{name}: actual response bytes mismatch"));
+                }
+            }else if area.iter().any(|b|*b!=0){
+                return Err(format!("{name}: rejected response modified memory"));
+            }
+        }
         let state=store.data_mut();
         let finished=state.policy.engine_finished(guest_success);
         let mut current=binding();if stale{current.revision+=1;}
@@ -88,7 +106,7 @@ fn qualify(report:&mut Value)->Result<(),String>{
         }
         let row=json!({"name":name,"authorized":authorized,"peer_calls":state.peer_calls,
             "policy_calls":state.policy.calls(),"charged_bytes":state.policy.bytes(),
-            "guest_success":guest_success,"failure":state.policy.failure().map(|f|format!("{f:?}"))});
+            "guest_success":guest_success,"reply_bytes_verified":true,"failure":state.policy.failure().map(|f|format!("{f:?}"))});
         report["cases"].as_array_mut().unwrap().push(row);
         println!("Fixed staging ABI verified: {name}");
     }

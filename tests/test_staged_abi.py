@@ -13,11 +13,11 @@ class StagedAbiTests(unittest.TestCase):
 
     def test_exact_independent_evidence(self):
         rows=[dict(name=name,peer_calls=calls,policy_calls=calls,failure=failure,
-                   authorized=failure is None,guest_success=name!="guest-trap")
+                   authorized=failure is None,guest_success=name!="guest-trap",reply_bytes_verified=True)
               for name,(calls,failure) in CASES.items()]
         report={"result":"passed","unexpected_import_denied":True,"cases":rows}
         self.assertTrue(verify(report))
-        for key,value in [("authorized",True),("failure",None),("peer_calls",1),("guest_success",False)]:
+        for key,value in [("authorized",True),("failure",None),("peer_calls",1),("guest_success",False),("reply_bytes_verified",False)]:
             changed=[dict(row) for row in rows]
             changed[1][key]=value
             self.assertFalse(verify(dict(report,cases=changed)))
