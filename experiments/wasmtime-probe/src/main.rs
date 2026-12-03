@@ -1,14 +1,8 @@
 //! Experimental Wasmtime host: fixed fixtures and bounded compile-only source input. No WASI or CAD linker.
-mod source_input;
+use forge_wasmtime_probe::{checkpoint,qualify_source_input,policy::{FUEL,MEMORY,MAX_RESULT,STACK,TIMEOUT,store,watchdog,string}};
 use serde_json::{Value,json};
-use std::{fs, path::Path, sync::mpsc, thread, time::{Duration,Instant}};
-use wasmtime::{Config,Engine,ExternType,Instance,Module,Store,StoreLimits,StoreLimitsBuilder,Trap};
-
-const FUEL: u64 = 10_000_000_000;
-const MEMORY: usize = 256 * 1024 * 1024;
-const MAX_RESULT: usize = 2 * 1024 * 1024;
-const STACK: usize = 16 * 1024 * 1024;
-const TIMEOUT: Duration = Duration::from_secs(15);
+use std::{fs, path::Path, thread, time::{Duration,Instant}};
+use wasmtime::{Config,Engine,ExternType,Instance,Module,Store,StoreLimits,Trap};
 
 fn main() {
     let args: Vec<_> = std::env::args_os().skip(1).collect();
@@ -18,7 +12,7 @@ fn main() {
     assert!(args.len()==3 || capabilities || source_input, "trusted harness: module reference evidence [--capabilities|--resources|--source-input]");
     let result = thread::Builder::new().name("fixed-wasmtime-probe".into())
         .stack_size(32 * 1024 * 1024).spawn(move || {
-            if source_input { source_input::run(Path::new(&args[0]),Path::new(&args[1]),Path::new(&args[2])) }
+            if source_input { qualify_source_input(Path::new(&args[0]),Path::new(&args[1]),Path::new(&args[2])) }
             else { run(Path::new(&args[0]), Path::new(&args[1]), Path::new(&args[2]), capabilities, resources) }
         }).unwrap().join().unwrap();
     if let Err(message) = result { eprintln!("{message}"); std::process::exit(1); }
@@ -112,13 +106,6 @@ fn qualify(module_path: &Path, reference_path: &Path, evidence_path: &Path, evid
     }
     evidence["phase"]=json!("complete");
     Ok(())
-}
-
-fn checkpoint(path:&Path,evidence:&Value)->Result<(),String>{
-    // Retain the last complete report even if the outer process deadline kills the host.
-    let temporary=path.with_extension("checkpoint");
-    fs::write(&temporary,serde_json::to_vec_pretty(evidence).map_err(string)?).map_err(string)?;
-    fs::rename(temporary,path).map_err(string)
 }
 
 fn check_abi(module: &Module) -> Result<(),String> {
@@ -236,29 +223,6 @@ fn resource_fixture(engine:&Engine,module:&Module,index:u32,name:&str)->Result<V
         "memory_limit":memory,"denied_growth_bytes":denied_growth}))
 }
 
-fn store(engine:&Engine,fuel:u64,memory:usize)->Result<Store<StoreLimits>,String>{
-    let limits=StoreLimitsBuilder::new().memory_size(memory).table_elements(10000)
-        .instances(1).tables(1).memories(1).trap_on_grow_failure(true).build();
-    let mut store=Store::new(engine,limits);
-    store.limiter(|limits|limits);
-    store.set_fuel(fuel).map_err(string)?;
-    store.set_epoch_deadline(1);
-    store.epoch_deadline_trap();
-    Ok(store)
-}
-
-fn watchdog<T>(engine:&Engine,timeout:Duration,work:impl FnOnce()->T)->T{
-    let (done,receiver)=mpsc::channel::<()>();
-    let tick=engine.clone();
-    let watcher=thread::spawn(move || {
-        if matches!(receiver.recv_timeout(timeout),Err(mpsc::RecvTimeoutError::Timeout)) { tick.increment_epoch(); }
-    });
-    let result=work();
-    let _=done.send(());
-    watcher.join().expect("watchdog thread failed");
-    result
-}
-
 fn canaries(engine:&Engine,evidence:&mut Value)->Result<(),String>{
     let loop_module=Module::new(engine,r#"(module (func (export "run") (loop br 0)))"#).map_err(string)?;
     let recursive=Module::new(engine,r#"(module (func $r (export "run") (result i32) call $r i32.const 1 i32.add))"#).map_err(string)?;
@@ -295,4 +259,3 @@ fn canaries(engine:&Engine,evidence:&mut Value)->Result<(),String>{
     Ok(())
 }
 
-fn string(error:impl std::fmt::Display)->String{error.to_string()}

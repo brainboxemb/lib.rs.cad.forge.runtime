@@ -93,6 +93,7 @@ def verify(rows,report,syntax_rows):
     if (report.get("result")!="passed" or report.get("imports")!=[]
             or report.get("exports")!=sorted(SOURCE_CHECK_ABI)
             or report.get("input_denials")!={"invalid_utf8":True,"blank":True,"reservation_and_seed":True}
+            or report.get("public_api_denials")!={"empty_syntax":True,"oversize_syntax":True,"empty_ir":True,"oversize_ir":True}
             or report.get("resource_trap") not in ("OutOfFuel","Interrupt") or report.get("recovery") is not True):
         raise RuntimeError("Incomplete source-input qualification")
     verify_syntax(syntax_rows,report)
@@ -139,6 +140,8 @@ def main():
         module.write_bytes(restricted)
         subprocess.run(["cargo","build","--locked","--manifest-path",str(HOST/"Cargo.toml")],
                        env=dict(os.environ,CARGO_TARGET_DIR=str(HOST_TARGET)),check=True,timeout=1500)
+        subprocess.run(["cargo","test","--locked","--lib","--manifest-path",str(HOST/"Cargo.toml")],
+                       env=dict(os.environ,CARGO_TARGET_DIR=str(HOST_TARGET)),check=True,timeout=300)
         binary=HOST_TARGET/"debug/forge-wasmtime-probe"
         cache=ROOT/".cache"
         cache.mkdir(exist_ok=True)

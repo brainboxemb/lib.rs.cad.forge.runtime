@@ -4,3 +4,19 @@
 pub mod staged_box;
 #[cfg(feature="staged-abi")]
 pub mod staging;
+
+mod source_input;
+#[doc(hidden)]
+pub mod policy;
+pub use source_input::{SourceValidator,ValidationError,ValidationResult};
+#[doc(hidden)]
+pub use source_input::run as qualify_source_input;
+
+#[doc(hidden)]
+pub fn checkpoint(path:&std::path::Path,evidence:&serde_json::Value)->Result<(),String>{
+    // Retain the last complete report even if the outer process deadline kills the host.
+    let temporary=path.with_extension("checkpoint");
+    std::fs::write(&temporary,serde_json::to_vec_pretty(evidence).map_err(policy::string)?).map_err(policy::string)?;
+    std::fs::rename(temporary,path).map_err(policy::string)
+}
+
