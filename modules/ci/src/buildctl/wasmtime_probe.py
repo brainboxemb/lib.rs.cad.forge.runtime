@@ -80,7 +80,7 @@ def expected_cases(data: dict, capabilities: bool, resources: bool = False) -> l
     elif "resource_cases" in data:
         raise RuntimeError("Unexpected fixed resource fixtures")
     cases = data.get("cases")
-    if not isinstance(cases,list) or len(cases)!=49:
+    if not isinstance(cases,list) or len(cases)!=57:
         raise RuntimeError("Incomplete Wasmtime baseline fixture set")
     if not capabilities:
         if "capability_cases" in data:

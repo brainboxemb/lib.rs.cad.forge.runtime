@@ -10,10 +10,10 @@ class ResourceCanaryTests(unittest.TestCase):
         for row in rows:
             compile(row["source"],"<resource-canary>","exec")
         self.assertEqual(tuple(row["name"] for row in rows),NAMES)
-        data={"cases":[{} for _ in range(49)],"capability_cases":[
+        data={"cases":[{} for _ in range(57)],"capability_cases":[
             {"name":"python_host_capabilities","kind":"ast","expected":{name:"denied" for name in OPERATIONS}}],
             "resource_cases":rows}
-        self.assertEqual(len(expected_cases(data,True,True)),50)
+        self.assertEqual(len(expected_cases(data,True,True)),58)
         for capability,resource in [(False,False),(True,False),(False,True)]:
             with self.assertRaises(RuntimeError):
                 expected_cases(data,capability,resource)

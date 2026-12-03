@@ -20,7 +20,7 @@ HOST_TARGET=ROOT/".cache/wasmtime-probe-target"
 
 def inputs(targets):
     rows=json.loads((OUT/"ir-references.json").read_text(encoding="utf-8"))["cases"]
-    if len(rows)!=41:
+    if len(rows)!=49:
         raise RuntimeError("Incomplete independent IR references")
     extras=[row for row in diagnostics(ROOT) if row["kind"]!="ast"]
     for row in extras:
