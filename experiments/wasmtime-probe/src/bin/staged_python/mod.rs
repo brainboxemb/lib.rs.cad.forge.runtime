@@ -69,7 +69,7 @@ pub(super) fn qualify(path:&Path,report:&mut Value)->Result<(),String>{
             let len=instance.get_typed_func::<(),u32>(&mut store,"forge_fixed_result_len").map_err(string)?;
             let mut seed=0;
             while seed==0{let mut b=[0;4];getrandom::fill(&mut b).map_err(string)?;seed=u32::from_le_bytes(b);}
-            let status=call.call(&mut store,(index as u32,seed)).map_err(string)?;
+            let status=call.call(&mut store,(index as u32,seed)).map_err(|e|format!("{e:#}; typed trap={:?}",e.downcast_ref::<wasmtime::Trap>()))?;
             let pointer=ptr.call(&mut store,()).map_err(string)? as usize;
             let length=len.call(&mut store,()).map_err(string)? as usize;
             let mem=instance.get_memory(&mut store,"memory").ok_or("Missing memory")?;
@@ -79,7 +79,19 @@ pub(super) fn qualify(path:&Path,report:&mut Value)->Result<(),String>{
             if status!=0{return Err(format!("Guest status {status}: {result}"));}
             if call.call(&mut store,(index as u32,seed)).map_err(string)?!=1{return Err("Guest accepted reuse".into());}
             Ok(result)
-        }).map_err(|e|format!("{name}: {e}"))?;
+        });
+        let result=match result{
+            Ok(value)=>value,
+            Err(error)=>{
+                let state=store.data();
+                let row=json!({"name":name,"error":error,"attempts":state.attempts,
+                    "peer_calls":state.peer_calls,"delivered":state.delivered,
+                    "failure":state.policy.failure().map(|f|format!("{f:?}")),
+                    "fuel_remaining":store.get_fuel().ok(),"milliseconds":started.elapsed().as_millis()});
+                report["cases"].as_array_mut().unwrap().push(row.clone());
+                return Err(format!("{name}: {row}"));
+            }
+        };
         if result["ok"].as_bool()!=Some(ok)||result.get("caught").and_then(Value::as_u64)!=caught{
             return Err(format!("{name}: unexpected Python result {result}"));
         }
