@@ -44,6 +44,10 @@ def matches(rows: object, enabled: bool) -> bool:
         if not (0<row["fuel_used"]<=fuel and 0<row["initial_memory_bytes"]<=row["memory_bytes"]<=memory
                 and 0<=row["milliseconds"]<=timeout+2000):
             return False
-        if name=="python_memory" and row["memory_bytes"]<=row["initial_memory_bytes"]:
+        if name=="python_memory":
+            growth=row.get("denied_growth_bytes")
+            if row["memory_bytes"]<=row["initial_memory_bytes"] or type(growth) is not int or growth<=memory:
+                return False
+        elif row.get("denied_growth_bytes") is not None:
             return False
     return True

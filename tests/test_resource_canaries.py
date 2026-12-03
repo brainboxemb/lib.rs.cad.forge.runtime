@@ -29,7 +29,12 @@ class ResourceCanaryTests(unittest.TestCase):
                   ("OutOfFuel","Interrupt","MemoryLimit","RecursionError"),
                   (1_000_000_000,2**64-1,FUEL,FUEL),(MEMORY,MEMORY,96*1024*1024,MEMORY),
                   (15000,3000,15000,15000),strict=True)]
+        rows[2]["denied_growth_bytes"]=96*1024*1024+65536
         self.assertTrue(matches(rows,True))
+        for growth in (None,96*1024*1024,0):
+            changed=[dict(row) for row in rows]
+            changed[2]["denied_growth_bytes"]=growth
+            self.assertFalse(matches(changed,True))
         self.assertTrue(matches([],False))
         self.assertFalse(matches(rows,False))
         for key,value in [("prelude",False),("recovery",False),("outcome","Unreachable"),

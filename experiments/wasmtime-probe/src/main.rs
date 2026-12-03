@@ -196,6 +196,7 @@ fn resource_fixture(engine:&Engine,module:&Module,index:u32,name:&str)->Result<V
         serde_json::from_slice(mem.data(&state).get(ptr..end).ok_or("Missing marker")?).map_err(string)
     })?;
     let marker=observed==json!({"resource_ready":seed});
+    let mut denied_growth=None;
     let outcome=match result {
         Ok(0) if name=="python_recursion" && observed==json!({"recursion":"denied"})=>"RecursionError",
         Ok(status)=>return Err(format!("{name}: unexpected guest status {status}, result {observed}")),
@@ -205,7 +206,17 @@ fn resource_fixture(engine:&Engine,module:&Module,index:u32,name:&str)->Result<V
             match name {
                 "python_fuel" if trap==Some(&Trap::OutOfFuel)=>"OutOfFuel",
                 "python_epoch" if trap==Some(&Trap::Interrupt)=>"Interrupt",
-                "python_memory" if size>initial && size<=memory && format!("{error:#}").contains("growth failure")=>"MemoryLimit",
+                "python_memory" if size>initial && size<=memory=>{
+                    // Exact StoreLimits::memory_growing refusal, not generic OOM or a VM trap.
+                    let message=format!("{error:#}");
+                    let requested=message.split_once("forcing trap when growing memory to ")
+                        .and_then(|(_,tail)|tail.split_whitespace().next())
+                        .and_then(|value|value.parse::<usize>().ok())
+                        .filter(|value|*value>memory)
+                        .ok_or_else(||format!("{name}: not an explicit memory-limit denial: {error:#}"))?;
+                    denied_growth=Some(requested);
+                    "MemoryLimit"
+                },
                 "python_recursion" if trap==Some(&Trap::StackOverflow)=>"StackOverflow",
                 _=>return Err(format!("{name}: unexpected resource trap: {error:#}")),
             }
@@ -215,7 +226,7 @@ fn resource_fixture(engine:&Engine,module:&Module,index:u32,name:&str)->Result<V
     Ok(json!({"name":name,"outcome":outcome,"prelude":marker || outcome=="RecursionError",
         "fuel_limit":fuel,"fuel_used":fuel-remaining,"timeout_ms":timeout.as_millis(),
         "milliseconds":elapsed.as_millis(),"initial_memory_bytes":initial,"memory_bytes":size,
-        "memory_limit":memory}))
+        "memory_limit":memory,"denied_growth_bytes":denied_growth}))
 }
 
 fn store(engine:&Engine,fuel:u64,memory:usize)->Result<Store<StoreLimits>,String>{
