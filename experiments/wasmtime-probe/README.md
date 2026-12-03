@@ -1,3 +1,5 @@
 # Fixed Wasmtime experiment
 
 Use `python modules/ci/run.py --profile wasmtime-probe` after committing the isolated lock. The action first regenerates and qualifies the fixed guest with Node, then uses a separate Wasmtime host and independent Python reference comparison. No source input, CAD or WASI. See issue #28 and change 0010.
+
+2026-12-03 — #28 fixed Wasmtime engine qualification PASSED run 47071826231, job 144132918419, exact head a57a96b8325eeca9af38fa743d0b00e6b035d57a. 29 controller tests; all 40 Node and all 40 Wasmtime fixed cases passed against independent reference data; all five engine-level resource/import canaries passed (fuel, epoch, stack, memory, imports). Optimized host build 122s, fixed 65,548,603-byte guest compilation 68.411s, previous 600s timeout resolved without relaxing any limits. Evidence artifact 15703055973. Wasmtime is qualified for this Linux fixed-fixture experiment only; actual Python capability/resource canaries, trusted CAD transaction, arbitrary source and Windows/plugin acceptance remain separate. No native lock/consumer pin change. Restore fast selection; continue #31.
