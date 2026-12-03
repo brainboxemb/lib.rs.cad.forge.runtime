@@ -26,7 +26,7 @@ def matches(rows: object, enabled: bool) -> bool:
     if not isinstance(rows,list) or len(rows)!=4:
         return False
     expected = [
-        ({"OutOfFuel"},1_000_000_000,MEMORY,15_000),
+        ({"OutOfFuel"},FUEL,MEMORY,15_000),
         ({"Interrupt"},2**64-1,MEMORY,3_000),
         ({"MemoryLimit"},FUEL,96*1024*1024,15_000),
         ({"RecursionError","StackOverflow"},FUEL,MEMORY,15_000),

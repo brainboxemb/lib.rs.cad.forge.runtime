@@ -27,7 +27,7 @@ class ResourceCanaryTests(unittest.TestCase):
                    fuel_used=100,initial_memory_bytes=1024,memory_bytes=2048,milliseconds=100)
               for name,outcome,fuel,memory,timeout in zip(NAMES,
                   ("OutOfFuel","Interrupt","MemoryLimit","RecursionError"),
-                  (1_000_000_000,2**64-1,FUEL,FUEL),(MEMORY,MEMORY,96*1024*1024,MEMORY),
+                  (FUEL,2**64-1,FUEL,FUEL),(MEMORY,MEMORY,96*1024*1024,MEMORY),
                   (15000,3000,15000,15000),strict=True)]
         rows[2]["denied_growth_bytes"]=96*1024*1024+65536
         self.assertTrue(matches(rows,True))

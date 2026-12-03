@@ -164,7 +164,7 @@ fn resource_fixture(engine:&Engine,module:&Module,index:u32,name:&str)->Result<V
     // Deliberately separate test budgets from ordinary model budgets.
     // Epoch-only probe uses the same approach as the existing WAT epoch canary.
     let (fuel,memory,timeout)=match name {
-        "python_fuel"=>(1_000_000_000,MEMORY,TIMEOUT),
+        "python_fuel"=>(FUEL,MEMORY,TIMEOUT),
         "python_epoch"=>(u64::MAX,MEMORY,Duration::from_secs(3)),
         "python_memory"=>(FUEL,96*1024*1024,TIMEOUT),
         "python_recursion"=>(FUEL,MEMORY,TIMEOUT),
@@ -184,6 +184,9 @@ fn resource_fixture(engine:&Engine,module:&Module,index:u32,name:&str)->Result<V
     let elapsed=started.elapsed();
     let remaining=state.get_fuel().map_err(string)?;
     let size=mem.data_size(&state);
+    // Record the original typed trap before attempting marker inspection.
+    eprintln!("{name}: status={:?}, fuel_used={}, memory_bytes={}, milliseconds={}",
+        result.as_ref().map(|status|*status).map_err(|error|format!("{error:#}")),fuel-remaining,size,elapsed.as_millis());
     // Inspect only the two fixed, allocation-free result getters after a trap.
     // Do not call the resource fixture again or resume its Python VM.
     state.set_fuel(1_000_000).map_err(string)?;
@@ -191,6 +194,7 @@ fn resource_fixture(engine:&Engine,module:&Module,index:u32,name:&str)->Result<V
     let observed=watchdog(engine,Duration::from_secs(1),||->Result<Value,String>{
         let len=length.call(&mut state,()).map_err(string)? as usize;
         let ptr=pointer.call(&mut state,()).map_err(string)? as usize;
+        if len==0 {return Ok(Value::Null);}
         if len>1024 { return Err("Resource marker too large".into()); }
         let end=ptr.checked_add(len).filter(|end|*end<=size).ok_or("Resource marker out of bounds")?;
         serde_json::from_slice(mem.data(&state).get(ptr..end).ok_or("Missing marker")?).map_err(string)
@@ -201,7 +205,7 @@ fn resource_fixture(engine:&Engine,module:&Module,index:u32,name:&str)->Result<V
         Ok(0) if name=="python_recursion" && observed==json!({"recursion":"denied"})=>"RecursionError",
         Ok(status)=>return Err(format!("{name}: unexpected guest status {status}, result {observed}")),
         Err(error)=>{
-            if !marker { return Err(format!("{name}: trap before verified Python prelude: {error:#}")); }
+            if !marker { return Err(format!("{name}: trap before verified Python prelude (fuel_used={}, memory_bytes={size}, marker={observed}): {error:#}",fuel-remaining)); }
             let trap=error.downcast_ref::<Trap>();
             match name {
                 "python_fuel" if trap==Some(&Trap::OutOfFuel)=>"OutOfFuel",
