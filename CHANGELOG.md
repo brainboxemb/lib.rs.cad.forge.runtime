@@ -5,6 +5,7 @@ All notable changes to the shared Forge runtime are recorded here. No published 
 ## [Unreleased]
 
 ### Added
+- Fixed Wasmtime staging callback ABI qualification with bounded memory, synthetic peer, and shared exact Box transaction policy (#39). Fixed WAT only; no Python or actual CAD callback.
 - Fixed post-bootstrap Python resource qualification in Wasmtime: fuel, epoch, memory limiter and recursion outcomes with fresh-store recovery (#33). Experimental Linux scope only.
 - Fixed Python capability-denial qualification under Wasmtime: seven host-access probes and independent filesystem/socket assertions, preserving all 40 reference cases (#31). Linux experimental scope only.
 - Fixed WASM diagnostics, Unicode and bounded output (#26), plus isolated Wasmtime 48.0.10 Linux qualification against all 40 reference cases and five engine resource/import canaries (#28). No arbitrary-source or production sandbox claim.
