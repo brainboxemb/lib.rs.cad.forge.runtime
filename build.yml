@@ -1,3 +1,3 @@
-# Design-only sandbox investigation; no interpreter or WASM compilation.
+# Explicit experimental lock bootstrap; production Cargo.lock remains untouched.
 schema: 1
-profile: fast
+profile: wasm-lock
