@@ -1,7 +1,7 @@
 # Development rules
 
 - Read docs/plan.md, docs/handoff.md and the applicable change before implementation. main stable, dev active, short-lived work branches into dev by squash. No unqualified consumer pins or release.
-- One portable runtime implementation, source inventory, stdlib compatibility patch set and diagnostics contract. Consumer-specific WIT, MCP, process, UI, permissions and transactions remain adapters. No patches to vendored Forge. Do not copy WASM deterministic entropy workarounds into native execution. Preserve the fixed-fixture-only WASM policy until explicitly approved.
+- One portable runtime implementation, source inventory, stdlib compatibility patch set and diagnostics contract. Consumer-specific WIT, MCP, process, UI, permissions and transactions remain adapters. No patches to vendored Forge. Do not copy WASM deterministic entropy workarounds into native execution. The maintainer explicitly reconfirmed on 2026-12-03 that the shared WASM runtime is the final execution route for all ForgeScript source (local and Assistant); the native interpreter is a temporary trusted-only preview. Qualify host-provided source and bounded CAD callbacks incrementally before production authorization; never fall back to native for untrusted source. Keep a single portable runtime and consumer-specific WIT/Wasmtime/CAD adapters, not separate agent execution.
 - No silent lock upgrades. Bootstrap once, commit verified Cargo.lock, use --locked. No weakening the existing diagnostic contract to pass a gate.
 
 
