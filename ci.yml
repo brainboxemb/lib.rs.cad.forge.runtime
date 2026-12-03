@@ -50,6 +50,12 @@ actions:
   runtime:
     needs: [unit, references]
     command: [cargo, test, --locked, --features, interpreter, --lib]
+  wasm-lock:
+    needs: [validate]
+    command: [python, -m, buildctl.wasm_bootstrap, lock]
+  wasm-build:
+    needs: [validate]
+    command: [python, -m, buildctl.wasm_bootstrap, build]
   diagnostics:
     needs: [validate]
     command: [python, -m, buildctl.diagnostics]
@@ -57,12 +63,14 @@ profiles:
   plan: {actions: [validate], platforms: [linux], cache: plan}
   fast: {actions: [unit], platforms: [linux], cache: core}
   runtime: {actions: [runtime], platforms: [linux], cache: runtime}
+  wasm-lock: {actions: [wasm-lock], platforms: [linux], cache: wasm-lock}
+  wasm-probe: {actions: [wasm-build], platforms: [linux], cache: wasm-probe}
   diagnostics: {actions: [diagnostics], platforms: [linux], cache: diagnostics}
   preview: {actions: [runtime], platforms: [linux, windows], secondary_profile: runtime, cache: runtime}
   qualify: {actions: [runtime], platforms: [linux, windows, macos], secondary_profile: runtime, cache: runtime}
 
 runner:
-  rust_actions: [dependencies, unit, runtime]
+  rust_actions: [dependencies, unit, runtime, wasm-lock, wasm-build]
   cache_inputs: [ci.yml, runtime/sources.json, patches/rustpython/portable.json]
   input_caches:
     - actions: [prepare-forge, diagnostics]
