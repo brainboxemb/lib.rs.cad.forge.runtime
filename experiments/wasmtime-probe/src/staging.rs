@@ -14,6 +14,8 @@ const MEMORY:usize=256*1024*1024;
 const MAX_RESULT:usize=2*1024*1024;
 const TIMEOUT:Duration=Duration::from_secs(15);
 const EXPORTS:[&str;4]=["forge_fixed_fixture","forge_fixed_result_len","forge_fixed_result_ptr","memory"];
+const SOURCE_EXPORTS:[&str;5]=["forge_fixed_result_len","forge_fixed_result_ptr","forge_source_prepare","forge_source_run","memory"];
+const MAX_SOURCE:usize=64*1024;
 
 /// A trusted adapter receives only a validated typed operation. It must enforce
 /// the supplied end-to-end deadline (including host transport) and discard its
@@ -85,7 +87,12 @@ pub fn check_import(module:&Module)->Result<(),String>{
 
 /// Reusable fixed guest host. The owner executes on the qualified 32 MiB native
 /// worker stack. One &mut run at a time prevents overlapping epoch watchdogs.
-pub struct FixedPythonHost{engine:Engine,module:Module}
+pub struct FixedPythonHost(PythonHost);
+/// Source-backed variant of the same checked host, not another VM or adapter.
+pub struct SourcePythonHost(PythonHost);
+struct PythonHost{engine:Engine,module:Module}
+#[derive(Clone,Copy)]
+enum Input<'a>{Fixed(u32),Source(&'a [u8])}
 
 pub struct FixedRun<P:StagePeer>{
     pub guest:Result<Value,String>,
@@ -94,7 +101,25 @@ pub struct FixedRun<P:StagePeer>{
 }
 
 impl FixedPythonHost{
-    pub fn new(bytes:&[u8])->Result<Self,String>{
+    pub fn new(bytes:&[u8])->Result<Self,String>{Ok(Self(PythonHost::new(bytes,false)?))}
+    pub fn exports(&self)->&[&str]{&EXPORTS}
+    pub fn run<P:StagePeer>(&mut self,index:u32,binding:DesktopBinding,peer:P)->Result<FixedRun<P>,String>{
+        self.0.run(Input::Fixed(index),binding,peer)
+    }
+}
+impl SourcePythonHost{
+    pub fn new(bytes:&[u8])->Result<Self,String>{Ok(Self(PythonHost::new(bytes,true)?))}
+    pub fn exports(&self)->&[&str]{&SOURCE_EXPORTS}
+    pub fn run<P:StagePeer>(&mut self,source:&[u8],binding:DesktopBinding,peer:P)->Result<FixedRun<P>,String>{
+        if source.is_empty()||source.len()>MAX_SOURCE||
+            std::str::from_utf8(source).map_or(true,|s|s.trim().is_empty()){
+            return Err("Invalid model source".into());
+        }
+        self.0.run(Input::Source(source),binding,peer)
+    }
+}
+impl PythonHost{
+    fn new(bytes:&[u8],source_input:bool)->Result<Self,String>{
         if bytes.len()>80*1024*1024{return Err("Fixed module exceeds build bound".into());}
         let mut cfg=Config::new();
         cfg.consume_fuel(true).epoch_interruption(true).max_wasm_stack(16*1024*1024)
@@ -107,7 +132,8 @@ impl FixedPythonHost{
             let name=export.name();
             let valid=match (name,export.ty()){
                 ("memory",ExternType::Memory(mem))=>!mem.is_64()&&!mem.is_shared()&&mem.maximum().is_some_and(|p|p<=4096),
-                ("forge_fixed_fixture",ExternType::Func(f))=>signature(&f,2),
+                ("forge_fixed_fixture",ExternType::Func(f)) if !source_input=>signature(&f,2),
+                ("forge_source_prepare"|"forge_source_run",ExternType::Func(f)) if source_input=>signature(&f,1),
                 ("forge_fixed_result_len"|"forge_fixed_result_ptr",ExternType::Func(f))=>signature(&f,0),
                 _=>false,
             };
@@ -115,17 +141,16 @@ impl FixedPythonHost{
             names.push(name.to_owned());
         }
         names.sort();
-        if names!=EXPORTS{return Err("Incomplete fixed Python export inventory".into());}
+        let expected:&[&str]=if source_input{&SOURCE_EXPORTS}else{&EXPORTS};
+        if names!=expected{return Err("Incomplete Python export inventory".into());}
         Ok(Self{engine,module})
     }
-
-    pub fn exports(&self)->&[&str]{&EXPORTS}
 
     /// Execute a fresh guest. This records the actual engine outcome on the
     /// existing policy, not an expected test flag or guest authorization.
     /// The caller still must save/reopen independently and authorize the exact
     /// current binding before publication; failure never permits publication.
-    pub fn run<P:StagePeer>(&mut self,index:u32,binding:DesktopBinding,peer:P)->Result<FixedRun<P>,String>{
+    fn run<P:StagePeer>(&mut self,input:Input<'_>,binding:DesktopBinding,peer:P)->Result<FixedRun<P>,String>{
         let mut linker=Linker::new(&self.engine);
         linker.func_wrap("forge_stage","call",callback::<P>).map_err(string)?;
         let mut store=Store::new(&self.engine,State::new(BoxTransaction::new(binding),peer,
@@ -137,12 +162,29 @@ impl FixedPythonHost{
         store.epoch_deadline_trap();
         let guest=watchdog(&self.engine,||->Result<Value,String>{
             let instance=linker.instantiate(&mut store,&self.module).map_err(string)?;
-            let call=instance.get_typed_func::<(u32,u32),u32>(&mut store,"forge_fixed_fixture").map_err(string)?;
             let ptr=instance.get_typed_func::<(),u32>(&mut store,"forge_fixed_result_ptr").map_err(string)?;
             let len=instance.get_typed_func::<(),u32>(&mut store,"forge_fixed_result_len").map_err(string)?;
             let mut seed=0;
             while seed==0{let mut b=[0;4];getrandom::fill(&mut b).map_err(string)?;seed=u32::from_le_bytes(b);}
-            let status=call.call(&mut store,(index,seed)).map_err(|e|format!("{e:#}; typed trap={:?}",e.downcast_ref::<wasmtime::Trap>()))?;
+            let trap=|e:wasmtime::Error|format!("{e:#}; typed trap={:?}",e.downcast_ref::<wasmtime::Trap>());
+            let status=match input{
+                Input::Fixed(index)=>{
+                    let call=instance.get_typed_func::<(u32,u32),u32>(&mut store,"forge_fixed_fixture").map_err(string)?;
+                    call.call(&mut store,(index,seed)).map_err(trap)?
+                },
+                Input::Source(source)=>{
+                    let prepare=instance.get_typed_func::<u32,u32>(&mut store,"forge_source_prepare").map_err(string)?;
+                    let call=instance.get_typed_func::<u32,u32>(&mut store,"forge_source_run").map_err(string)?;
+                    let offset=prepare.call(&mut store,source.len() as u32).map_err(string)? as usize;
+                    let mem=instance.get_memory(&mut store,"memory").ok_or("Missing source memory")?;
+                    if offset==0||offset.checked_add(source.len()).is_none_or(|end|end>mem.data_size(&store)){
+                        return Err("Source reservation outside memory".into());
+                    }
+                    mem.write(&mut store,offset,source).map_err(string)?;
+                    if prepare.call(&mut store,1).map_err(string)?!=0{return Err("Second source reservation accepted".into());}
+                    call.call(&mut store,seed).map_err(trap)?
+                },
+            };
             let pointer=ptr.call(&mut store,()).map_err(string)? as usize;
             let length=len.call(&mut store,()).map_err(string)? as usize;
             let mem=instance.get_memory(&mut store,"memory").ok_or("Missing memory")?;
@@ -150,7 +192,19 @@ impl FixedPythonHost{
             let end=pointer.checked_add(length).filter(|end|*end<=mem.data_size(&store)).ok_or("Invalid result range")?;
             let result:Value=serde_json::from_slice(&mem.data(&store)[pointer..end]).map_err(string)?;
             if status!=0{return Err(format!("Guest status {status}: {result}"));}
-            if call.call(&mut store,(index,seed)).map_err(string)?!=1{return Err("Guest accepted reuse".into());}
+            match input{
+                Input::Fixed(index)=>{
+                    let call=instance.get_typed_func::<(u32,u32),u32>(&mut store,"forge_fixed_fixture").map_err(string)?;
+                    if call.call(&mut store,(index,seed)).map_err(string)?!=1{return Err("Guest accepted reuse".into());}
+                },
+                Input::Source(_)=>{
+                    let call=instance.get_typed_func::<u32,u32>(&mut store,"forge_source_run").map_err(string)?;
+                    let prepare=instance.get_typed_func::<u32,u32>(&mut store,"forge_source_prepare").map_err(string)?;
+                    if call.call(&mut store,seed).map_err(string)?!=1||prepare.call(&mut store,1).map_err(string)?!=0{
+                        return Err("Guest accepted source reuse".into());
+                    }
+                },
+            }
             Ok(result)
         });
         let fuel_used=FUEL-store.get_fuel().map_err(string)?;
