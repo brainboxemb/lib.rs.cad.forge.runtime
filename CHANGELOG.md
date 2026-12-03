@@ -17,6 +17,7 @@ All notable changes to the shared Forge runtime are recorded here. No published 
 ### Changed
 - Candidate Step0077 inventory: preserve all existing fixture blobs and add eight qualified upstream models; native and WASM gates required before consumer migration (#54).
 - Experimental zero-import WASM syntax-only check: compile authored Python without executing it, report compiler diagnostics separately from Forge model evaluation (#55).
+- Extract the zero-import source validator as a reusable serial Wasmtime host interface (#55).
 - Freeze Forge DEV Step0063 Enum/IntEnum component inputs; native Linux/Windows and fixed WASM resource gates qualified (#45).
 - Freeze Forge DEV Step0062 including composite TOP and independent Bolted Flange reference; native Linux/Windows and fixed WASM resources qualified (#43).
 - Freeze Forge DEV Step0061 (158 Python modules, 36 IR pairs), native Linux/Windows and fixed WASM resource qualification (#37).
