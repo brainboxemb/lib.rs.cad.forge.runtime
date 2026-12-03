@@ -5,7 +5,7 @@ import os
 import shutil
 import subprocess
 
-from .wasm_bootstrap import ROOT, OUT, TARGET
+from .wasm_bootstrap import ROOT, OUT, TARGET, forge_guest_environment
 from .wasm_exports import restrict_exports
 from .staged_abi import verify as verify_wat
 
@@ -99,10 +99,7 @@ def main():
         source.parent.mkdir(exist_ok=True)
         source.write_text(json.dumps(fixtures()),encoding="utf-8")
         subprocess.run(["rustup","target","add",TARGET],check=True,timeout=300)
-        env=dict(os.environ,CARGO_TARGET_DIR=str(GUEST_TARGET),
-                 CARGO_PROFILE_DEV_OPT_LEVEL="1",
-                 CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUSTFLAGS=
-                 '--cfg=getrandom_backend="unsupported" -Clink-arg=--max-memory=268435456 -Clink-arg=-zstack-size=16777216')
+        env = forge_guest_environment(GUEST_TARGET)
         subprocess.run(["cargo","build","--locked","--manifest-path",str(GUEST/"Cargo.toml"),
                         "--target",TARGET,"--features","staged-callback"],env=env,check=True,timeout=1500)
         raw=(GUEST_TARGET/TARGET/"debug/forge_wasm_fixtures.wasm").read_bytes()

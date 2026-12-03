@@ -6,7 +6,7 @@ import shutil
 import subprocess
 import textwrap
 
-from .wasm_bootstrap import ROOT, OUT, TARGET
+from .wasm_bootstrap import ROOT, OUT, TARGET, forge_guest_environment
 from .wasm_exports import SOURCE_CHECK_ABI, restrict_exports
 from .wasm_diagnostics import cases as diagnostics
 from .wasmtime_probe import matches
@@ -123,9 +123,7 @@ def build_guest():
         shutil.rmtree(frozen)
     shutil.copytree(ROOT/"src/frozen",frozen)
     subprocess.run(["rustup","target","add",TARGET],check=True,timeout=300)
-    env=dict(os.environ,CARGO_TARGET_DIR=str(GUEST_TARGET),CARGO_PROFILE_DEV_OPT_LEVEL="1",
-             CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUSTFLAGS=
-             '--cfg=getrandom_backend="unsupported" -Clink-arg=--max-memory=268435456 -Clink-arg=-zstack-size=16777216')
+    env = forge_guest_environment(GUEST_TARGET)
     subprocess.run(["cargo","build","--locked","--manifest-path",str(GUEST/"Cargo.toml"),
                     "--target",TARGET,"--features","source-input"],env=env,check=True,timeout=1500)
     raw=(GUEST_TARGET/TARGET/"debug/forge_wasm_fixtures.wasm").read_bytes()
