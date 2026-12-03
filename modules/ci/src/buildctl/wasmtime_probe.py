@@ -9,6 +9,7 @@ import subprocess
 import tomllib
 
 from .wasm_bootstrap import ROOT, OUT, packages
+from . import sandbox_canaries
 
 PROBE = ROOT / "experiments/wasmtime-probe"
 TARGET = ROOT / ".cache/wasmtime-probe-target"
@@ -16,7 +17,7 @@ TARGET = ROOT / ".cache/wasmtime-probe-target"
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("action", choices=("lock", "probe"))
+    parser.add_argument("action", choices=("lock", "probe", "capabilities"))
     args = parser.parse_args()
     OUT.mkdir(exist_ok=True)
     native = (ROOT / "Cargo.lock").read_bytes()
@@ -24,8 +25,12 @@ def main() -> None:
     try:
         if args.action == "lock":
             resolve(native)
+        elif args.action == "capabilities":
+            capability_gate()
         else:
-            qualify()
+            report = OUT / "wasmtime-verification.json"
+            report.unlink(missing_ok=True)
+            report.write_text(json.dumps(qualify(),indent=2))
     finally:
         if (ROOT / "Cargo.lock").read_bytes() != native or (ROOT / "experiments/wasm-forge-fixtures/Cargo.lock").read_bytes() != guest:
             raise RuntimeError("Experiment changed an accepted lock")
@@ -51,7 +56,40 @@ def resolve(native: bytes) -> None:
     print("WASMTIME_LOCK_BASE64_END")
 
 
-def qualify() -> None:
+def capability_gate() -> None:
+    # The guest build imports POSIX resource limits; keep Windows fast imports portable.
+    from . import wasm_fixtures
+
+    report = OUT / "wasmtime-capability-verification.json"
+    report.unlink(missing_ok=True)
+    # Never place the host-only sentinel or environment value in artifact paths.
+    root = ROOT / ".cache"
+    root.mkdir(exist_ok=True)
+    with sandbox_canaries.host_targets(root) as (targets, environment):
+        wasm_fixtures.build(capability_fixture=sandbox_canaries.fixture(targets))
+        verification = qualify(capabilities=True, environment=environment)
+    # Host filesystem/socket assertions run on context exit. Only now publish success.
+    verification["host_side_effects"] = "none"
+    report.write_text(json.dumps(verification,indent=2))
+
+
+def expected_cases(data: dict, capabilities: bool) -> list[dict]:
+    cases = data.get("cases")
+    if not isinstance(cases,list) or len(cases)!=40:
+        raise RuntimeError("Incomplete Wasmtime baseline fixture set")
+    if not capabilities:
+        if "capability_cases" in data:
+            raise RuntimeError("Unexpected fixed capability fixture")
+        return cases
+    extra = data.get("capability_cases")
+    if (not isinstance(extra,list) or len(extra)!=1 or not isinstance(extra[0],dict)
+            or extra[0].get("name")!="python_host_capabilities" or extra[0].get("kind")!="ast"
+            or not sandbox_canaries.matches(extra[0].get("expected"))):
+        raise RuntimeError("Incomplete fixed capability fixture set")
+    return cases + extra
+
+
+def qualify(*, capabilities: bool = False, environment: dict | None = None) -> dict:
     lock = PROBE / "Cargo.lock"
     before = lock.read_bytes()
     metadata(True)
@@ -65,30 +103,36 @@ def qualify() -> None:
     for path, key in [(module,"wasm_sha256"),(references,"reference_sha256")]:
         if hashlib.sha256(path.read_bytes()).hexdigest() != provenance[key]:
             raise RuntimeError("Guest evidence mismatch")
+    expected = expected_cases(json.loads(references.read_text()), capabilities)
     output = OUT / "wasmtime-results.json"
+    output.unlink(missing_ok=True)
     log = OUT / "wasmtime-host.log"
+    command = [str(TARGET/"debug/forge-wasmtime-probe"),str(module),str(references),str(output)]
+    if capabilities:
+        command.append("--capabilities")
     # Persist output even when the process deadline terminates the compiler/host.
     try:
         with log.open("w", encoding="utf-8") as stream:
-            subprocess.run([str(TARGET/"debug/forge-wasmtime-probe"),str(module),str(references),str(output)],
+            subprocess.run(command,env=environment,
                            stdout=stream,stderr=subprocess.STDOUT,check=True,timeout=600)
     finally:
         if log.exists():
             print(log.read_text(encoding="utf-8",errors="replace"),flush=True)
     result = json.loads(output.read_text())
-    expected = json.loads(references.read_text())["cases"]
     rows = result["cases"]
-    if len(expected)!=40 or len(rows)!=40 or result["result"]!="passed":
+    if len(rows)!=len(expected) or result["result"]!="passed" or result.get("capability_mode") is not capabilities:
         raise RuntimeError("Incomplete Wasmtime fixture gate")
     for fixture, row in zip(expected, rows, strict=True):
         if row["name"]!=fixture["name"] or not matches(fixture,row["result"]):
             raise RuntimeError(f"Wasmtime mismatch: {fixture['name']}")
     if [x["name"] for x in result["canaries"]] != ["fuel","epoch","stack","memory","import"]:
         raise RuntimeError("Incomplete resource canaries")
-    (OUT/"wasmtime-verification.json").write_text(json.dumps({
-        "result":"passed","cases":len(rows),"canaries":len(result["canaries"]),
+    if capabilities and not sandbox_canaries.matches(rows[-1]["result"]):
+        raise RuntimeError("Unexpected capability result")
+    return {"result":"passed","cases":len(rows),"canaries":len(result["canaries"]),
+        "capability_cases":int(capabilities),
         "lock_sha256":hashlib.sha256(before).hexdigest(),
-        "wasm_sha256":provenance["wasm_sha256"],"reference_sha256":provenance["reference_sha256"]},indent=2))
+        "wasm_sha256":provenance["wasm_sha256"],"reference_sha256":provenance["reference_sha256"]}
 
 
 def matches(fixture: dict, result: dict) -> bool:

@@ -11,26 +11,27 @@ const TIMEOUT: Duration = Duration::from_secs(15);
 
 fn main() {
     let args: Vec<_> = std::env::args_os().skip(1).collect();
-    assert_eq!(args.len(), 3, "trusted harness: module reference evidence");
+    let capabilities=args.len()==4 && args[3]=="--capabilities";
+    assert!(args.len()==3 || capabilities, "trusted harness: module reference evidence [--capabilities]");
     let result = thread::Builder::new().name("fixed-wasmtime-probe".into())
         .stack_size(32 * 1024 * 1024).spawn(move || {
-            run(Path::new(&args[0]), Path::new(&args[1]), Path::new(&args[2]))
+            run(Path::new(&args[0]), Path::new(&args[1]), Path::new(&args[2]), capabilities)
         }).unwrap().join().unwrap();
     if let Err(message) = result { eprintln!("{message}"); std::process::exit(1); }
 }
 
-fn run(module_path: &Path, reference_path: &Path, evidence_path: &Path) -> Result<(),String> {
+fn run(module_path: &Path, reference_path: &Path, evidence_path: &Path, capabilities:bool) -> Result<(),String> {
     let mut evidence = json!({"engine":"wasmtime 48.0.10","result":"failed",
         "limits":{"fuel":FUEL,"memory_bytes":MEMORY,"wasm_stack_bytes":STACK,
             "timeout_ms":TIMEOUT.as_millis(),"table_elements":10000,"instances":1},
         "cases":[],"canaries":[]});
-    let result = qualify(module_path,reference_path,evidence_path,&mut evidence);
+    let result = qualify(module_path,reference_path,evidence_path,&mut evidence,capabilities);
     match &result { Ok(()) => evidence["result"]=json!("passed"), Err(error) => evidence["error"]=json!(error) }
     fs::write(evidence_path,serde_json::to_vec_pretty(&evidence).unwrap()).map_err(string)?;
     result
 }
 
-fn qualify(module_path: &Path, reference_path: &Path, evidence_path: &Path, evidence: &mut Value) -> Result<(),String> {
+fn qualify(module_path: &Path, reference_path: &Path, evidence_path: &Path, evidence: &mut Value, capabilities:bool) -> Result<(),String> {
     let mut config = Config::new();
     config.consume_fuel(true).epoch_interruption(true).max_wasm_stack(STACK)
         .async_stack_size(32 * 1024 * 1024)
@@ -39,6 +40,12 @@ fn qualify(module_path: &Path, reference_path: &Path, evidence_path: &Path, evid
     let references: Value = serde_json::from_slice(&fs::read(reference_path).map_err(string)?).map_err(string)?;
     let cases = references["cases"].as_array().ok_or("Missing fixture array")?;
     if cases.len()!=40 { return Err("Expected exact 40 fixtures".into()); }
+    let extras:&[Value]=match (capabilities,references.get("capability_cases")) {
+        (false,None)=>&[],
+        (true,Some(Value::Array(rows))) if rows.len()==1 && rows[0]["name"]=="python_host_capabilities" && rows[0]["kind"]=="ast"=>rows,
+        _=>return Err("Unexpected fixed capability fixture set".into()),
+    };
+    evidence["capability_mode"]=json!(capabilities);
     let bytes = fs::read(module_path).map_err(string)?;
     if bytes.len()>80*1024*1024 { return Err("Fixed module exceeds expected build bound".into()); }
     evidence["phase"]=json!("compile");
@@ -51,7 +58,7 @@ fn qualify(module_path: &Path, reference_path: &Path, evidence_path: &Path, evid
     check_abi(&module)?;
     evidence["imports"]=json!([]);
     evidence["exports"]=json!(module.exports().map(|e|e.name().to_owned()).collect::<Vec<_>>());
-    for (index,case) in cases.iter().enumerate() {
+    for (index,case) in cases.iter().chain(extras.iter()).enumerate() {
         let name=case["name"].as_str().ok_or("Missing fixture name")?;
         evidence["phase"]=json!("fixture");
         evidence["current_fixture"]=json!(name);
