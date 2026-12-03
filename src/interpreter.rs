@@ -225,7 +225,7 @@ result = json.dumps({"ok":True})
         let text = std::fs::read_to_string(path).expect("Run the references action before runtime tests");
         let data: Value = serde_json::from_str(&text).unwrap();
         let cases = data["cases"].as_array().unwrap().clone();
-        assert_eq!(cases.len(), 28);
+        assert_eq!(cases.len(), 32);
         let failures = std::thread::Builder::new().stack_size(32 * 1024 * 1024).spawn(move || {
             let mut failures = Vec::new();
             for case in cases {
