@@ -2,12 +2,11 @@
 import argparse
 import hashlib
 import json
-import os
 import resource
 import shutil
 import subprocess
 
-from .wasm_bootstrap import ROOT, OUT, TARGET, bootstrap_lock, metadata
+from .wasm_bootstrap import ROOT, OUT, TARGET, bootstrap_lock, metadata, forge_guest_environment
 from .wasm_exports import restrict_exports
 from .wasm_diagnostics import cases as diagnostic_cases
 
@@ -65,9 +64,7 @@ def build(*, capability_fixture: dict | None = None, resources: bool = False) ->
         shutil.rmtree(frozen)
     shutil.copytree(ROOT / "src/frozen", frozen)
     subprocess.run(["rustup", "target", "add", TARGET], check=True, timeout=300)
-    env = dict(os.environ, CARGO_TARGET_DIR=str(TARGET_DIR),
-               CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUSTFLAGS=
-               '--cfg=getrandom_backend="unsupported" -Clink-arg=--max-memory=268435456 -Clink-arg=-zstack-size=16777216')
+    env = forge_guest_environment(TARGET_DIR)
     subprocess.run(["cargo", "build", "--locked", "--manifest-path", str(PROBE / "Cargo.toml"),
                     "--target", TARGET], env=env, check=True, timeout=1500)
     if lock.read_bytes() != before:

@@ -16,6 +16,19 @@ OUT = ROOT / "build"
 TARGET_DIR = ROOT / ".cache" / "wasm-bootstrap-target"
 
 
+def forge_guest_environment(target_dir: Path) -> dict[str, str]:
+    """One Cargo codegen profile for every Forge guest ABI variant.
+
+    Keep the already-qualified dynamic/staged optimization level, entropy
+    denial, and memory/stack bounds. Only the fixed fixture variant previously
+    used the default opt-level=0, forcing a second full dependency build.
+    """
+    return dict(os.environ, CARGO_TARGET_DIR=str(target_dir),
+                CARGO_PROFILE_DEV_OPT_LEVEL="1",
+                CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUSTFLAGS=
+                '--cfg=getrandom_backend="unsupported" -Clink-arg=--max-memory=268435456 -Clink-arg=-zstack-size=16777216')
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("action", choices=("lock", "build"))
