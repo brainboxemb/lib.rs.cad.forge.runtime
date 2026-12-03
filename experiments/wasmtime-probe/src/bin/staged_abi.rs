@@ -1,28 +1,24 @@
 //! Fixed WAT only: qualify the host-memory/command boundary without Python or CAD.
-#[path="../../../../src/staged_box.rs"]
-mod staged_box;
-use staged_box::{BoxTransaction,DesktopBinding,Failure,ReopenedBox,StageCommand};
+use forge_wasmtime_probe::{staged_box::{BoxTransaction,DesktopBinding,Failure,ReopenedBox,StageCommand},
+    staging::{State,StagePeer,callback,check_import,INPUT_MAX,OUTPUT_MAX}};
 use serde_json::{Value,json};
-use std::{fs,ops::Range,path::Path};
+use std::{fs,path::Path,time::Duration};
 #[path="staged_python/mod.rs"]
 mod staged_python;
-use wasmtime::{Caller,Config,Engine,ExternType,Linker,Module,Store,StoreLimits,StoreLimitsBuilder,ValType};
+use wasmtime::{Config,Engine,ExternType,Linker,Module,Store,StoreLimitsBuilder,ValType};
 
-const INPUT_MAX:u32=4096;
-const OUTPUT_MAX:u32=65536;
 const FUEL:u64=100_000;
 const PAGE:usize=65536;
 const BOX:&[u8]=br#"{"length":60,"width":40,"height":10,"corner":[-30,-20,-5],"body_name":"FixtureBody","operation":"new"}"#;
 const BODY:&[u8]=br#"{"created_bodies":["FixtureBody"],"changed_bodies":[],"removed_bodies":[],"bodies":["FixtureBody"]}"#;
 const MEASURE:&[u8]=br#"{"body_count":1,"bodies":[{"name":"FixtureBody","closed":true,"volume_mm3":24000,"bbox":{"min":[-30,-20,-5],"max":[30,20,5]}}]}"#;
 
-struct State{
-    policy:BoxTransaction,
-    limits:StoreLimits,
-    peer_calls:usize,
-    host_failure:bool,
-    attempts:usize,
-    delivered:usize,
+struct SyntheticPeer{host_failure:bool}
+impl StagePeer for SyntheticPeer{
+    fn call(&mut self,command:StageCommand,_remaining:Duration)->Result<Vec<u8>,Failure>{
+        if self.host_failure{return Err(Failure::Host);}
+        Ok(match command{StageCommand::Box(_)=>BODY,StageCommand::Measure=>MEASURE}.to_vec())
+    }
 }
 
 fn main(){
@@ -54,7 +50,7 @@ fn qualify(report:&mut Value)->Result<(),String>{
     cfg.consume_fuel(true).wasm_multi_memory(false).wasm_memory64(false);
     let engine=Engine::new(&cfg).map_err(string)?;
     let mut linker=Linker::new(&engine);
-    linker.func_wrap("forge_stage","call",callback).map_err(string)?;
+    linker.func_wrap("forge_stage","call",callback::<SyntheticPeer>).map_err(string)?;
     let call=|id:u32,p:u32,len:u32,out:u32,cap:u32|format!("i32.const {id} i32.const {p} i32.const {len} i32.const {out} i32.const {cap} call $call drop");
     let box_call=call(1,0,BOX.len() as u32,8192,4096);
     let measure_call=call(2,4096,2,16384,4096);
@@ -91,8 +87,8 @@ fn qualify(report:&mut Value)->Result<(),String>{
         let text=module_text(request,&program);
         let module=Module::new(&engine,text).map_err(string)?;
         check_abi(&module)?;
-        let mut store=Store::new(&engine,State{policy:BoxTransaction::new(binding()),peer_calls:0,host_failure,attempts:0,delivered:0,
-            limits:StoreLimitsBuilder::new().memory_size(PAGE).memories(1).instances(1).tables(0).trap_on_grow_failure(true).build()});
+        let mut store=Store::new(&engine,State::new(BoxTransaction::new(binding()),SyntheticPeer{host_failure},
+            StoreLimitsBuilder::new().memory_size(PAGE).memories(1).instances(1).tables(0).trap_on_grow_failure(true).build()));
         store.limiter(|s|&mut s.limits);
         store.set_fuel(FUEL).map_err(string)?;
         let instance=linker.instantiate(&mut store,&module).map_err(string)?;
@@ -129,55 +125,6 @@ fn qualify(report:&mut Value)->Result<(),String>{
         report["cases"].as_array_mut().unwrap().push(row);
         println!("Fixed staging ABI verified: {name}");
     }
-    Ok(())
-}
-
-fn callback(mut caller:Caller<'_,State>,id:u32,ptr:u32,len:u32,out:u32,cap:u32)->i32{
-    caller.data_mut().attempts+=1;
-    if caller.data().policy.failure().is_some(){return -1;}
-    if len==0 || len>INPUT_MAX || cap==0 || cap>OUTPUT_MAX{return deny(&mut caller,Failure::Quota);}
-    let Some(mem)=caller.get_export("memory").and_then(|e|e.into_memory()) else{return deny(&mut caller,Failure::Policy);};
-    let size=mem.data_size(&caller);
-    let (Some(input),Some(output))=(range(ptr,len,size),range(out,cap,size)) else{return deny(&mut caller,Failure::Policy);};
-    if input.start<output.end && output.start<input.end{return deny(&mut caller,Failure::Policy);}
-    let (name,reply)=match id{1=>("solid.box",BODY),2=>("inspect.measure",MEASURE),_=>return deny(&mut caller,Failure::Policy)};
-    if reply.len()>cap as usize{return deny(&mut caller,Failure::Quota);}
-    // All lengths and both ranges are verified before any host-side action.
-    let mut bytes=vec![0;len as usize];
-    if mem.read(&caller,input.start,&mut bytes).is_err(){return deny(&mut caller,Failure::Policy);}
-    let Ok((command,_deadline))=caller.data_mut().policy.begin(name,&bytes) else{return -1;};
-    if !matches!((id,command),(1,StageCommand::Box(_))|(2,StageCommand::Measure)){
-        return deny(&mut caller,Failure::Policy);
-    }
-    let state=caller.data_mut();
-    state.peer_calls+=1;
-    if state.host_failure{
-        let _=state.policy.complete(Err(Failure::Host));
-        return -1;
-    }
-    if state.policy.complete(Ok(reply)).is_err(){return -1;}
-    if mem.write(&mut caller,output.start,reply).is_err(){return deny(&mut caller,Failure::Host);}
-    caller.data_mut().delivered+=1;
-    reply.len() as i32
-}
-
-fn deny(caller:&mut Caller<'_,State>,reason:Failure)->i32{
-    caller.data_mut().policy.abort(reason);
-    -1
-}
-
-fn range(ptr:u32,len:u32,size:usize)->Option<Range<usize>>{
-    let start=ptr as usize;
-    let end=ptr.checked_add(len)? as usize;
-    (end<=size).then_some(start..end)
-}
-
-fn check_import(module:&Module)->Result<(),String>{
-    let imports:Vec<_>=module.imports().collect();
-    if imports.len()!=1 || imports[0].module()!="forge_stage" || imports[0].name()!="call"{return Err("Unexpected import inventory".into());}
-    let ExternType::Func(ty)=imports[0].ty() else{return Err("Unexpected import type".into());};
-    if ty.params().count()!=5 || !ty.params().all(|t|matches!(t,ValType::I32))
-        || ty.results().count()!=1 || !ty.results().all(|t|matches!(t,ValType::I32)){return Err("Unexpected callback signature".into());}
     Ok(())
 }
 
