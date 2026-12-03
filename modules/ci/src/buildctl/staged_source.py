@@ -46,7 +46,17 @@ def main():
                 or [r["authorized"] for r in rows] != [True, True, False, False, True]
                 or [r["calls"] for r in rows] != [2, 2, 0, 0, 2]):
             raise ValueError("Incomplete dynamic staged qualification")
+        parameter_cases = proof["parameter_cases"]
+        expected_parameters = ["direct-reference", "bad-parameter-reply", "unknown-reference",
+                               "default-mode-denial", "parameter-fresh-recovery"]
+        if ([r["name"] for r in parameter_cases] != expected_parameters
+                or [r["calls"] for r in parameter_cases] != [3, 1, 0, 0, 3]
+                or [r["delivered"] for r in parameter_cases] != [3, 0, 0, 0, 3]
+                or [r["failure"] for r in parameter_cases] != [None, "Host", "Policy", "Policy", None]
+                or any(r["publication"] is not False for r in parameter_cases)):
+            raise ValueError("Incomplete staged parameter qualification")
         verification.write_text(json.dumps({"result": "passed", "cases": expected,
+            "parameter_cases": expected_parameters,
             "guest_sha256": hashlib.sha256(restricted).hexdigest(), "raw_exports": inventory,
             "host_sha256": hashlib.sha256(binary.read_bytes()).hexdigest(),
             "lock_sha256": [hashlib.sha256(data).hexdigest() for data in before]}, indent=2))
