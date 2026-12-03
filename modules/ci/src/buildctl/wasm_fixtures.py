@@ -1,0 +1,87 @@
+"""Isolated bundled Forge fixture probe."""
+import argparse
+import hashlib
+import json
+import os
+import resource
+import shutil
+import subprocess
+
+from .wasm_bootstrap import ROOT, OUT, TARGET, bootstrap_lock, metadata
+from .wasm_exports import restrict_exports
+
+PROBE = ROOT / "experiments" / "wasm-forge-fixtures"
+PREFIX = "wasm-forge"
+TARGET_DIR = ROOT / ".cache" / "wasm-forge-target"
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("action", choices=("lock", "build"))
+    action = parser.parse_args().action
+    OUT.mkdir(exist_ok=True)
+    original = (ROOT / "Cargo.lock").read_bytes()
+    try:
+        if action == "lock":
+            bootstrap_lock(original, probe=PROBE, prefix=PREFIX)
+        else:
+            build()
+    finally:
+        if (ROOT / "Cargo.lock").read_bytes() != original:
+            raise RuntimeError("Probe changed the production lock")
+
+
+def build() -> None:
+    lock = PROBE / "Cargo.lock"
+    if not lock.is_file():
+        raise RuntimeError("Commit isolated probe lock first")
+    before = lock.read_bytes()
+    metadata(locked=True, probe=PROBE, prefix=PREFIX)
+    references = OUT / "ir-references.json"
+    cases = json.loads(references.read_text(encoding="utf-8"))["cases"]
+    if len(cases) != 32:
+        raise ValueError("Incomplete independent fixture set")
+    # Expected IR remains outside the guest.
+    fixtures = PROBE / "src/fixtures"
+    fixtures.mkdir(exist_ok=True)
+    (fixtures / "sources.json").write_text(json.dumps([c["source"] for c in cases]), encoding="utf-8")
+    frozen = PROBE / "src/frozen"
+    if frozen.exists():
+        shutil.rmtree(frozen)
+    shutil.copytree(ROOT / "src/frozen", frozen)
+    subprocess.run(["rustup", "target", "add", TARGET], check=True, timeout=300)
+    env = dict(os.environ, CARGO_TARGET_DIR=str(TARGET_DIR),
+               CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUSTFLAGS=
+               '--cfg=getrandom_backend="unsupported" -Clink-arg=--max-memory=268435456 -Clink-arg=-zstack-size=16777216')
+    subprocess.run(["cargo", "build", "--locked", "--manifest-path", str(PROBE / "Cargo.toml"),
+                    "--target", TARGET], env=env, check=True, timeout=1500)
+    if lock.read_bytes() != before:
+        raise RuntimeError("Locked probe build changed its lock")
+    wasm = TARGET_DIR / TARGET / "debug" / "forge_wasm_fixtures.wasm"
+    raw = wasm.read_bytes()
+    restricted, inventory = restrict_exports(raw)
+    published = OUT / wasm.name
+    published.write_bytes(restricted)
+    provenance = {"raw_wasm_sha256": hashlib.sha256(raw).hexdigest(),
+                  "raw_exports": inventory,
+                  "wasm_sha256": hashlib.sha256(restricted).hexdigest(),
+                  "wasm_bytes": len(restricted),
+                  "lock_sha256": hashlib.sha256(before).hexdigest(),
+                  "reference_sha256": hashlib.sha256(references.read_bytes()).hexdigest(),
+                  "rustc": subprocess.check_output(["rustc", "-V"], text=True).strip(),
+                  "target": TARGET, "scope": "fixed Forge IR only"}
+    (OUT / "wasm-forge-provenance.json").write_text(json.dumps(provenance, indent=2), encoding="utf-8")
+    # V8's native call stack is independent of the WASM linear-memory stack.
+    # Keep finite host and guest stack limits; do not disable Python checks.
+    soft, hard = resource.getrlimit(resource.RLIMIT_STACK)
+    requested = 32 * 1024 * 1024
+    if soft != resource.RLIM_INFINITY and soft < requested:
+        if hard != resource.RLIM_INFINITY and hard < requested:
+            raise RuntimeError("Host hard stack limit is below the fixture runner requirement")
+        resource.setrlimit(resource.RLIMIT_STACK, (requested, hard))
+    subprocess.run(["node", "--stack-size=8192", str(PROBE / "run.mjs"), str(published), str(references),
+                    str(OUT / "wasm-forge-engine.json")], check=True, timeout=300)
+
+
+if __name__ == "__main__":
+    main()
