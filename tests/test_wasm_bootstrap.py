@@ -22,6 +22,10 @@ class WasmBootstrapTests(unittest.TestCase):
             expected = native["dependencies"][name]
             if isinstance(expected, dict):
                 expected = {key:value for key,value in expected.items() if key != "optional"}
+            if isinstance(dependency, str):
+                dependency = {"version": dependency}
+            if isinstance(expected, str):
+                expected = {"version": expected}
             self.assertEqual(dependency, expected, name)
         self.assertNotIn("rustpython-stdlib", probe["dependencies"])
 
