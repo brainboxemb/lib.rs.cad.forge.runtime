@@ -4,13 +4,13 @@
 use serde_json::{Value,Map};
 use std::time::{Duration,Instant};
 
-const MAX_REQUEST:usize=4096;
+pub(crate) const MAX_REQUEST:usize=4096;
 const MAX_REPLY:usize=64*1024;
 const MAX_TOTAL:usize=128*1024;
 const MAX_CALL:Duration=Duration::from_secs(5);
 const MAX_RUN:Duration=Duration::from_secs(15);
-const MAX_DIM:f64=1000.0;
-const MAX_COORD:f64=10000.0;
+pub(crate) const MAX_DIM:f64=1000.0;
+pub(crate) const MAX_COORD:f64=10000.0;
 
 #[derive(Clone,Debug,PartialEq,Eq)]
 pub struct DesktopBinding {pub document_id:String,pub revision:u64}

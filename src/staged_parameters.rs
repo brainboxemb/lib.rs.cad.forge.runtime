@@ -1,12 +1,9 @@
 //! Preparatory typed length contract. No CAD execution or publication authority.
-use crate::staged_box::{BoxSpec, Failure, strict_object};
+use crate::staged_box::{BoxSpec, Failure, MAX_REQUEST, MAX_DIM, MAX_COORD, strict_object};
 use serde_json::{Map, Value};
 use std::collections::BTreeMap;
 
-const MAX_REQUEST: usize = 4096;
 const MAX_PARAMETERS: usize = 16;
-const MAX_DIM: f64 = 1000.0;
-const MAX_COORD: f64 = 10000.0;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct LengthDeclaration { name: String, value: f64 }
