@@ -40,7 +40,7 @@ fn qualify(module_path: &Path, reference_path: &Path, evidence_path: &Path, evid
     let engine = Engine::new(&config).map_err(string)?;
     let references: Value = serde_json::from_slice(&fs::read(reference_path).map_err(string)?).map_err(string)?;
     let cases = references["cases"].as_array().ok_or("Missing fixture array")?;
-    if cases.len()!=44 { return Err("Expected exact 44 fixtures".into()); }
+    if cases.len()!=45 { return Err("Expected exact 45 fixtures".into()); }
     let extras:&[Value]=match (capabilities,references.get("capability_cases")) {
         (false,None)=>&[],
         (true,Some(Value::Array(rows))) if rows.len()==1 && rows[0]["name"]=="python_host_capabilities" && rows[0]["kind"]=="ast"=>rows,

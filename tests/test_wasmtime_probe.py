@@ -33,14 +33,14 @@ class WasmtimeProbeTests(unittest.TestCase):
         self.assertTrue(matches({"expected_ir":{"x":1}},{"ok":True,"ir":{"x":1.0}}))
 
     def test_exact_capability_mode_and_baseline_count(self):
-        baseline = {"cases": [{} for _ in range(44)]}
-        self.assertEqual(len(expected_cases(baseline,False)),44)
+        baseline = {"cases": [{} for _ in range(45)]}
+        self.assertEqual(len(expected_cases(baseline,False)),45)
         with self.assertRaises(RuntimeError):
             expected_cases(baseline,True)
         canary = {"name":"python_host_capabilities","kind":"ast",
                   "expected":{name:"denied" for name in OPERATIONS}}
         combined = dict(baseline,capability_cases=[canary])
-        self.assertEqual(len(expected_cases(combined,True)),45)
+        self.assertEqual(len(expected_cases(combined,True)),46)
         with self.assertRaises(RuntimeError):
             expected_cases(combined,False)
         with self.assertRaises(RuntimeError):

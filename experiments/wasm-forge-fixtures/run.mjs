@@ -31,7 +31,7 @@ function matches(fixture, result) {
 }
 try {
     const { forge, cases, capability_cases = [], resource_cases = [] } = JSON.parse(readFileSync(referencePath, "utf8"));
-    if (cases.length !== 44 || cases.filter(c => !c.kind).length !== 36) throw new Error("Incomplete independent fixture set");
+    if (cases.length !== 45 || cases.filter(c => !c.kind).length !== 37) throw new Error("Incomplete independent fixture set");
     if (!Array.isArray(capability_cases) || capability_cases.length > 1 ||
         capability_cases.some(c => c.name !== "python_host_capabilities" || c.kind !== "ast"))
         throw new Error("Unexpected extra fixed fixture");
