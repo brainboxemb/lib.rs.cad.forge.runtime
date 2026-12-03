@@ -14,6 +14,10 @@ class WasmtimeProbeTests(unittest.TestCase):
                          ["validate","prepare-forge","references","wasm-forge-build","wasmtime-build"])
         self.assertEqual(select(config,"wasmtime-capabilities")["actions"],
                          ["validate","prepare-forge","references","wasmtime-capability-build"])
+        self.assertEqual(select(config,"wasmtime-resources")["actions"],
+                         ["validate","prepare-forge","references","wasmtime-resource-build"])
+        for profile in ("fast","runtime","preview","qualify","wasm-forge","wasmtime-probe","wasmtime-capabilities"):
+            self.assertNotIn("wasmtime-resource-build",select(config,profile)["actions"])
         for profile in ("fast","runtime","preview","qualify","wasm-forge","wasmtime-probe"):
             self.assertNotIn("wasmtime-capability-build",select(config,profile)["actions"])
         for profile in ("fast","runtime","preview","qualify","wasm-forge"):

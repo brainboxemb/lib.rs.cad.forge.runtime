@@ -32,7 +32,7 @@ def main() -> None:
             raise RuntimeError("Probe changed the production lock")
 
 
-def build(*, capability_fixture: dict | None = None) -> None:
+def build(*, capability_fixture: dict | None = None, resources: bool = False) -> None:
     lock = PROBE / "Cargo.lock"
     if not lock.is_file():
         raise RuntimeError("Commit isolated probe lock first")
@@ -49,12 +49,17 @@ def build(*, capability_fixture: dict | None = None) -> None:
         if capability_fixture.get("name") != "python_host_capabilities" or capability_fixture.get("kind") != "ast":
             raise ValueError("Unexpected fixed capability fixture")
         data["capability_cases"] = [capability_fixture]
-    bundled = data["cases"] + data.get("capability_cases", [])
+    if resources:
+        if capability_fixture is None:
+            raise ValueError("Resource gate requires capability baseline")
+        from .resource_canaries import fixtures as resource_fixtures
+        data["resource_cases"] = resource_fixtures()
+    bundled = data["cases"] + data.get("capability_cases", []) + data.get("resource_cases", [])
     references = OUT / "wasm-forge-references.json"
     references.write_text(json.dumps(data, indent=2), encoding="utf-8")
     fixtures = PROBE / "src/fixtures"
     fixtures.mkdir(exist_ok=True)
-    (fixtures / "sources.json").write_text(json.dumps([{"source":c["source"], "ast":c.get("kind") == "ast"} for c in bundled]), encoding="utf-8")
+    (fixtures / "sources.json").write_text(json.dumps([{"source":c["source"], "ast":c.get("kind") in ("ast","resource"), "resource":c.get("kind") == "resource"} for c in bundled]), encoding="utf-8")
     frozen = PROBE / "src/frozen"
     if frozen.exists():
         shutil.rmtree(frozen)
@@ -79,7 +84,7 @@ def build(*, capability_fixture: dict | None = None) -> None:
                   "lock_sha256": hashlib.sha256(before).hexdigest(),
                   "reference_sha256": hashlib.sha256(references.read_bytes()).hexdigest(),
                   "rustc": subprocess.check_output(["rustc", "-V"], text=True).strip(),
-                  "target": TARGET, "scope": "fixed Forge IR and diagnostics" + (" plus fixed capability canary" if capability_fixture is not None else " only")}
+                  "target": TARGET, "scope": "fixed Forge IR and diagnostics" + (" plus fixed capability canary" if capability_fixture is not None else " only") + (" and resource canaries" if resources else "")}
     (OUT / "wasm-forge-provenance.json").write_text(json.dumps(provenance, indent=2), encoding="utf-8")
     # V8's native call stack is independent of the WASM linear-memory stack.
     # Keep finite host and guest stack limits; do not disable Python checks.
