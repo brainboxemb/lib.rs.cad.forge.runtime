@@ -1,7 +1,8 @@
-//! Experimental host-authoritative transaction policy, fixed literal Box only.
+//! Experimental host-authoritative Box transaction policy; length parameters are opt-in.
 //! No I/O, interpreter, CAD link or publication implementation.
 //! Trusted adapters own deadline enforcement, staging cleanup and measurements.
 use serde_json::{Value,Map};
+use crate::staged_parameters::{LengthDeclaration, ParameterTable, ParametricBox, MAX_PARAMETERS};
 use std::time::{Duration,Instant};
 
 pub(crate) const MAX_REQUEST:usize=4096;
@@ -22,13 +23,13 @@ pub struct BoxSpec {
 }
 
 #[derive(Clone,Debug,PartialEq)]
-pub enum StageCommand {Box(BoxSpec),Measure}
+pub enum StageCommand {Box(BoxSpec),Measure,AddLength(LengthDeclaration),ParametricBox(ParametricBox)}
 
 #[derive(Clone,Copy,Debug,PartialEq,Eq)]
 pub enum Failure {Policy,Quota,Timeout,Sequence,Host,Guest,Measurement,Stale}
 
 #[derive(Clone,Copy,Debug,PartialEq,Eq)]
-enum Phase {Ready,BoxPending,BoxDone,MeasurePending,Measured,GuestDone,Authorized,Failed(Failure)}
+enum Phase {Ready,ParameterPending,BoxPending,BoxDone,MeasurePending,Measured,GuestDone,Authorized,Failed(Failure)}
 
 /// Trusted adapter supplies this from a fresh reopening of its own staged file.
 /// Guest output must never be converted into this evidence.
@@ -51,13 +52,23 @@ pub struct BoxTransaction {
     call_started:Option<Instant>,
     phase:Phase,
     spec:Option<BoxSpec>,
+    parameters:Option<ParameterTable>,
+    pending_length:Option<LengthDeclaration>,
     bytes:usize,
     calls:usize,
 }
 
 impl BoxTransaction {
     pub fn new(binding:DesktopBinding)->Self {
-        Self{binding,started:Instant::now(),call_started:None,phase:Phase::Ready,spec:None,bytes:0,calls:0}
+        Self{binding,started:Instant::now(),call_started:None,phase:Phase::Ready,spec:None,
+            parameters:None,pending_length:None,bytes:0,calls:0}
+    }
+
+    /// Experimental declaration/Box/measure gate. Never permits publication.
+    pub fn with_length_parameters(binding:DesktopBinding)->Self{
+        let mut transaction=Self::new(binding);
+        transaction.parameters=Some(ParameterTable::default());
+        transaction
     }
 
     pub fn failure(&self)->Option<Failure>{
@@ -73,14 +84,30 @@ impl BoxTransaction {
         self.check_time()?;
         if raw.len()>MAX_REQUEST || name.len()>64{return self.fail(Failure::Quota);}
         self.charge(raw.len()+name.len())?;
-        if self.calls>=2{return self.fail(Failure::Quota);}
+        let max_calls=if self.parameters.is_some(){MAX_PARAMETERS+2}else{2};
+        if self.calls>=max_calls{return self.fail(Failure::Quota);}
         let params=match strict_object(raw){Some(value)=>value,None=>return self.fail(Failure::Policy)};
         let command=match (self.phase,name){
+            (Phase::Ready,"parameters.add")=>{
+                let Some(table)=self.parameters.as_ref() else{return self.fail(Failure::Policy);};
+                let declaration=match table.prepare(raw){Ok(d)=>d,Err(f)=>return self.fail(f)};
+                self.pending_length=Some(declaration.clone());
+                self.phase=Phase::ParameterPending;
+                StageCommand::AddLength(declaration)
+            }
             (Phase::Ready,"solid.box")=>{
-                let Some(spec)=parse_box(&params) else{return self.fail(Failure::Policy)};
-                self.spec=Some(spec.clone());
+                let command=if let Some(table)=self.parameters.as_ref().filter(|_|params.contains_key("center")){
+                    let model=match table.decode_box(raw){Ok(m)=>m,Err(f)=>return self.fail(f)};
+                    self.spec=Some(model.expected.clone());
+                    StageCommand::ParametricBox(model)
+                }else{
+                    if self.parameters.as_ref().is_some_and(|t|!t.is_empty()){return self.fail(Failure::Policy);}
+                    let Some(spec)=parse_box(&params) else{return self.fail(Failure::Policy)};
+                    self.spec=Some(spec.clone());
+                    StageCommand::Box(spec)
+                };
                 self.phase=Phase::BoxPending;
-                StageCommand::Box(spec)
+                command
             }
             (Phase::BoxDone,"inspect.measure") if params.is_empty()=>{
                 self.phase=Phase::MeasurePending;
@@ -98,6 +125,7 @@ impl BoxTransaction {
     pub fn complete(&mut self,raw:Result<&[u8],Failure>)->Result<(),Failure>{
         self.check_time()?;
         let next=match self.phase{
+            Phase::ParameterPending=>Phase::Ready,
             Phase::BoxPending=>Phase::BoxDone,
             Phase::MeasurePending=>Phase::Measured,
             _=>return self.fail(Failure::Sequence),
@@ -105,6 +133,14 @@ impl BoxTransaction {
         let raw=match raw{Ok(raw)=>raw,Err(reason)=>return self.fail(reason)};
         if raw.len()>MAX_REPLY{return self.fail(Failure::Quota);}
         self.charge(raw.len())?;
+        if self.phase==Phase::ParameterPending{
+            let Some(declaration)=self.pending_length.take() else{return self.fail(Failure::Sequence);};
+            let Some(table)=self.parameters.as_mut() else{return self.fail(Failure::Sequence);};
+            if let Err(f)=table.confirm(declaration,raw){return self.fail(f);}
+            self.call_started=None;
+            self.phase=next;
+            return Ok(());
+        }
         let Some(reply)=strict_object(raw) else{return self.fail(Failure::Host)};
         let spec=self.spec.as_ref().expect("pending fixture");
         let valid=match self.phase{
@@ -132,6 +168,8 @@ impl BoxTransaction {
     pub fn authorize(&mut self,current:&DesktopBinding,reopened:&ReopenedBox)->Result<PublicationPermit,Failure>{
         self.check_time()?;
         if self.phase!=Phase::GuestDone{return self.fail(Failure::Sequence);}
+        // Numeric geometry alone is insufficient to prove associative parameters.
+        if self.parameters.is_some(){return self.fail(Failure::Policy);}
         if current!=&self.binding{return self.fail(Failure::Stale);}
         if !matches_box(self.spec.as_ref().expect("measured fixture"),reopened){
             return self.fail(Failure::Measurement);
@@ -271,6 +309,31 @@ mod tests{
         t.complete(Ok(BODY)).unwrap();
         assert_eq!(t.begin("inspect.measure",b"{}").unwrap().0,StageCommand::Measure);
         t.complete(Ok(MEASURE)).unwrap();
+    }
+    #[test]
+    fn parametric_transaction_is_opt_in_and_cannot_publish(){
+        const DECL:&[u8]=br#"{"name":"width_mm","expression":60,"unit":"mm"}"#;
+        const ACK:&[u8]=br#"{"name":"width_mm","unit":"mm","value":60,"display_value":60}"#;
+        const PARAM_BOX:&[u8]=br#"{"length":"width_mm","width":40,"height":10,"center":[0,0,0],"body_name":"FixtureBody","operation":"new"}"#;
+        let mut fixed=BoxTransaction::new(binding());
+        assert_eq!(fixed.begin("parameters.add",DECL).unwrap_err(),Failure::Policy);
+        let mut t=BoxTransaction::with_length_parameters(binding());
+        assert!(matches!(t.begin("parameters.add",DECL).unwrap().0,StageCommand::AddLength(_)));
+        t.complete(Ok(ACK)).unwrap();
+        let StageCommand::ParametricBox(model)=t.begin("solid.box",PARAM_BOX).unwrap().0 else{panic!("typed symbolic box");};
+        assert_eq!(model.expected.length,60.0);
+        assert_eq!(model.expected.corner,[-30.,-20.,-5.]);
+        t.complete(Ok(BODY)).unwrap();
+        t.begin("inspect.measure",b"{}").unwrap();
+        t.complete(Ok(MEASURE)).unwrap();
+        t.engine_finished(true).unwrap();
+        assert_eq!(t.calls(),3);
+        assert_eq!(t.authorize(&binding(),&observed()).err(),Some(Failure::Policy));
+        let mut wrong=BoxTransaction::with_length_parameters(binding());
+        wrong.begin("parameters.add",DECL).unwrap();
+        assert_eq!(wrong.complete(Ok(b"{}")),Err(Failure::Host));
+        assert_eq!(wrong.begin("solid.box",PARAM_BOX).unwrap_err(),Failure::Host);
+        assert_eq!(wrong.engine_finished(true),Err(Failure::Host));
     }
     #[test]
     fn successful_transaction_requires_independent_measurement_and_exact_binding(){

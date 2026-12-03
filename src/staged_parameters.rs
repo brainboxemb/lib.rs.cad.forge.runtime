@@ -3,7 +3,7 @@ use crate::staged_box::{BoxSpec, Failure, MAX_REQUEST, MAX_DIM, MAX_COORD, stric
 use serde_json::{Map, Value};
 use std::collections::BTreeMap;
 
-const MAX_PARAMETERS: usize = 16;
+pub(crate) const MAX_PARAMETERS: usize = 16;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct LengthDeclaration { name: String, value: f64 }
