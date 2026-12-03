@@ -9,7 +9,7 @@ import subprocess
 import tomllib
 
 from .wasm_bootstrap import ROOT, OUT, packages
-from . import sandbox_canaries, wasm_fixtures
+from . import sandbox_canaries
 
 PROBE = ROOT / "experiments/wasmtime-probe"
 TARGET = ROOT / ".cache/wasmtime-probe-target"
@@ -57,6 +57,9 @@ def resolve(native: bytes) -> None:
 
 
 def capability_gate() -> None:
+    # The guest build imports POSIX resource limits; keep Windows fast imports portable.
+    from . import wasm_fixtures
+
     report = OUT / "wasmtime-capability-verification.json"
     report.unlink(missing_ok=True)
     # Never place the host-only sentinel or environment value in artifact paths.
