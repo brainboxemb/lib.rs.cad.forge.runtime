@@ -9,6 +9,7 @@ import subprocess
 
 from .wasm_bootstrap import ROOT, OUT, TARGET, bootstrap_lock, metadata
 from .wasm_exports import restrict_exports
+from .wasm_diagnostics import cases as diagnostic_cases
 
 PROBE = ROOT / "experiments" / "wasm-forge-fixtures"
 PREFIX = "wasm-forge"
@@ -41,10 +42,14 @@ def build() -> None:
     cases = json.loads(references.read_text(encoding="utf-8"))["cases"]
     if len(cases) != 32:
         raise ValueError("Incomplete independent fixture set")
-    # Expected IR remains outside the guest.
+    # Expected IR and diagnostics remain outside the guest.
+    data = json.loads(references.read_text(encoding="utf-8"))
+    data["cases"] = cases + diagnostic_cases(ROOT)
+    references = OUT / "wasm-forge-references.json"
+    references.write_text(json.dumps(data, indent=2), encoding="utf-8")
     fixtures = PROBE / "src/fixtures"
     fixtures.mkdir(exist_ok=True)
-    (fixtures / "sources.json").write_text(json.dumps([c["source"] for c in cases]), encoding="utf-8")
+    (fixtures / "sources.json").write_text(json.dumps([{"source":c["source"], "ast":c.get("kind") == "ast"} for c in data["cases"]]), encoding="utf-8")
     frozen = PROBE / "src/frozen"
     if frozen.exists():
         shutil.rmtree(frozen)
@@ -69,7 +74,7 @@ def build() -> None:
                   "lock_sha256": hashlib.sha256(before).hexdigest(),
                   "reference_sha256": hashlib.sha256(references.read_bytes()).hexdigest(),
                   "rustc": subprocess.check_output(["rustc", "-V"], text=True).strip(),
-                  "target": TARGET, "scope": "fixed Forge IR only"}
+                  "target": TARGET, "scope": "fixed Forge IR and diagnostics only"}
     (OUT / "wasm-forge-provenance.json").write_text(json.dumps(provenance, indent=2), encoding="utf-8")
     # V8's native call stack is independent of the WASM linear-memory stack.
     # Keep finite host and guest stack limits; do not disable Python checks.
