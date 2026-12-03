@@ -1,2 +1,2 @@
 schema: 1
-profile: wasmtime-staged-python
+profile: fast
