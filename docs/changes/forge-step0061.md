@@ -1,0 +1,5 @@
+# Frozen Forge DEV Step0061 qualification (#37)
+
+Refs #30/#8. Upstream #243 full gate 47077600011 passed and squash merged at a59f99f01434ff64b75fb6df09dbab1cb492231a. Step0060/0061 src and examples are blob-identical. Freeze exact 158 Python modules (nine added vs Step0056) and 36 independent IR pairs: all 32 prior, with changed consumer_plate applied Hole pattern, plus shape linear/rectangular/circular and sketch rectangular. Bracket remains actual consumer geometry coverage because no committed expected IR exists. New native transport imports are lazy; no subprocess or additional capabilities are enabled by this manifest. Preserve exact RustPython/stdlib/patch/locks. All 8 diagnostic/output/AST, seven capability operations, five engine canaries and four resource/recovery cases retained; fixed guest baseline now 44. Qualify preview Linux/Windows first and separately select wasmtime-resources on the same code tree. No consumer pin or production preview before runtime and real consumer CAD qualification on matching host version. No arbitrary Python authorization.
+
+Candidate only; no qualification claim.

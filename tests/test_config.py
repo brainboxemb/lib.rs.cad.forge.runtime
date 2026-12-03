@@ -34,12 +34,12 @@ class ConfigurationTests(unittest.TestCase):
 
     def test_source_pins_match_portable_patches(self):
         manifest = json.loads(Path("runtime/sources.json").read_text())
-        self.assertEqual(manifest["forge"]["step"], "step0056")
-        self.assertEqual(manifest["forge"]["commit"], "a19f64cadac20eaa687d1d0094aa9c4fb2308638")
+        self.assertEqual(manifest["forge"]["step"], "step0061")
+        self.assertEqual(manifest["forge"]["commit"], "a59f99f01434ff64b75fb6df09dbab1cb492231a")
         self.assertEqual(manifest["forge"]["package_version"], "0.1.0")
-        self.assertEqual(len(manifest["forge"]["files"]), 149)
-        self.assertEqual(len(manifest["forge"]["fixtures"]), 64)
-        self.assertTrue(all(row["path"].startswith("step0056/") for row in manifest["forge"]["files"] + manifest["forge"]["fixtures"]))
+        self.assertEqual(len(manifest["forge"]["files"]), 158)
+        self.assertEqual(len(manifest["forge"]["fixtures"]), 72)
+        self.assertTrue(all(row["path"].startswith("step0061/") for row in manifest["forge"]["files"] + manifest["forge"]["fixtures"]))
         self.assertEqual(manifest["stdlib"]["commit"], "a38bf3b54f78e3346f5a64e8b1201caeea4cc14b")
         self.assertNotIn("collections/_defaultdict.py", {row["target"] for row in manifest["stdlib"]["files"]})
         stdlib = {row["target"]: row["blob"] for row in manifest["stdlib"]["files"]}
