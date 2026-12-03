@@ -1,3 +1,3 @@
-# Isolated fixed-source probe using committed experimental lock.
+# Routine fast build; explicit wasm-probe profile for fixed-source experiment.
 schema: 1
-profile: wasm-probe
+profile: fast
