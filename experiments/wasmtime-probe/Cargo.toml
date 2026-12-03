@@ -5,6 +5,14 @@ edition = "2024"
 rust-version = "1.99"
 publish = false
 
+[features]
+staged-abi = []
+
+[[bin]]
+name = "staged-abi"
+path = "src/bin/staged_abi.rs"
+required-features = ["staged-abi"]
+
 [dependencies]
 wasmtime = { version = "=48.0.10", default-features = false, features = ["cranelift", "runtime", "std", "wat"] }
 serde_json = "=1.0.154"
