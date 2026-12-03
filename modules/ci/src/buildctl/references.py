@@ -43,13 +43,36 @@ def prepare(root: Path) -> None:
         shutil.copytree(root / config["destination"] / "forge", reference / "forge")
         records = []
         models = sorted(fixtures.glob("*/model.py"))
-        if len(models) != 37 or len(items) != 74:
-            raise ValueError("Incomplete Step0062 fixture set")
+        if len(models) != 38 or len(items) != 75:
+            raise ValueError("Incomplete Step0063 frozen fixture set")
+        # These three additional references are explicitly derived/local, not
+        # committed upstream expected IR. Retain the exact chamfer source too.
+        enum_source = (fixtures / "component_enum_chamfer/model.py").read_text(encoding="utf-8")
+        prefix, separator, final = enum_source.rpartition("\nmodel = ")
+        if not separator or final.strip() != "CornerBracket(inner_corner_type=CornerType.CHAMFER)":
+            raise ValueError("Unexpected frozen Enum fixture constructor")
+        for name, constructor in (("component_enum_fillet", "CornerBracket()"),
+                                  ("component_enum_sharp", "CornerBracket(inner_corner_type=CornerType.SHARP)")):
+            path = fixtures / name / "model.py"
+            path.parent.mkdir()
+            path.write_text(prefix + "\nmodel = " + constructor + "\n", encoding="utf-8")
+            models.append(path)
+        path = fixtures / "component_int_enum" / "model.py"
+        path.parent.mkdir()
+        shutil.copyfile(root / "runtime/fixtures/component_int_enum.py", path)
+        models.append(path)
+        models.sort()
+        if len(models) != 41:
+            raise ValueError("Incomplete Step0063 reference cases")
         for model in models:
             observed = _compile(reference, model)
             if model.parent.name == "bolted_flange":
                 contract = json.loads(model.with_name("geometry-contract.json").read_text(encoding="utf-8"))
                 verify_flange_intent(observed, contract)
+            elif model.parent.name.startswith("component_enum_"):
+                verify_enum_intent(observed, model.parent.name.removeprefix("component_enum_"))
+            elif model.parent.name == "component_int_enum":
+                verify_int_enum_intent(observed)
             else:
                 expected = yaml.safe_load(model.with_name("expected-ir.yml").read_text(encoding="utf-8"))
                 if observed != expected:
@@ -99,6 +122,44 @@ def verify_flange_intent(ir: dict, contract: dict) -> None:
             and attach["child"]["name"] == "bottom"
             and attach["child"]["owner"]["geometry"]["type"] == "cylinder"
             and attach["surface_offset"] == [0, 0], "unresolved hub on live composite TOP")
+
+
+def verify_enum_intent(ir: dict, variant: str) -> None:
+    def require(condition, label):
+        if not condition:
+            raise ValueError(f"Enum {variant} reference intent mismatch: {label}")
+
+    require(ir["type"] == "model" and len(ir["objects"]) == 1, "one component")
+    component, = ir["objects"]
+    require(component["type"] == "component" and len(component["objects"]) == 1, "one body")
+    geometry = component["objects"][0]["geometry"]
+    if variant == "sharp":
+        require(not ir["parameters"] and geometry["type"] == "box", "no modifier or parameter")
+    else:
+        expected = {"type":"parameter","name":"inner_corner_size_mm","unit":"mm",
+                    "expression":{"type":"literal","value":4}}
+        require(variant in ("fillet","chamfer") and ir["parameters"] == [expected],
+                "only reachable numeric dimension")
+        require(geometry["type"] == "edge_modifier" and geometry["kind"] == variant
+                and geometry["size"] == expected, "selected modifier")
+        geometry = geometry["source"]["geometry"]
+    require(geometry["type"] == "box" and [geometry[k] for k in ("length","width","height")] == [60,40,12],
+            "literal base box")
+
+
+def verify_int_enum_intent(ir: dict) -> None:
+    if ir["type"] != "model" or ir["parameters"] or len(ir["objects"]) != 1:
+        raise ValueError("IntEnum must remain a Python value, not a CAD parameter")
+    parent, = ir["objects"]
+    children = parent["objects"]
+    if parent["type"] != "component" or len(children) != 2:
+        raise ValueError("Unexpected nested IntEnum component structure")
+    for child,length in zip(children,(20,10),strict=True):
+        if child["type"] != "component" or len(child["objects"]) != 1:
+            raise ValueError("Unexpected IntEnum child")
+        g=child["objects"][0]["geometry"]
+        if g["type"]!="box" or [g[k] for k in ("length","width","height")] != [length,10,10]:
+            raise ValueError("IntEnum selected wrong child geometry")
 
 
 def _compile(reference: Path, model: Path) -> dict:
