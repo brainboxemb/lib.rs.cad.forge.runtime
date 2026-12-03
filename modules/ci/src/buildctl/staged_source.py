@@ -6,6 +6,7 @@ import shutil
 import subprocess
 
 from .staged_python import ROOT, OUT, TARGET, GUEST, HOST, GUEST_TARGET, HOST_TARGET
+from .wasm_bootstrap import forge_guest_environment
 from .wasm_exports import SOURCE_ABI, restrict_exports
 
 
@@ -23,9 +24,7 @@ def main():
             shutil.rmtree(frozen)
         shutil.copytree(ROOT / "src/frozen", frozen)
         subprocess.run(["rustup", "target", "add", TARGET], check=True, timeout=300)
-        env = dict(os.environ, CARGO_TARGET_DIR=str(GUEST_TARGET), CARGO_PROFILE_DEV_OPT_LEVEL="1",
-                   CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUSTFLAGS=
-                   '--cfg=getrandom_backend="unsupported" -Clink-arg=--max-memory=268435456 -Clink-arg=-zstack-size=16777216')
+        env = forge_guest_environment(GUEST_TARGET)
         subprocess.run(["cargo", "build", "--locked", "--manifest-path", str(GUEST / "Cargo.toml"),
                         "--target", TARGET, "--features", "source-input,staged-callback"],
                        env=env, check=True, timeout=1500)
