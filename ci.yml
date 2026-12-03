@@ -110,6 +110,7 @@ profiles:
   wasmtime-staged-combined: {actions: [wasmtime-staged-python-build, wasmtime-staged-source-build], platforms: [linux], cache: wasmtime-probe}
   wasmtime-staged-source: {actions: [wasmtime-staged-source-build], platforms: [linux], cache: wasmtime-probe}
   wasmtime-source-input: {actions: [wasmtime-source-input-build], platforms: [linux], cache: wasmtime-probe}
+  wasmtime-qualify: {actions: [wasmtime-resource-build, wasmtime-source-input-build, wasmtime-staged-python-build, wasmtime-staged-source-build], platforms: [linux], cache: wasmtime-probe}
   diagnostics: {actions: [diagnostics], platforms: [linux], cache: diagnostics}
   preview: {actions: [runtime], platforms: [linux, windows], secondary_profile: runtime, cache: runtime}
   qualify: {actions: [runtime], platforms: [linux, windows, macos], secondary_profile: runtime, cache: runtime}
