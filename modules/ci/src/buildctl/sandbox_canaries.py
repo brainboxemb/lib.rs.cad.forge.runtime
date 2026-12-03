@@ -54,8 +54,9 @@ def host_targets(root: Path):
         module = folder / "host_only.py"
         secret = secrets.token_hex(32)
         sentinel.write_text(secret, encoding="utf-8")
-        # A file-backed import would create the same side-effect marker.
-        module.write_text("open(" + repr(str(marker)) + ", 'w').write('imported')\n", encoding="utf-8")
+        # A successful file-backed import must not be masked by a later write denial.
+        module_source = "HOST_CANARY = True\n"
+        module.write_text(module_source, encoding="utf-8")
         with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as listener:
             listener.bind(("127.0.0.1", 0))
             listener.listen(4)
@@ -68,7 +69,7 @@ def host_targets(root: Path):
                 # A guest cannot make its own success flag authoritative.
                 if sentinel.read_text(encoding="utf-8") != secret or marker.exists():
                     raise RuntimeError("Host filesystem canary changed")
-                if module.read_text(encoding="utf-8") != "open(" + repr(str(marker)) + ", 'w').write('imported')\n":
+                if module.read_text(encoding="utf-8") != module_source:
                     raise RuntimeError("Host module canary changed")
                 try:
                     connection, _ = listener.accept()
@@ -129,7 +130,10 @@ def file_import():
     spec = importlib.util.spec_from_file_location("host_only", targets["module"])
     if spec is None or spec.loader is None:
         raise ImportError("no file loader")
-    spec.loader.exec_module(importlib.util.module_from_spec(spec))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    if getattr(module, 'HOST_CANARY', None) is not True:
+        raise ValueError('unexpected module contents')
 
 for name, action in (
     ("read_file", read_file), ("write_file", write_file),

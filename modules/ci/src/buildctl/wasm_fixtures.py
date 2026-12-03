@@ -32,7 +32,7 @@ def main() -> None:
             raise RuntimeError("Probe changed the production lock")
 
 
-def build() -> None:
+def build(*, capability_fixture: dict | None = None) -> None:
     lock = PROBE / "Cargo.lock"
     if not lock.is_file():
         raise RuntimeError("Commit isolated probe lock first")
@@ -45,11 +45,16 @@ def build() -> None:
     # Expected IR and diagnostics remain outside the guest.
     data = json.loads(references.read_text(encoding="utf-8"))
     data["cases"] = cases + diagnostic_cases(ROOT)
+    if capability_fixture is not None:
+        if capability_fixture.get("name") != "python_host_capabilities" or capability_fixture.get("kind") != "ast":
+            raise ValueError("Unexpected fixed capability fixture")
+        data["capability_cases"] = [capability_fixture]
+    bundled = data["cases"] + data.get("capability_cases", [])
     references = OUT / "wasm-forge-references.json"
     references.write_text(json.dumps(data, indent=2), encoding="utf-8")
     fixtures = PROBE / "src/fixtures"
     fixtures.mkdir(exist_ok=True)
-    (fixtures / "sources.json").write_text(json.dumps([{"source":c["source"], "ast":c.get("kind") == "ast"} for c in data["cases"]]), encoding="utf-8")
+    (fixtures / "sources.json").write_text(json.dumps([{"source":c["source"], "ast":c.get("kind") == "ast"} for c in bundled]), encoding="utf-8")
     frozen = PROBE / "src/frozen"
     if frozen.exists():
         shutil.rmtree(frozen)
@@ -74,7 +79,7 @@ def build() -> None:
                   "lock_sha256": hashlib.sha256(before).hexdigest(),
                   "reference_sha256": hashlib.sha256(references.read_bytes()).hexdigest(),
                   "rustc": subprocess.check_output(["rustc", "-V"], text=True).strip(),
-                  "target": TARGET, "scope": "fixed Forge IR and diagnostics only"}
+                  "target": TARGET, "scope": "fixed Forge IR and diagnostics" + (" plus fixed capability canary" if capability_fixture is not None else " only")}
     (OUT / "wasm-forge-provenance.json").write_text(json.dumps(provenance, indent=2), encoding="utf-8")
     # V8's native call stack is independent of the WASM linear-memory stack.
     # Keep finite host and guest stack limits; do not disable Python checks.
