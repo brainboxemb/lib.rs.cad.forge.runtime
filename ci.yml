@@ -80,6 +80,9 @@ actions:
   wasmtime-staged-python-build:
     needs: [prepare-forge]
     command: [python, -m, buildctl.staged_python]
+  wasmtime-staged-source-build:
+    needs: [prepare-forge]
+    command: [python, -m, buildctl.staged_source]
   wasmtime-source-input-build:
     needs: [references]
     command: [python, -m, buildctl.wasm_source_input]
@@ -100,13 +103,14 @@ profiles:
   wasmtime-resources: {actions: [wasmtime-resource-build], platforms: [linux], cache: wasmtime-probe}
   wasmtime-staged-abi: {actions: [wasmtime-staged-abi-build], platforms: [linux], cache: wasmtime-probe}
   wasmtime-staged-python: {actions: [wasmtime-staged-python-build], platforms: [linux], cache: wasmtime-probe}
+  wasmtime-staged-source: {actions: [wasmtime-staged-source-build], platforms: [linux], cache: wasmtime-probe}
   wasmtime-source-input: {actions: [wasmtime-source-input-build], platforms: [linux], cache: wasmtime-probe}
   diagnostics: {actions: [diagnostics], platforms: [linux], cache: diagnostics}
   preview: {actions: [runtime], platforms: [linux, windows], secondary_profile: runtime, cache: runtime}
   qualify: {actions: [runtime], platforms: [linux, windows, macos], secondary_profile: runtime, cache: runtime}
 
 runner:
-  rust_actions: [dependencies, unit, runtime, wasm-lock, wasm-build, wasm-forge-lock, wasm-forge-build, wasmtime-lock, wasmtime-build, wasmtime-capability-build, wasmtime-resource-build, wasmtime-staged-abi-build, wasmtime-staged-python-build, wasmtime-source-input-build]
+  rust_actions: [dependencies, unit, runtime, wasm-lock, wasm-build, wasm-forge-lock, wasm-forge-build, wasmtime-lock, wasmtime-build, wasmtime-capability-build, wasmtime-resource-build, wasmtime-staged-abi-build, wasmtime-staged-python-build, wasmtime-source-input-build, wasmtime-staged-source-build]
   cache_inputs: [ci.yml, runtime/sources.json, patches/rustpython/portable.json]
   input_caches:
     - actions: [prepare-forge, diagnostics]

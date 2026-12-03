@@ -3,7 +3,10 @@ use super::{USED,run_source};
 use std::cell::RefCell;
 
 const MAX_SOURCE:usize=64*1024;
+#[cfg(not(feature = "staged-callback"))]
 const SCRIPT:&str="import encodings\nfrom _forge_runtime.runner import run\nresult = run(source, 'document://forge/model.py', False)";
+#[cfg(feature = "staged-callback")]
+const SCRIPT:&str="import encodings\nfrom _forge_runtime.runner import run\nresult = run(source, 'document://forge/model.py', True)";
 thread_local!{
     static INPUT:RefCell<Option<Vec<u8>>>=const{RefCell::new(None)};
 }

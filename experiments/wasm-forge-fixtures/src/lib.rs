@@ -7,8 +7,6 @@ use std::cell::{Cell, RefCell};
 #[cfg(not(target_arch = "wasm32"))]
 compile_error!("Build for wasm32-unknown-unknown only.");
 
-#[cfg(all(feature = "source-input", feature = "staged-callback"))]
-compile_error!("Qualify source input without callbacks first.");
 #[cfg(not(feature = "source-input"))]
 const SOURCES: &str = include_str!("fixtures/sources.json");
 #[cfg(feature = "source-input")]
