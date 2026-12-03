@@ -1,6 +1,6 @@
 # Fixed Python capability canaries (#31)
 
-Status: preparatory contract and host-side tests only. Depends on the exact Wasmtime fixed-fixture qualification (#28/#29). No interpreter or lock changes, no arbitrary Python input, no host callbacks, and no new consumer pin.
+Status: scoped Linux fixed-fixture capability gate qualified; see final evidence below. Depends on the exact Wasmtime fixed-fixture qualification (#28/#29). No interpreter or lock changes, no arbitrary Python input, no host callbacks, and no new consumer pin.
 
 The canary generator emits one raw fixed interpreter fixture using trusted harness-selected temporary paths, actual ephemeral loopback port and CI Python executable. It checks seven separate operations. It never bundles the host-only secret. A successful operation, unexpected exception or missing operation fails; the trusted host separately verifies sentinel/module bytes, absent write marker and no socket connection. The context manager must surround the entire later guest build and Wasmtime run; pass its environment only to the Wasmtime child. Do not execute this probe under native CPython, which deliberately has host capabilities. The fast tests only compile the fixed source syntax and exercise the host-side checks.
 
@@ -13,3 +13,5 @@ Preparatory fast gate 47072849192 passed 30 controller tests and 1 locked core R
 Review correction: the file-import canary module contains only a constant, so a later denied write cannot masquerade as denial of a successful import. Guest-build POSIX imports are lazy within the Linux capability action; ordinary Windows fast/runtime test imports remain portable. Re-run the full gate on the reconciled branch.
 
 Dependency #29 now qualified and squash merged to dev at `05f917710a26c4bc1dd15a2405de0ab17c10160b` (tree identical to final qualified documentation head). Activate the isolated capability profile on this reconciled branch; retain the exact Step0056 baseline and all accepted Wasmtime limits.
+
+2026-12-03 — #31 fixed Python capability gate PASSED Linux run 47073971110, job 144140262123, exact head 910b0bc6501c3f35d5d7e7d341a5c7d8680fcff4. All 40 baseline Node fixtures, 41 Wasmtime fixtures (40 baseline plus fixed seven-operation Python capability denial), five engine canaries and independent host-side assertions passed. Host sentinel/module unchanged, no marker created, no loopback connection accepted. Guest compilation 41.026s. Evidence 15704305980. No arbitrary source, CAD callbacks, Python resource-exhaustion or Windows/plugin qualification. Restore fast selection; next fixed resource-negative gate. Native and consumer locks/pins unchanged.
