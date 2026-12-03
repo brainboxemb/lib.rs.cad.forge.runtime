@@ -7,3 +7,5 @@ The host passes a typed StageCommand and the existing transaction's remaining ca
 No arbitrary source or native production execution grant, dependency/lock change or consumer pin change. Remote #122 supplies the separately qualified real bounded adapter; next connect it via the typed peer interface in a direct Rust consumer experiment, then combine the host with the source-input mode of #48. Fixed Box is only a vertical integration checkpoint, not the finished command surface.
 
 Initial qualification: run 47164184407 (Linux), 40 controller tests, 18 WAT and 9 fixed Python regressions green; artifact 15753529821. Reconcile against #49 source-input milestone and re-run combined gate before merging.
+
+Reconciled source-input + reusable host tree qualified at 12f80a3942b863b1ae2b8150b6c1d05090d8a081: CI 47165884013, job 144465725633, artifact 15757145247; 41 controller tests, all 18 WAT and all nine Python callback regressions passed. Restore fast before merge. Dynamic staged source remains in #53; actual CAD consumer in Remote #124.
