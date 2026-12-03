@@ -4,13 +4,13 @@
 use serde_json::{Value,Map};
 use std::time::{Duration,Instant};
 
-const MAX_REQUEST:usize=4096;
+pub(crate) const MAX_REQUEST:usize=4096;
 const MAX_REPLY:usize=64*1024;
 const MAX_TOTAL:usize=128*1024;
 const MAX_CALL:Duration=Duration::from_secs(5);
 const MAX_RUN:Duration=Duration::from_secs(15);
-const MAX_DIM:f64=1000.0;
-const MAX_COORD:f64=10000.0;
+pub(crate) const MAX_DIM:f64=1000.0;
+pub(crate) const MAX_COORD:f64=10000.0;
 
 #[derive(Clone,Debug,PartialEq,Eq)]
 pub struct DesktopBinding {pub document_id:String,pub revision:u64}
@@ -166,7 +166,7 @@ impl BoxTransaction {
 
 // Bounded recursive structural decoder; serde_json parses scalar tokens.
 // Reject duplicate decoded keys at every object depth, including escaped aliases.
-fn strict_object(raw:&[u8])->Option<Map<String,Value>>{
+pub(crate) fn strict_object(raw:&[u8])->Option<Map<String,Value>>{
     let mut rest=std::str::from_utf8(raw).ok()?;
     let value=strict_value(&mut rest,0)?;
     if !rest.trim_matches(json_ws).is_empty(){return None;}

@@ -8,3 +8,5 @@ mod interpreter;
 pub use interpreter::{compile, execute};
 
 pub mod staged_box;
+
+pub mod staged_parameters;
