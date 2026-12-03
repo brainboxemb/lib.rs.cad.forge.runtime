@@ -30,10 +30,22 @@ pub extern "C" fn forge_source_prepare(length:u32)->u32{
 /// The instance must be discarded on every nonzero status or trap.
 #[unsafe(no_mangle)]
 pub extern "C" fn forge_source_run(seed:u32)->u32{
-    if USED.with(|used|used.replace(true)){return 1;}
-    let Some(bytes)=INPUT.with(|slot|slot.borrow_mut().take())else{return 2;};
-    if seed==0{return 2;}
-    let Ok(source)=String::from_utf8(bytes)else{return 2;};
+    let source=match take_source(seed){Ok(source)=>source,Err(status)=>return status};
     if source.trim().is_empty(){return 2;}
     run_source(&source,seed,SCRIPT,false)
+}
+
+/// Compile to bytecode and discard it. No Python execution, VM or CAD host.
+#[cfg(not(feature = "staged-callback"))]
+#[unsafe(no_mangle)]
+pub extern "C" fn forge_source_check(seed:u32)->u32{
+    let source=match take_source(seed){Ok(source)=>source,Err(status)=>return status};
+    super::store(super::syntax::check(&source,"document://forge/model.py").to_string(),0)
+}
+
+fn take_source(seed:u32)->Result<String,u32>{
+    if USED.with(|used|used.replace(true)){return Err(1);}
+    let bytes=INPUT.with(|slot|slot.borrow_mut().take()).ok_or(2u32)?;
+    if seed==0{return Err(2);}
+    String::from_utf8(bytes).map_err(|_|2u32)
 }
