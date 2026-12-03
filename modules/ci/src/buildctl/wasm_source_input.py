@@ -115,6 +115,26 @@ def verify(rows,report,syntax_rows):
             raise RuntimeError(f"Dynamic source mismatch: {row['name']}")
 
 
+def build_guest():
+    """Build the exact zero-import guest used by both qualification and packaging."""
+    OUT.mkdir(exist_ok=True)
+    frozen=GUEST/"src/frozen"
+    if frozen.exists():
+        shutil.rmtree(frozen)
+    shutil.copytree(ROOT/"src/frozen",frozen)
+    subprocess.run(["rustup","target","add",TARGET],check=True,timeout=300)
+    env=dict(os.environ,CARGO_TARGET_DIR=str(GUEST_TARGET),CARGO_PROFILE_DEV_OPT_LEVEL="1",
+             CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUSTFLAGS=
+             '--cfg=getrandom_backend="unsupported" -Clink-arg=--max-memory=268435456 -Clink-arg=-zstack-size=16777216')
+    subprocess.run(["cargo","build","--locked","--manifest-path",str(GUEST/"Cargo.toml"),
+                    "--target",TARGET,"--features","source-input"],env=env,check=True,timeout=1500)
+    raw=(GUEST_TARGET/TARGET/"debug/forge_wasm_fixtures.wasm").read_bytes()
+    module=OUT/"forge_source_input.wasm"
+    restricted,inventory=restrict_exports(raw,source_input=True,source_check=True)
+    module.write_bytes(restricted)
+    return module, raw, restricted, inventory
+
+
 def main():
     OUT.mkdir(exist_ok=True)
     locks=[ROOT/"Cargo.lock",GUEST/"Cargo.lock",HOST/"Cargo.lock"]
@@ -124,20 +144,7 @@ def main():
     for path in (report,verification):
         path.unlink(missing_ok=True)
     try:
-        frozen=GUEST/"src/frozen"
-        if frozen.exists():
-            shutil.rmtree(frozen)
-        shutil.copytree(ROOT/"src/frozen",frozen)
-        subprocess.run(["rustup","target","add",TARGET],check=True,timeout=300)
-        env=dict(os.environ,CARGO_TARGET_DIR=str(GUEST_TARGET),CARGO_PROFILE_DEV_OPT_LEVEL="1",
-                 CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUSTFLAGS=
-                 '--cfg=getrandom_backend="unsupported" -Clink-arg=--max-memory=268435456 -Clink-arg=-zstack-size=16777216')
-        subprocess.run(["cargo","build","--locked","--manifest-path",str(GUEST/"Cargo.toml"),
-                        "--target",TARGET,"--features","source-input"],env=env,check=True,timeout=1500)
-        raw=(GUEST_TARGET/TARGET/"debug/forge_wasm_fixtures.wasm").read_bytes()
-        module=OUT/"forge_source_input.wasm"
-        restricted,inventory=restrict_exports(raw,source_input=True,source_check=True)
-        module.write_bytes(restricted)
+        module,raw,restricted,inventory=build_guest()
         subprocess.run(["cargo","build","--locked","--manifest-path",str(HOST/"Cargo.toml")],
                        env=dict(os.environ,CARGO_TARGET_DIR=str(HOST_TARGET)),check=True,timeout=1500)
         subprocess.run(["cargo","test","--locked","--lib","--manifest-path",str(HOST/"Cargo.toml")],
