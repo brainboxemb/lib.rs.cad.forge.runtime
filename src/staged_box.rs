@@ -166,7 +166,7 @@ impl BoxTransaction {
 
 // Bounded recursive structural decoder; serde_json parses scalar tokens.
 // Reject duplicate decoded keys at every object depth, including escaped aliases.
-fn strict_object(raw:&[u8])->Option<Map<String,Value>>{
+pub(crate) fn strict_object(raw:&[u8])->Option<Map<String,Value>>{
     let mut rest=std::str::from_utf8(raw).ok()?;
     let value=strict_value(&mut rest,0)?;
     if !rest.trim_matches(json_ws).is_empty(){return None;}
