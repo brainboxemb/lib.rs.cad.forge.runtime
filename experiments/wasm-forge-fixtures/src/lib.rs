@@ -1,15 +1,22 @@
-//! Bundled Forge IR parity only; no caller Python, CAD or host imports.
+//! Shared experimental WASM VM entry: fixture mode or bounded source input.
 use rustpython_vm::{Interpreter, compiler::Mode};
+#[cfg(not(feature = "source-input"))]
 use serde_json::Value;
 use std::cell::{Cell, RefCell};
 
 #[cfg(not(target_arch = "wasm32"))]
 compile_error!("Build for wasm32-unknown-unknown only.");
 
+#[cfg(all(feature = "source-input", feature = "staged-callback"))]
+compile_error!("Qualify source input without callbacks first.");
+#[cfg(not(feature = "source-input"))]
 const SOURCES: &str = include_str!("fixtures/sources.json");
+#[cfg(feature = "source-input")]
+mod source_input;
 #[cfg(feature = "staged-callback")]
 mod staged_guest;
 
+#[cfg(not(feature = "source-input"))]
 const RUN: &str = "import encodings\nfrom _forge_runtime.runner import run\nresult = run(source, '<bundled>', False)";
 thread_local! {
     static USED: Cell<bool> = const { Cell::new(false) };
@@ -18,6 +25,7 @@ thread_local! {
 
 // SAFETY: standalone unique ABI symbol, accepting no host pointers.
 #[unsafe(no_mangle)]
+#[cfg(not(feature = "source-input"))]
 pub extern "C" fn forge_fixed_fixture(index: u32, seed: u32) -> u32 {
     if seed == 0 || USED.with(|used| used.replace(true)) { return 1; }
     let Ok(data) = serde_json::from_str::<Value>(SOURCES) else { return 2; };
@@ -31,6 +39,10 @@ pub extern "C" fn forge_fixed_fixture(index: u32, seed: u32) -> u32 {
     } else if fixture["ast"] == true {
         format!("__name__ = '_embedded_probe'\n{source}\nresult = json.dumps(result)\n")
     } else { RUN.to_owned() };
+    run_source(source, seed, &script, resource)
+}
+
+fn run_source(source:&str,seed:u32,script:&str,resource:bool)->u32 {
     let mut settings = rustpython_vm::Settings::default();
     settings.hash_seed = Some(seed);
     settings.isolated = true;
@@ -50,7 +62,7 @@ pub extern "C" fn forge_fixed_fixture(index: u32, seed: u32) -> u32 {
         .build().enter(|vm| {
             let scope = vm.new_scope_with_builtins();
             if scope.globals.set_item("source", vm.ctx.new_str(source).into(), vm).is_err() { return 3; }
-            let Ok(code) = vm.compile(&script, Mode::Exec, "<forge-fixed-fixtures>") else { return 4; };
+            let Ok(code) = vm.compile(script, Mode::Exec, "<forge-fixed-fixtures>") else { return 4; };
             if resource {
                 // Execute a real Python prelude after VM boot and successful compilation.
                 let Ok(prelude) = vm.compile("import encodings\nimport json\nassert sum([1, 2, 3]) == 6", Mode::Exec, "<resource-prelude>") else { return 4; };

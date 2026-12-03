@@ -10,6 +10,7 @@ crate-type = ["cdylib"]
 
 [features]
 staged-callback = []
+source-input = []
 
 [dependencies]
 serde_json = "=1.0.154"

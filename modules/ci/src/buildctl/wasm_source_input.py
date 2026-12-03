@@ -1,0 +1,105 @@
+"""Qualify caller bytes in the same frozen Forge VM, with no host imports or CAD."""
+import hashlib
+import json
+import os
+import shutil
+import subprocess
+import textwrap
+
+from .wasm_bootstrap import ROOT, OUT, TARGET
+from .wasm_exports import SOURCE_ABI, restrict_exports
+from .wasm_diagnostics import cases as diagnostics
+from .wasmtime_probe import matches
+from . import sandbox_canaries
+
+GUEST=ROOT/"experiments/wasm-forge-fixtures"
+HOST=ROOT/"experiments/wasmtime-probe"
+GUEST_TARGET=ROOT/".cache/wasm-forge-target"
+HOST_TARGET=ROOT/".cache/wasmtime-probe-target"
+
+
+def inputs(targets):
+    rows=json.loads((OUT/"ir-references.json").read_text(encoding="utf-8"))["cases"]
+    if len(rows)!=41:
+        raise RuntimeError("Incomplete independent IR references")
+    extras=[row for row in diagnostics(ROOT) if row["kind"]!="ast"]
+    for row in extras:
+        if row["kind"]=="diagnostic":
+            row["expected"]["path"]="document://forge/model.py"
+    probe=sandbox_canaries.fixture(targets)["source"]
+    source=("from forge import Box\ndef check_host():\n"+textwrap.indent(probe,"    ")
+            +"\n    print(json.dumps(result, sort_keys=True))\ncheck_host()\nmodel=Box(1,2,3)\n")
+    return rows+extras+[{"name":"dynamic_host_capabilities","kind":"capability","source":source}]
+
+
+def verify(rows,report):
+    if (report.get("result")!="passed" or report.get("imports")!=[]
+            or report.get("exports")!=sorted(SOURCE_ABI)
+            or report.get("input_denials")!={"invalid_utf8":True,"blank":True,"reservation_and_seed":True}
+            or report.get("resource_trap") not in ("OutOfFuel","Interrupt") or report.get("recovery") is not True):
+        raise RuntimeError("Incomplete source-input qualification")
+    observed=report.get("cases",[])
+    if len(observed)!=len(rows):
+        raise RuntimeError("Missing source results")
+    for row,actual in zip(rows,observed,strict=True):
+        if row["name"]!=actual["name"]:
+            raise RuntimeError("Source result order mismatch")
+        result=actual["result"]
+        if row.get("kind")=="capability":
+            if result.get("ok") is not True:
+                raise RuntimeError("Capability probe failed to produce model")
+            lines=result.get("log",{}).get("text","").splitlines()
+            expected=json.dumps({name:"denied" for name in sandbox_canaries.OPERATIONS},sort_keys=True)
+            if expected not in lines:
+                raise RuntimeError("Missing actual capability denials")
+        elif not matches(row,result):
+            raise RuntimeError(f"Dynamic source mismatch: {row['name']}")
+
+
+def main():
+    OUT.mkdir(exist_ok=True)
+    locks=[ROOT/"Cargo.lock",GUEST/"Cargo.lock",HOST/"Cargo.lock"]
+    before=[p.read_bytes() for p in locks]
+    report=OUT/"wasm-source-input-results.json"
+    verification=OUT/"wasm-source-input-verification.json"
+    for path in (report,verification):
+        path.unlink(missing_ok=True)
+    try:
+        frozen=GUEST/"src/frozen"
+        if frozen.exists():
+            shutil.rmtree(frozen)
+        shutil.copytree(ROOT/"src/frozen",frozen)
+        subprocess.run(["rustup","target","add",TARGET],check=True,timeout=300)
+        env=dict(os.environ,CARGO_TARGET_DIR=str(GUEST_TARGET),CARGO_PROFILE_DEV_OPT_LEVEL="1",
+                 CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUSTFLAGS=
+                 '--cfg=getrandom_backend="unsupported" -Clink-arg=--max-memory=268435456 -Clink-arg=-zstack-size=16777216')
+        subprocess.run(["cargo","build","--locked","--manifest-path",str(GUEST/"Cargo.toml"),
+                        "--target",TARGET,"--features","source-input"],env=env,check=True,timeout=1500)
+        raw=(GUEST_TARGET/TARGET/"debug/forge_wasm_fixtures.wasm").read_bytes()
+        module=OUT/"forge_source_input.wasm"
+        restricted,inventory=restrict_exports(raw,source_input=True)
+        module.write_bytes(restricted)
+        subprocess.run(["cargo","build","--locked","--manifest-path",str(HOST/"Cargo.toml")],
+                       env=dict(os.environ,CARGO_TARGET_DIR=str(HOST_TARGET)),check=True,timeout=1500)
+        binary=HOST_TARGET/"debug/forge-wasmtime-probe"
+        cache=ROOT/".cache"
+        cache.mkdir(exist_ok=True)
+        with sandbox_canaries.host_targets(cache) as (targets,environment):
+            rows=inputs(targets)
+            request=targets.sentinel.parent/"source-input.json"
+            request.write_text(json.dumps({"cases":rows}),encoding="utf-8")
+            subprocess.run([str(binary),str(module),str(request),str(report),"--source-input"],
+                           env=environment,check=True,timeout=900)
+            verify(rows,json.loads(report.read_text(encoding="utf-8")))
+        verification.write_text(json.dumps({"result":"passed","source_cases":len(rows),
+            "host_side_effects":"none","guest_sha256":hashlib.sha256(restricted).hexdigest(),
+            "raw_guest_sha256":hashlib.sha256(raw).hexdigest(),"raw_exports":inventory,
+            "host_sha256":hashlib.sha256(binary.read_bytes()).hexdigest(),
+            "lock_sha256":[hashlib.sha256(data).hexdigest() for data in before]},indent=2))
+    finally:
+        if [p.read_bytes() for p in locks]!=before:
+            raise RuntimeError("Source-input qualification changed a committed lock")
+
+
+if __name__=="__main__":
+    main()
