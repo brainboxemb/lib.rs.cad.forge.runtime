@@ -49,12 +49,12 @@ pub fn callback<P:StagePeer>(mut caller:Caller<'_,State<P>>,id:u32,ptr:u32,len:u
     let size=mem.data_size(&caller);
     let (Some(input),Some(output))=(range(ptr,len,size),range(out,cap,size))else{return deny(&mut caller,Failure::Policy);};
     if input.start<output.end&&output.start<input.end{return deny(&mut caller,Failure::Policy);}
-    let name=match id{1=>"solid.box",2=>"inspect.measure",_=>return deny(&mut caller,Failure::Policy)};
+    let name=match id{1=>"solid.box",2=>"inspect.measure",3=>"parameters.add",_=>return deny(&mut caller,Failure::Policy)};
     // Validate both buffers and strict typed command before any host-side action.
     let mut bytes=vec![0;len as usize];
     if mem.read(&caller,input.start,&mut bytes).is_err(){return deny(&mut caller,Failure::Policy);}
     let Ok((command,remaining))=caller.data_mut().policy.begin(name,&bytes)else{return -1;};
-    if !matches!((id,&command),(1,StageCommand::Box(_))|(2,StageCommand::Measure)){
+    if !matches!((id,&command),(1,StageCommand::Box(_)|StageCommand::ParametricBox(_))|(2,StageCommand::Measure)|(3,StageCommand::AddLength(_))){
         return deny(&mut caller,Failure::Policy);
     }
     let state=caller.data_mut();
@@ -104,18 +104,27 @@ impl FixedPythonHost{
     pub fn new(bytes:&[u8])->Result<Self,String>{Ok(Self(PythonHost::new(bytes,false)?))}
     pub fn exports(&self)->&[&str]{&EXPORTS}
     pub fn run<P:StagePeer>(&mut self,index:u32,binding:DesktopBinding,peer:P)->Result<FixedRun<P>,String>{
-        self.0.run(Input::Fixed(index),binding,peer)
+        self.0.run(Input::Fixed(index),BoxTransaction::new(binding),peer)
     }
 }
 impl SourcePythonHost{
     pub fn new(bytes:&[u8])->Result<Self,String>{Ok(Self(PythonHost::new(bytes,true)?))}
     pub fn exports(&self)->&[&str]{&SOURCE_EXPORTS}
     pub fn run<P:StagePeer>(&mut self,source:&[u8],binding:DesktopBinding,peer:P)->Result<FixedRun<P>,String>{
+        self.run_source(source,BoxTransaction::new(binding),peer)
+    }
+
+    /// Explicit experimental capability. The resulting transaction cannot publish.
+    pub fn run_with_length_parameters<P:StagePeer>(&mut self,source:&[u8],binding:DesktopBinding,peer:P)->Result<FixedRun<P>,String>{
+        self.run_source(source,BoxTransaction::with_length_parameters(binding),peer)
+    }
+
+    fn run_source<P:StagePeer>(&mut self,source:&[u8],policy:BoxTransaction,peer:P)->Result<FixedRun<P>,String>{
         if source.is_empty()||source.len()>MAX_SOURCE||
             std::str::from_utf8(source).map_or(true,|s|s.trim().is_empty()){
             return Err("Invalid model source".into());
         }
-        self.0.run(Input::Source(source),binding,peer)
+        self.0.run(Input::Source(source),policy,peer)
     }
 }
 impl PythonHost{
@@ -150,10 +159,10 @@ impl PythonHost{
     /// existing policy, not an expected test flag or guest authorization.
     /// The caller still must save/reopen independently and authorize the exact
     /// current binding before publication; failure never permits publication.
-    fn run<P:StagePeer>(&mut self,input:Input<'_>,binding:DesktopBinding,peer:P)->Result<FixedRun<P>,String>{
+    fn run<P:StagePeer>(&mut self,input:Input<'_>,policy:BoxTransaction,peer:P)->Result<FixedRun<P>,String>{
         let mut linker=Linker::new(&self.engine);
         linker.func_wrap("forge_stage","call",callback::<P>).map_err(string)?;
-        let mut store=Store::new(&self.engine,State::new(BoxTransaction::new(binding),peer,
+        let mut store=Store::new(&self.engine,State::new(policy,peer,
             StoreLimitsBuilder::new().memory_size(MEMORY).table_elements(10000)
                 .instances(1).tables(1).memories(1).trap_on_grow_failure(true).build()));
         store.limiter(|s|&mut s.limits);
