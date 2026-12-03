@@ -5,6 +5,7 @@ All notable changes to the shared Forge runtime are recorded here. No published 
 ## [Unreleased]
 
 ### Added
+- Reusable experimental Wasmtime host and typed CAD callback adapter boundary, shared by existing WAT and Forge Python gates (#50).
 - Opt-in fixed Forge Python staging callback experiment under Wasmtime, with shared restricted ABI and synthetic peer (#41); no actual CAD or arbitrary-source execution.
 - Fixed Wasmtime staging callback ABI qualification with bounded memory, synthetic peer, and shared exact Box transaction policy (#39). Fixed WAT only; no Python or actual CAD callback.
 - Fixed post-bootstrap Python resource qualification in Wasmtime: fuel, epoch, memory limiter and recursion outcomes with fresh-store recovery (#33). Experimental Linux scope only.
