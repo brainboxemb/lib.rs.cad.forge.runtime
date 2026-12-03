@@ -1,6 +1,6 @@
 """Inventory maintenance tests use no network and never change the active pin."""
 import unittest
-from buildctl.refresh_forge import fixture_targets, tree_rows, NEW_CASES
+from buildctl.refresh_forge import fixture_targets, fixture_paths, tree_rows, NEW_CASES
 
 
 class InventoryTests(unittest.TestCase):
@@ -14,6 +14,14 @@ class InventoryTests(unittest.TestCase):
             self.assertIn(f"{case}/expected-ir.yml", result)
         with self.assertRaises(ValueError):
             fixture_targets({"fixtures": old["fixtures"][:-1]})
+
+    def test_preserves_non_example_source_locations(self):
+        old = {"step": "step0063", "fixtures": [
+            {"target": f"case{i}/model.py", "path": f"step0063/tests/fixtures/case{i}.py"}
+            for i in range(75)]}
+        paths = fixture_paths(old)
+        self.assertEqual(paths["case0/model.py"], "step0077/tests/fixtures/case0.py")
+        self.assertEqual(paths["tube_round/model.py"], "step0077/examples/tube_round/model.py")
 
     def test_exact_regular_git_objects_only(self):
         blob = "a" * 40

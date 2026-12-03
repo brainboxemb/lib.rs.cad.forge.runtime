@@ -23,3 +23,5 @@ separate. No production authorization. Forge DEV #339/#340 owns modeling
 skill and public API artifacts; reuse existing accepted modeling.json and
 api.json with the same source identity, do not introduce a second API
 registry.
+
+Initial run 47190758969: all 43 controller tests passed; candidate generation failed because legacy bolted_flange and component_enum fixtures reside under tests/fixtures, not examples. Verified the three exact upstream Step0077 blobs are identical to the prior manifest. Preserve each prior row's original source location, changing only the step prefix; new examples use examples/. Add a mapping regression. No fixture removed.

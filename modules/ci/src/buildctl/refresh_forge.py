@@ -35,6 +35,22 @@ def fixture_targets(previous: dict) -> list[str]:
     return sorted(targets)
 
 
+def fixture_paths(previous: dict) -> dict[str, str]:
+    """Preserve original upstream locations, including test-only fixtures."""
+    result = {}
+    for row in previous["fixtures"]:
+        if not row["path"].startswith(previous["step"] + "/"):
+            raise ValueError("Unexpected prior fixture source location")
+        result[row["target"]] = STEP + row["path"][len(previous["step"]):]
+    for case in NEW_CASES:
+        for file in ("model.py", "expected-ir.yml"):
+            target = f"{case}/{file}"
+            result[target] = f"{STEP}/examples/{target}"
+    if sorted(result) != fixture_targets(previous):
+        raise ValueError("Unexpected fixture mapping")
+    return result
+
+
 def tree_rows(data: bytes) -> dict[str, str]:
     """Parse NUL-delimited git ls-tree output; no symlinks or submodules."""
     rows = {}
@@ -89,7 +105,7 @@ def main():
     previous = manifest["forge"]
     if previous["step"] != "step0063" or previous["repo"] != REPO:
         raise ValueError("Inventory refresh requires the exact prior lane")
-    targets = fixture_targets(previous)
+    targets = fixture_paths(previous)
     with tempfile.TemporaryDirectory(prefix="forge-inventory-") as directory:
         root = Path(directory)
         source = root / "source"
@@ -105,9 +121,8 @@ def main():
                 or not all(v == "passed" for v in evidence["gates"].values())):
             raise ValueError("Upstream qualification not accepted")
         prefix = f"{STEP}/src/"
-        fixture_prefix = f"{STEP}/examples/"
         package_path = f"{STEP}/pyproject.toml"
-        wanted = [prefix + "forge", package_path] + [fixture_prefix + t for t in targets]
+        wanted = [prefix + "forge", package_path] + list(targets.values())
         tree = checkout(source, SOURCE, wanted)
         import tomllib
         version = tomllib.loads((source / package_path).read_text(encoding="utf-8"))["project"]["version"]
@@ -116,7 +131,7 @@ def main():
         if not paths or any(not p.endswith(".py") for p in paths):
             raise ValueError("Review new non-Python package resources before freezing")
         files = [record(source, tree, p, p.removeprefix(prefix)) for p in paths]
-        fixtures = [record(source, tree, fixture_prefix + t, t) for t in targets]
+        fixtures = [record(source, tree, targets[t], t) for t in sorted(targets)]
         old_files = {r["target"] for r in previous["files"]}
         new_files = {r["target"] for r in files}
         candidate = {"repo": REPO, "commit": SOURCE, "step": STEP,
