@@ -134,7 +134,7 @@ def verify_enum_intent(ir: dict, variant: str) -> None:
     require(component["type"] == "component" and len(component["objects"]) == 1, "one body")
     geometry = component["objects"][0]["geometry"]
     if variant == "sharp":
-        require(not ir["parameters"] and geometry["type"] == "box", "no modifier or parameter")
+        require(ir.get("parameters", []) == [] and geometry["type"] == "box", "no modifier or parameter")
     else:
         expected = {"type":"parameter","name":"inner_corner_size_mm","unit":"mm",
                     "expression":{"type":"literal","value":4}}
@@ -148,7 +148,7 @@ def verify_enum_intent(ir: dict, variant: str) -> None:
 
 
 def verify_int_enum_intent(ir: dict) -> None:
-    if ir["type"] != "model" or ir["parameters"] or len(ir["objects"]) != 1:
+    if ir["type"] != "model" or ir.get("parameters", []) != [] or len(ir["objects"]) != 1:
         raise ValueError("IntEnum must remain a Python value, not a CAD parameter")
     parent, = ir["objects"]
     children = parent["objects"]
