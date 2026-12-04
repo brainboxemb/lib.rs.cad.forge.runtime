@@ -46,7 +46,7 @@ def prepare():
         manifest.write_text(json.dumps(identity, indent=2), encoding="utf-8")
         subprocess.run(["cargo", "test", "--locked", "--manifest-path",
                         str(ROOT / "crates/forge-runtime-host/Cargo.toml"), "--profile", "host",
-                        "--features", "qualification", "--test", "project_candidate", "--", "--nocapture"],
+                        "--features", "qualification", "--test", "project_candidate", "--", "--ignored", "--nocapture"],
                        env=dict(os.environ, CARGO_TARGET_DIR=str(ROOT / "target"),
                                 FORGE_PROJECT_VALIDATION_GUEST=str(module),
                                 FORGE_PROJECT_EXECUTION_GUEST=str(executable_guest)),
