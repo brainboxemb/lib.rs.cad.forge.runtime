@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import tempfile
 
 from .wasm_source_input import ROOT, OUT, GUEST, HOST, HOST_TARGET, build_guest
@@ -12,16 +13,42 @@ from .wasm_source_input import ROOT, OUT, GUEST, HOST, HOST_TARGET, build_guest
 NAME = "forge-validation-worker"
 
 
-def main():
+def prepare_guest():
+    """Prepare the common immutable guest, without a native host build.
+
+    This manifest records identity, not acceptance. Every consumer must
+    qualify the actual host and guest combination.
+    """
     locks = [ROOT / "Cargo.lock", GUEST / "Cargo.lock", HOST / "Cargo.lock"]
     before = [p.read_bytes() for p in locks]
+    manifest = OUT / "validation-guest.json"
+    manifest.unlink(missing_ok=True)
     try:
         module, _, guest, _ = build_guest()
         forge = json.loads((ROOT / "runtime/sources.json").read_text(encoding="utf-8"))["forge"]
         revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
         identity = {"runtime_revision": revision, "forge_step": forge["step"],
-                    "forge_revision": forge["commit"],
-                    "guest_sha256": hashlib.sha256(guest).hexdigest()}
+                    "forge_revision": forge["commit"], "guest_sha256": hashlib.sha256(guest).hexdigest()}
+        manifest.write_text(json.dumps({
+            "schema": 1, "guest": module.name, "identity": identity,
+            "lock_sha256": [hashlib.sha256(data).hexdigest() for data in before],
+        }, indent=2), encoding="utf-8")
+        return module, identity
+    finally:
+        if [p.read_bytes() for p in locks] != before:
+            raise RuntimeError("Validation guest preparation changed a committed lock")
+
+
+def main():
+    if sys.argv[1:] == ["--guest-only"]:
+        prepare_guest()
+        return
+    if sys.argv[1:]:
+        raise ValueError("Expected no arguments or --guest-only")
+    locks = [ROOT / "Cargo.lock", GUEST / "Cargo.lock", HOST / "Cargo.lock"]
+    before = [p.read_bytes() for p in locks]
+    try:
+        module, identity = prepare_guest()
         env = dict(os.environ, CARGO_TARGET_DIR=str(HOST_TARGET),
                    FORGE_VALIDATION_GUEST=str(module.resolve()),
                    FORGE_VALIDATION_IDENTITY=json.dumps(identity, separators=(",", ":")))

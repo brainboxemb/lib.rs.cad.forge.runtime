@@ -90,6 +90,9 @@ actions:
   wasmtime-source-input-build:
     needs: [references]
     command: [python, -m, buildctl.wasm_source_input]
+  validation-guest-build:
+    needs: [prepare-forge]
+    command: [python, -m, buildctl.validation_worker, --guest-only]
   validation-worker-build:
     needs: [prepare-forge]
     command: [python, -m, buildctl.validation_worker]
@@ -116,6 +119,7 @@ profiles:
   wasmtime-source-input: {actions: [wasmtime-source-input-build], platforms: [linux], cache: wasmtime-probe}
   wasmtime-qualify: {actions: [wasmtime-resource-build, wasmtime-source-input-build, wasmtime-staged-python-build, wasmtime-staged-source-build], platforms: [linux], cache: wasmtime-probe}
   extended: {actions: [runtime, wasmtime-resource-build, wasmtime-source-input-build, wasmtime-staged-python-build, wasmtime-staged-source-build, validation-worker-build], platforms: [linux, windows], secondary_profile: validation-worker-extended-platform, cache: wasmtime-probe}
+  validation-guest: {actions: [validation-guest-build], platforms: [linux], cache: wasmtime-probe}
   validation-worker: {actions: [validation-worker-build], platforms: [linux, windows], secondary_profile: validation-worker-platform, cache: wasmtime-probe}
   validation-worker-platform: {actions: [validation-worker-build], platforms: [linux], cache: wasmtime-probe}
   validation-worker-extended-platform: {actions: [runtime, validation-worker-build], platforms: [linux], cache: wasmtime-probe}
@@ -124,7 +128,7 @@ profiles:
   qualify: {actions: [runtime], platforms: [linux, windows, macos], secondary_profile: runtime, cache: runtime}
 
 runner:
-  rust_actions: [dependencies, unit, runtime, wasm-lock, wasm-build, wasm-forge-lock, wasm-forge-build, wasmtime-lock, wasmtime-build, wasmtime-capability-build, wasmtime-resource-build, wasmtime-staged-abi-build, wasmtime-staged-python-build, wasmtime-source-input-build, wasmtime-staged-source-build, validation-worker-build]
+  rust_actions: [dependencies, unit, runtime, wasm-lock, wasm-build, wasm-forge-lock, wasm-forge-build, wasmtime-lock, wasmtime-build, wasmtime-capability-build, wasmtime-resource-build, wasmtime-staged-abi-build, wasmtime-staged-python-build, wasmtime-source-input-build, wasmtime-staged-source-build, validation-guest-build, validation-worker-build]
   cache_inputs: [ci.yml, runtime/sources.json, patches/rustpython/portable.json]
   input_caches:
     - actions: [prepare-forge]
@@ -134,7 +138,7 @@ runner:
   rust_workspaces:
     - actions: [wasm-build, wasm-lock]
       paths: ["experiments/wasm-bootstrap -> ../../.cache/wasm-bootstrap-target"]
-    - actions: [wasm-forge-lock, wasm-forge-build, wasmtime-build, wasmtime-capability-build, wasmtime-resource-build, wasmtime-staged-python-build, wasmtime-source-input-build, wasmtime-staged-source-build, validation-worker-build]
+    - actions: [wasm-forge-lock, wasm-forge-build, wasmtime-build, wasmtime-capability-build, wasmtime-resource-build, wasmtime-staged-python-build, wasmtime-source-input-build, wasmtime-staged-source-build, validation-guest-build, validation-worker-build]
       paths: ["experiments/wasm-forge-fixtures -> ../../.cache/wasm-forge-target"]
     - actions: [wasmtime-lock, wasmtime-build, wasmtime-capability-build, wasmtime-resource-build, wasmtime-staged-abi-build, wasmtime-staged-python-build, wasmtime-source-input-build, wasmtime-staged-source-build, validation-worker-build]
       paths: ["experiments/wasmtime-probe -> ../../.cache/wasmtime-probe-target"]
