@@ -43,19 +43,123 @@ def prepare(root: Path) -> None:
         shutil.copytree(root / config["destination"] / "forge", reference / "forge")
         records = []
         models = sorted(fixtures.glob("*/model.py"))
-        if len(models) != 11 or len(items) != 22:
-            raise ValueError("Incomplete Step0040 fixture set")
+        if len(models) != 46 or len(items) != 91:
+            raise ValueError("Incomplete Step0077 frozen fixture set")
+        # These three additional references are explicitly derived/local, not
+        # committed upstream expected IR. Retain the exact chamfer source too.
+        enum_source = (fixtures / "component_enum_chamfer/model.py").read_text(encoding="utf-8")
+        prefix, separator, final = enum_source.rpartition("\nmodel = ")
+        if not separator or final.strip() != "CornerBracket(inner_corner_type=CornerType.CHAMFER)":
+            raise ValueError("Unexpected frozen Enum fixture constructor")
+        for name, constructor in (("component_enum_fillet", "CornerBracket()"),
+                                  ("component_enum_sharp", "CornerBracket(inner_corner_type=CornerType.SHARP)")):
+            path = fixtures / name / "model.py"
+            path.parent.mkdir()
+            path.write_text(prefix + "\nmodel = " + constructor + "\n", encoding="utf-8")
+            models.append(path)
+        path = fixtures / "component_int_enum" / "model.py"
+        path.parent.mkdir()
+        shutil.copyfile(root / "runtime/fixtures/component_int_enum.py", path)
+        models.append(path)
+        models.sort()
+        if len(models) != 49:
+            raise ValueError("Incomplete Step0077 reference cases")
         for model in models:
-            expected = yaml.safe_load(model.with_name("expected-ir.yml").read_text(encoding="utf-8"))
             observed = _compile(reference, model)
-            if observed != expected:
-                raise ValueError(f"Independent CPython IR mismatch: {model.parent.name}")
+            if model.parent.name == "bolted_flange":
+                contract = json.loads(model.with_name("geometry-contract.json").read_text(encoding="utf-8"))
+                verify_flange_intent(observed, contract)
+            elif model.parent.name.startswith("component_enum_"):
+                verify_enum_intent(observed, model.parent.name.removeprefix("component_enum_"))
+            elif model.parent.name == "component_int_enum":
+                verify_int_enum_intent(observed)
+            else:
+                expected = yaml.safe_load(model.with_name("expected-ir.yml").read_text(encoding="utf-8"))
+                if observed != expected:
+                    raise ValueError(f"Independent CPython IR mismatch: {model.parent.name}")
             records.append({"name": model.parent.name,
                             "source": model.read_bytes().decode("utf-8"),
                             "expected_ir": observed})
             print(f"CPython reference verified: {model.parent.name}", flush=True)
         result_path.write_text(json.dumps({"forge": source["commit"], "cases": records}, indent=2),
                                encoding="utf-8")
+
+
+def verify_flange_intent(ir: dict, contract: dict) -> None:
+    """Check independent authored intent; geometry contract is not expected IR."""
+    def require(condition, label):
+        if not condition:
+            raise ValueError(f"Bolted flange reference intent mismatch: {label}")
+
+    require(ir["type"] == "model" and len(ir["objects"]) == 1, "one root")
+    params = ir["parameters"]
+    require(len(params) == len(contract["parameters"]), "parameter count")
+    for p in params:
+        expected = contract["parameters"][p["name"]]
+        require(p["type"] == "parameter" and p["unit"] == expected["unit"]
+                and p["expression"] == {"type": "literal", "value": expected["value"]},
+                p["name"])
+    require({p["name"] for p in params} == set(contract["parameters"]), "parameter identities")
+    bore = ir["objects"][0]["geometry"]
+    require(bore["type"] == "hole" and bore["depth"] == "through_all"
+            and bore["face"] == "top" and bore["diameter"]["name"] == "bore_diameter_mm",
+            "final through bore on composite top")
+    join = bore["source"]["geometry"]
+    require(join["type"] == "boolean" and join["operation"] == "join", "hub join")
+    pattern = join["left"]["geometry"]
+    require(pattern["type"] == "body_pattern" and pattern["kind"] == "circular"
+            and pattern["direction"] == [0, 0, 1]
+            and pattern["counts"][0]["name"] == "bolt_count"
+            and pattern["source_step"] == 0, "direct applied circular pattern")
+    bolt = pattern["source"]["geometry"]
+    require(bolt["type"] == "hole" and bolt["depth"] == "through_all"
+            and bolt["diameter"]["name"] == "bolt_diameter_mm" and bolt["face"] == "top",
+            "bolt hole")
+    require(bolt["source"]["geometry"]["type"] == "cylinder", "flange cylinder")
+    attach = join["right"]["geometry"]
+    require(attach["type"] == "attachment" and attach["target"]["name"] == "top"
+            and attach["target"]["owner"] == join["left"]
+            and attach["child"]["name"] == "bottom"
+            and attach["child"]["owner"]["geometry"]["type"] == "cylinder"
+            and attach["surface_offset"] == [0, 0], "unresolved hub on live composite TOP")
+
+
+def verify_enum_intent(ir: dict, variant: str) -> None:
+    def require(condition, label):
+        if not condition:
+            raise ValueError(f"Enum {variant} reference intent mismatch: {label}")
+
+    require(ir["type"] == "model" and len(ir["objects"]) == 1, "one component")
+    component, = ir["objects"]
+    require(component["type"] == "component" and len(component["objects"]) == 1, "one body")
+    geometry = component["objects"][0]["geometry"]
+    if variant == "sharp":
+        require(ir.get("parameters", []) == [] and geometry["type"] == "box", "no modifier or parameter")
+    else:
+        expected = {"type":"parameter","name":"inner_corner_size_mm","unit":"mm",
+                    "expression":{"type":"literal","value":4}}
+        require(variant in ("fillet","chamfer") and ir["parameters"] == [expected],
+                "only reachable numeric dimension")
+        require(geometry["type"] == "edge_modifier" and geometry["kind"] == variant
+                and geometry["size"] == expected, "selected modifier")
+        geometry = geometry["source"]["geometry"]
+    require(geometry["type"] == "box" and [geometry[k] for k in ("length","width","height")] == [60,40,12],
+            "literal base box")
+
+
+def verify_int_enum_intent(ir: dict) -> None:
+    if ir["type"] != "model" or ir.get("parameters", []) != [] or len(ir["objects"]) != 1:
+        raise ValueError("IntEnum must remain a Python value, not a CAD parameter")
+    parent, = ir["objects"]
+    children = parent["objects"]
+    if parent["type"] != "component" or len(children) != 2:
+        raise ValueError("Unexpected nested IntEnum component structure")
+    for child,length in zip(children,(20,10),strict=True):
+        if child["type"] != "component" or len(child["objects"]) != 1:
+            raise ValueError("Unexpected IntEnum child")
+        g=child["objects"][0]["geometry"]
+        if g["type"]!="box" or [g[k] for k in ("length","width","height")] != [length,10,10]:
+            raise ValueError("IntEnum selected wrong child geometry")
 
 
 def _compile(reference: Path, model: Path) -> dict:

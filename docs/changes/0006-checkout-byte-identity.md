@@ -1,5 +1,6 @@
 # Change 0006 — Cross-platform checkout byte identity
 
+
 ## Motivation
 
 Qualified Native run 46921703050 produced identical resolved registry/git dependencies, upstream source blobs, compatibility patches and 11 CPython IR references on Linux and Windows. The three local frozen _forge_runtime Python files and committed lock bytes differed only in checkout line endings (CRLF versus LF). This is not a runtime correctness failure, but it makes byte-level provenance across operating systems harder to compare.

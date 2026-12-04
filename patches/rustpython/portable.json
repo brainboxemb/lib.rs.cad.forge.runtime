@@ -80,5 +80,27 @@
       }
     ],
     "blob": "1f31258ce361c945f4e370a6b44efa3277911ecd"
+  },
+  {
+    "path": "fnmatch.py",
+    "blob": "10e1c936688d8f84c87977ed592c4beaf88e4336",
+    "edits": [
+      {
+        "old": "import os\nimport posixpath\n",
+        "new": ""
+      },
+      {
+        "old": "    name = os.path.normcase(name)\n",
+        "new": "    import os\n    name = os.path.normcase(name)\n"
+      },
+      {
+        "old": "    result = []\n    pat = os.path.normcase(pat)\n",
+        "new": "    import os\n    import posixpath\n    result = []\n    pat = os.path.normcase(pat)\n"
+      },
+      {
+        "old": "    \"\"\"Construct a list from those elements of the iterable NAMES that do not match PAT.\"\"\"\n    pat = os.path.normcase(pat)",
+        "new": "    \"\"\"Construct a list from those elements of the iterable NAMES that do not match PAT.\"\"\"\n    import os\n    import posixpath\n    pat = os.path.normcase(pat)"
+      }
+    ]
   }
 ]

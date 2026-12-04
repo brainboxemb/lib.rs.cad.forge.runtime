@@ -4,7 +4,37 @@ All notable changes to the shared Forge runtime are recorded here. No published 
 
 ## [Unreleased]
 
+### Documentation
+- Establish a numbered change index, separate agent handoff, roadmap, design and developer manual (#83).
+- Add MIT licensing for project-owned source; upstream notices and release packaging audit remain separate.
+
+### Added
+- Experimental top-hole mode for literal rectangular plates: up to eight separated through holes or 90-degree countersinks, with analytic measurement and no publication (#71).
+- Explicit experimental staged length-parameter callback mode; typed declarations and Box references, with publication still denied (#64).
+- Experimental typed literal length declarations and direct-reference Box decoding; no additional CAD callback authority yet (#64).
+- Reusable experimental Wasmtime host and typed CAD callback adapter boundary, shared by existing WAT and Forge Python gates (#50).
+- Experimental zero-import WASM source-input ABI using the shared frozen Forge VM; host-provided in-memory source, no CAD or production execution permission (#48).
+- Opt-in fixed Forge Python staging callback experiment under Wasmtime, with shared restricted ABI and synthetic peer (#41); no actual CAD or arbitrary-source execution.
+- Fixed Wasmtime staging callback ABI qualification with bounded memory, synthetic peer, and shared exact Box transaction policy (#39). Fixed WAT only; no Python or actual CAD callback.
+- Fixed post-bootstrap Python resource qualification in Wasmtime: fuel, epoch, memory limiter and recursion outcomes with fresh-store recovery (#33). Experimental Linux scope only.
+- Fixed Python capability-denial qualification under Wasmtime: seven host-access probes and independent filesystem/socket assertions, preserving all 40 reference cases (#31). Linux experimental scope only.
+- Fixed WASM diagnostics, Unicode and bounded output (#26), plus isolated Wasmtime 48.0.10 Linux qualification against all 40 reference cases and five engine resource/import canaries (#28). No arbitrary-source or production sandbox claim.
+- Isolated fixed-source WASM bootstrap and 32-case Forge Step0056 IR parity experiment (#22, #24). Separate locks and explicit profiles; no production sandbox or arbitrary source execution.
+
+### Changed
+- Candidate Step0077 inventory: preserve all existing fixture blobs and add eight qualified upstream models; native and WASM gates required before consumer migration (#54).
+- Experimental zero-import WASM syntax-only check: compile authored Python without executing it, report compiler diagnostics separately from Forge model evaluation (#55).
+- Extract the zero-import source validator as a reusable serial Wasmtime host interface (#55).
+- Freeze Forge DEV Step0063 Enum/IntEnum component inputs; native Linux/Windows and fixed WASM resource gates qualified (#45).
+- Freeze Forge DEV Step0062 including composite TOP and independent Bolted Flange reference; native Linux/Windows and fixed WASM resources qualified (#43).
+- Freeze Forge DEV Step0061 (158 Python modules, 36 IR pairs), native Linux/Windows and fixed WASM resource qualification (#37).
+- Upgrade frozen Forge DEV to Step0056, including nullable embedded feature diagnostics, Hole and named-edge changes (#20).
+- Upgrade frozen Forge DEV to Step0052 with native Hole and deferred face-reference fixes (#16).
+
+- Frozen Forge DEV snapshot updated to Step0050, including curved and straight slots, new primitives and parameter publication; exact qualification pending (#13).
+
 ### Fixed
+- Retry transient pinned-source transport failures with bounded backoff, without retrying content mismatches or changing exact source verification (#67).
 - Enforce LF for tracked text files and validate local build input bytes, so frozen runtime source hashes and Cargo.lock are identical across native platforms ([#6](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/issues/6)). Linux and Windows qualification passed in 46926392899.
 
 ## Initial native foundation — 2026-12-02

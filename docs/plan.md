@@ -1,33 +1,16 @@
 # Development plan
 
-| Step | Scope | Acceptance |
+Current forward roadmap; GitHub issues track work, [changes](changes/README.md) track design, [log](log.md) tracks history. Status is scoped to the integrated development baseline, not a release claim.
+
+| Milestone | Status | Acceptance / dependencies |
 | --- | --- | --- |
-| 0001A | Generic CI and build controller, exact plugin source inventory | Linux fast tests, no interpreter compile |
-| 0001B | Portable runtime crate, minimal RustPython and same frozen stdlib | Linux native runtime tests, shared source/IR/log/diagnostics and stub host |
-| 0001C | WASM build and plugin adapter | Preserve fixed-fixture sandbox, existing 39-case host gate and rollback |
-| 0001D | Native Remote adapter | Same crate/source/IR, actual CAD and desktop qualification |
-| 0001E | Release | Explicit native and WASM qualification, versioned consumer pins |
+| Native shared contract / pinned sources | Integrated, trusted preview | Locked native parity, diagnostic and host tests; retain until WASM migration |
+| WASM bootstrap, bounded source and validation | Integrated experimental | Zero-import syntax/IR, resource and recovery gates, Linux/Windows worker acceptance |
+| Repository usability (#83) | In progress | Numbered changes, handoff/plan/design/manual, MIT and notices, independent examples, qualified main promotion |
+| Generic named WASM callback (#73/#79) | Experimental bridge integrated | Version-bound allowlist/schema, ownership, deadlines, malformed reply/ABI negatives; no model-specific production policy |
+| Public host library (#73, Remote #157) | In progress | Separate reusable host/validation from test harness, compare process containment, qualify direct consumer |
+| Real CAD generic execution | Pending | Same ForgeScript path for Box/parameters/holes/sketch/extrude/booleans; independent geometry, rollback and publication gates |
+| Plugin migration | Pending | Current WIT version, command grants, resource and rollback acceptance |
+| Versioned releases (#83) | Pending | Qualified scope on main, SemVer/tag, compatibility and source/guest identities, notices, reproducible artifacts; explicit release authorization |
 
-Do not start a cross-platform gate until Linux succeeds. Known source-location failure is tracked separately and remains strict. No production release or consumer migration has been authorized yet.
-
-Step0001A: fast gate passed twice (46897411687, 46897816003), Linux only. Verified Cargo.lock committed; normal builds cannot generate a new lock. Next: isolated 0001B native interpreter gate. No WASM/Remote/plugin qualification claimed.
-
-0001B current: common Native interpreter, IR, parameter, output and scripted host execution/denial passed in 46900353902. Strict diagnostics still fails. Investigate pinned upstream fixes using the separate diagnostics profile; do not treat that result as a green runtime gate. Next, decide a compatible shared interpreter upgrade/backport before qualifying WASM and consumer adapters.
-
-Preview order clarified 2026-12-02: prioritize native shared runtime → Remote real CLI geometry → Linux desktop → Windows preview. WASM/plugin adaptation can follow the native preview; both adapters must qualify before the shared production release. The 0.6.0 candidate passed 11/11 embedded IR models and 4/5 strict diagnostic cases; try the immutable upstream syntax-range fix, retain exact diagnostic gate. No production migration or release yet.
-
-0001B native runtime completed on Linux: 46908688816, qualified commit 6f92d9a707adcdb7b1d636072eadffe4e82152fb, 7/7 Rust tests including 11/11 original model IR parity, 5/5 raw AST cases and 5/5 strict Forge diagnostic cases. Proceed to native Remote adapter/preview in its repository. WASM and production release remain open.
-
-2026-12-02 — Native Remote consumer full Linux qualification passed at Remote commit f519ae5f, run 46918635316, using the unchanged qualified runtime pin 6f92d9a707adcdb7b1d636072eadffe4e82152fb. Independent real SolidCraft measurement, original-tab preservation, invalid-source revision check and GUI screenshots passed. Windows platform qualification is running in that Remote workflow. This is native consumer evidence, not standalone WASM/plugin qualification or a library release. Keep the existing consumer pin until a new qualified runtime revision is explicitly needed.
-
-2026-12-02 — Windows Remote job 143595088286 in run 46918635316 failed only at compiling RustPython host_env (wmi.rs imports feature-disabled ctypes). Upstream #9000 fixes exactly this at a38bf3b54f78e3346f5a64e8b1201caeea4cc14b, five commits after the parser fix. See docs/changes/0005-windows-host-env.md. New pin candidate preserves all source blobs and registry dependency versions; qualify common runtime on Linux then Windows before updating Remote. No ctypes/host capability expansion.
-
-2026-12-02 — Shared candidate be6f6c7 Linux green in 46920300543 (7/7 Rust tests, 11/11 CPython references, strict diagnostics; artifact 15627241781). Independently compared old/new evidence ZIPs: only git identity changed in the 279-package lock, all 185 frozen .py file hashes, patch evidence and 11 IR references identical. Upstream run 37637763008 also passed its explicit Windows host_env-without-ctypes check. Windows job 143600814771 now compiled the actual runtime successfully with --locked; all 10 controller tests and 11 CPython references passed, raw AST and contract passed, but five embedded tests failed at import encodings: missing encodings._win_cp_codecs, required unconditionally on sys.platform == 'win32'. Add three exact upstream Windows codec modules (mandatory helper plus mbcs/oem wrappers for native Windows codec APIs) to the shared, OS-independent frozen inventory; retain every existing blob and compatibility patch. Add actual Windows cp1252 and mbcs/oem ASCII round-trip assertions to the existing imports test. No new Rust dependency or capability change. Retry Linux then Windows. Remote pin remains on old qualified revision until the exact corrected runtime passes both.
-
-2026-12-02 — Native Windows repair and codecs fully qualified at 9ae31c56bcc7a5ff561f39621c04bdc9aa6b1840 in run 46921703050, Linux job 143604689208 and Windows job 143605491313. Both passed 10 controller tests, 7/7 Rust tests including 11/11 CPython reference models, five raw AST cases and five strict Forge diagnostics. Windows codec round-trip assertions passed as part of portable_imports_and_host_scope. Evidence artifacts 15627802229 (Linux) and 15627407821 (Windows). Remote now pins this exact commit for full Linux + Windows portable preview qualification. Reset routine library build selection to fast; no runtime source or dependency change in this evidence update. WASM/plugin and production release remain separate.
-
-2026-12-02 — Maintainer corrected integration cadence: use meaningful independently qualified PRs and promote stable milestones regularly, not a single draft spanning the roadmap. Native foundation PR #1 squash merged into dev at d1804587821ca1c8f99009304dd0ba388f6b7b78; tree byte-identical to final qualified documentation head 4b868de8. Promotion PR #3 targets main separately. Current Remote run retains the exact 9ae31c5 runtime pin. Preserve its reachability until a deliberate permanent-lane pin migration. Next features (WASM/plugin and release) are separate milestones; main Native scope does not imply their qualification.
-
-2026-12-02 — Native foundation now in main f616d408 and dev d180458; promotion fast gate 46924162715 passed. Governance PR #4 is merged. Start an independent cross-platform checkout-byte reproducibility milestone from current dev (Change 0006) while Remote qualifies its staging-path repair. Existing Remote pin remains 9ae31c5. No new dependency or runtime semantics change; compare exact evidence on both OSes before integrating.
-
-2026-12-02 — Checkout reproducibility run 46926392899 passed Linux and Windows. Independently downloaded both evidence archives (15630538865 / 15632385528), checked ZIP CRC and compared parsed sources.json and ir-references.json: identical across OSes, including all frozen file hashes and reference cases. Exact Cargo.lock SHA-256 also identical (1632a5d9b090ee8964286ef1a2e658621853f0109cc3e2fd094d5b036fe57400). JSON container bytes may differ by serialization line endings; their parsed content is identical. Maintainer requests issue-first normal branches and root changelog. Linked existing qualified PR #5 to issue #6, preserving its already successful evidence instead of replacing it. Added CHANGELOG.md and updated AGENTS.md; new work uses issue-number branches. Return routine build selection to fast; no runtime source or dependency change. Remote pin remains unchanged.
+Use focused fast CI for documentation/core work, targeted runtime and extended gates for integration and promotion. Linux/Windows scope and exact evidence must be recorded; do not infer general security or production support from fixture success.

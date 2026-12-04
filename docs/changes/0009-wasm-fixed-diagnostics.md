@@ -1,0 +1,6 @@
+# Change 0009 — Fixed WASM diagnostic parity (#26)
+
+
+Extend the qualified 32-case fixture experiment with five native diagnostic contracts, independent CPython raw AST positions, Unicode and bounded logging. The fixed guest still accepts only an index and seed, never source input or CAD calls; host expectations are not compiled into the guest. Preserve exact lock, source inventory and export restrictions. Run all 40 cases under Node; no production sandbox qualification.
+
+2026-12-03 — #26 fixed WASM diagnostic/Unicode gate PASSED 47066330704 job 144114154140, exact code head 6c07267f1ac4f812fc75db03bf377d9b7c8d151f. Independently verified evidence 15699529651: ZIP CRC clean, all 40/40 cases passed (32 IR, 5 strict diagnostics, raw CPython AST source positions, Unicode, bounded output). Zero imports, exact four exports. SHA-256 db37105a7694e4ddf60a4d3979a6a2baee54289281a15fe03731fc7abba88e7b (65,548,615 bytes), reference SHA c87784f48e5fc6509c9be6dedfae9cbe5812bd7da10e0d92d5a0e870ee9b2e4c, lock unchanged bffb06fad56d023f3909085d6a6288f3d92af1f7e7976d8ab1b55a441a612934. Max observed linear memory 41,549,824 bytes, total calls 36.33s in Node 24.22.3. No arbitrary source, real CAD, Wasmtime or production sandbox qualification. Restore fast selection; next isolated Wasmtime engine and resource-negative probe.

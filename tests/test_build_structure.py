@@ -2,6 +2,7 @@
 from pathlib import Path
 import tempfile
 import unittest
+import yaml
 
 from buildctl.configuration import read_config
 from buildctl.ci_support import runner_plan, write_outputs
@@ -43,6 +44,8 @@ class StructureTests(unittest.TestCase):
         plan = runner_plan(Path("."), config, base)
         self.assertFalse(plan["rust_enabled"])
         self.assertEqual(plan["cache_paths"], [])
+        self.assertEqual(plan["shared_input_paths"], [])
+        self.assertEqual(plan["shared_input_key"], "")
         self.assertEqual(plan["artifact_paths"], [])
         self.assertIn("build/", plan["evidence_paths"])
         with tempfile.TemporaryDirectory() as directory:
@@ -50,3 +53,62 @@ class StructureTests(unittest.TestCase):
             write_outputs(output, plan)
             self.assertIn("matrix=[]", output.read_text())
             self.assertIn("rust_enabled=false", output.read_text())
+
+    def test_parallel_jobs_and_aggregate_gate(self):
+        workflow = yaml.safe_load(Path(".github/workflows/ci.yml").read_text(encoding="utf-8"))
+        triggers = workflow.get("on", workflow.get(True))
+        self.assertEqual(triggers["pull_request"]["types"], ["opened", "synchronize", "reopened"])
+        self.assertEqual(triggers["push"]["branches"], ["dev"])
+        jobs = workflow["jobs"]
+        self.assertEqual(jobs["verify"]["needs"], "plan")
+        self.assertEqual(jobs["qualify"]["needs"], "plan")
+        self.assertEqual(set(jobs["result"]["needs"]), {"plan", "verify", "qualify"})
+        self.assertEqual(jobs["result"]["name"], "ci")
+        self.assertEqual(jobs["result"]["if"], "always()")
+        self.assertEqual(jobs["qualify"]["strategy"]["fail-fast"], False)
+
+    def test_cache_paths_and_workspaces_are_action_scoped(self):
+        config = read_config(Path("build.yml"))
+        base = {"profile":"plan","actions":["validate"],"matrix":[],
+                "secondary_profile":"","cache_lane":"plan"}
+        plan = runner_plan(Path("."), config, base)
+        self.assertEqual(plan["rust_workspaces"], [". -> target"])
+        self.assertEqual(plan["cache_paths"], [])
+        build = runner_plan(Path("."), config, {**base, "actions":
+            ["prepare-forge", "wasmtime-source-input-build"]})
+        self.assertEqual(build["cache_paths"], [".cache/python-sources"])
+        self.assertIn("experiments/wasm-forge-fixtures -> ../../.cache/wasm-forge-target", build["rust_workspaces"])
+        self.assertIn("experiments/wasmtime-probe -> ../../.cache/wasmtime-probe-target", build["rust_workspaces"])
+        self.assertNotIn(".cache", build["cache_paths"])
+        self.assertIn("wasmtime-resource-build", config["profiles"][config["extended_profile"]]["actions"])
+
+    def test_shared_input_cache_exact_identity_independent_of_lane(self):
+        config = read_config(Path("build.yml"))
+        config["runner"]["shared_input_cache"] = {
+            "name": "worker-test-v1", "actions": ["prepare-validation-test"],
+            "paths": [".cache/test-worker"], "identity": ["toolchain.rust"],
+        }
+        base = {"profile":"test","actions":["prepare-validation-test"],"matrix":[],
+                "secondary_profile":"","cache_lane":"ui"}
+        a = runner_plan(Path("."), config, base)
+        b = runner_plan(Path("."), config, {**base, "cache_lane":"full"})
+        self.assertEqual(a["shared_input_paths"], [".cache/test-worker"])
+        self.assertEqual(a["shared_input_key"], b["shared_input_key"])
+        self.assertEqual(len(a["shared_input_key"]), 64)
+        self.assertNotIn(".cache/test-worker", a["cache_paths"])
+        config["toolchain"]["rust"] = "different-version"
+        c = runner_plan(Path("."), config, base)
+        self.assertNotEqual(a["shared_input_key"], c["shared_input_key"])
+        no_action = runner_plan(Path("."), config, {**base,"actions":["validate"]})
+        self.assertEqual(no_action["shared_input_key"], "")
+        self.assertEqual(no_action["shared_input_paths"], [])
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "outputs"
+            write_outputs(output, a)
+            self.assertIn("shared_input_key=" + a["shared_input_key"], output.read_text())
+            self.assertIn("shared_input_paths<<END_PATHS\n.cache/test-worker", output.read_text())
+        config["runner"]["input_caches"].append(
+            {"actions":["prepare-validation-test"],"paths":[".cache/test-worker"]})
+        with self.assertRaisesRegex(ValueError, "overlap"):
+            runner_plan(Path("."), config, base)
+

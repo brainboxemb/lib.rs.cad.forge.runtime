@@ -6,3 +6,9 @@ pub use contract::{Host, HostError, Request, RuntimeError, MAX_SOURCE_BYTES};
 mod interpreter;
 #[cfg(feature = "interpreter")]
 pub use interpreter::{compile, execute};
+
+pub mod staged_box;
+
+pub mod staged_parameters;
+
+pub mod staged_holes;

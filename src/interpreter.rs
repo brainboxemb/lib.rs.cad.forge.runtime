@@ -130,6 +130,9 @@ import encodings
 import ast, json, math, contextlib, contextvars, dataclasses, enum, typing
 from _io import BytesIO, StringIO
 from forge import Box, Sketch, Component
+from fnmatch import fnmatchcase
+assert fnmatchcase('Edge12', 'Edge*')
+assert not fnmatchcase('edge12', 'Edge*')
 from _forge_host import call
 assert ast.parse("a=1")
 assert math.sqrt(9) == 3
@@ -222,7 +225,7 @@ result = json.dumps({"ok":True})
         let text = std::fs::read_to_string(path).expect("Run the references action before runtime tests");
         let data: Value = serde_json::from_str(&text).unwrap();
         let cases = data["cases"].as_array().unwrap().clone();
-        assert_eq!(cases.len(), 11);
+        assert_eq!(cases.len(), 49);
         let failures = std::thread::Builder::new().stack_size(32 * 1024 * 1024).spawn(move || {
             let mut failures = Vec::new();
             for case in cases {

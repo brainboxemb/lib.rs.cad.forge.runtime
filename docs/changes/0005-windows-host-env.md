@@ -1,5 +1,6 @@
 # Change 0005 — Windows minimal host_env upstream correction
 
+
 ## Evidence and decision
 
 Remote preview run 46918635316 passed Linux full at f519ae5f, including exact desktop geometry and packaging. Windows job 143595088286 passed 10 controller tests, 8 core tests (Unix-only symlink case excluded), 2 stdio tests and frozen source preparation, but failed compiling rustpython-host_env: five E0432/E0433 errors in wmi.rs refer to the optional ctypes module despite no ctypes feature.
