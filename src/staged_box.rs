@@ -370,6 +370,36 @@ mod tests{
         assert_eq!(wrong.engine_finished(true),Err(Failure::Host));
     }
     #[test]
+    fn hole_mode_requires_confirmed_hole_and_refuses_publication(){
+        const HOLE:&[u8]=br#"{"targets":["FixtureBody"],"position":[0,0,5],"direction":[0,0,-1],"diameter":6}"#;
+        const ACK:&[u8]=br#"{"created_bodies":[],"changed_bodies":["FixtureBody"],"removed_bodies":[],"bodies":["FixtureBody"],"feature":1}"#;
+        let mut t=BoxTransaction::with_top_holes(binding());
+        t.begin("solid.box",BOX).unwrap();
+        t.complete(Ok(BODY)).unwrap();
+        assert_eq!(t.begin("inspect.measure",b"{}").unwrap_err(),Failure::Sequence);
+
+        let mut t=BoxTransaction::with_top_holes(binding());
+        t.begin("solid.box",BOX).unwrap();
+        t.complete(Ok(BODY)).unwrap();
+        assert!(matches!(t.begin("solid.hole",HOLE).unwrap().0,StageCommand::Hole(_)));
+        t.complete(Ok(ACK)).unwrap();
+        t.begin("inspect.measure",b"{}").unwrap();
+        let mut measured:Value=serde_json::from_slice(MEASURE).unwrap();
+        let volume=24000.-90.*std::f64::consts::PI;
+        measured["bodies"][0]["volume_mm3"]=serde_json::json!(volume);
+        t.complete(Ok(&serde_json::to_vec(&measured).unwrap())).unwrap();
+        t.engine_finished(true).unwrap();
+        let mut actual=observed();actual.volume_mm3=volume;
+        assert_eq!(t.authorize(&binding(),&actual).err(),Some(Failure::Policy));
+
+        let mut t=BoxTransaction::with_top_holes(binding());
+        t.begin("solid.box",BOX).unwrap();
+        t.complete(Ok(BODY)).unwrap();
+        t.begin("solid.hole",HOLE).unwrap();
+        assert_eq!(t.complete(Ok(b"{}")),Err(Failure::Host));
+        assert_eq!(t.begin("solid.hole",HOLE).unwrap_err(),Failure::Host);
+    }
+    #[test]
     fn successful_transaction_requires_independent_measurement_and_exact_binding(){
         let mut t=BoxTransaction::new(binding());
         complete_fixture(&mut t);
