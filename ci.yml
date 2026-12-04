@@ -116,6 +116,7 @@ actions:
     needs: [validate]
     command: [python, -m, buildctl.diagnostics]
 profiles:
+  native-profile-comparison-windows: {actions: [validate], platforms: [linux, windows], secondary_profile: native-profile-comparison, cache: plan}
   native-profile-comparison: {actions: [runtime-host-repeat], platforms: [linux], cache: runtime}
   plan: {actions: [validate], platforms: [linux], cache: plan}
   fast: {actions: [unit], platforms: [linux], cache: core}
