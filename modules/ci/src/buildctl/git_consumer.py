@@ -97,6 +97,8 @@ def main():
             subprocess.run(command, cwd=consumer, env=env, check=True, timeout=600 if args.replay or args.payload_audit or args.project_candidate else 300)
             if args.project_candidate:
                 verify_project(json.loads(project_report.read_text(encoding="utf-8")), project_identity)
+                from .project_catalog import verify as verify_catalog
+                verify_catalog(json.loads((OUT / "project-catalog-parity.json").read_text(encoding="utf-8")),project_identity)
                 verify_project_execution(json.loads((OUT / "project-execution-candidate.json").read_text(encoding="utf-8")),
                     project_identity, json.loads((OUT / "project-v2-single-source.json").read_text(encoding="utf-8")))
             verify_execution(json.loads(execution_report.read_text(encoding="utf-8")), execution["identity"]["sha256"])

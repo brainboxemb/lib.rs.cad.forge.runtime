@@ -65,7 +65,8 @@ pub fn qualify(v1:&mut SourceValidator,baseline:&Value,manifest_path:PathBuf,out
         ("guest_sha256",manifest["guest_sha256"].clone()),("runtime_revision",manifest["runtime_revision"].clone()),
         ("forge_revision",manifest["forge_revision"].clone()),("cases",Value::Array(rows)),
     ]);
-    fs::write(output,report.to_string()).map_err(string)?;
+    fs::write(&output,report.to_string()).map_err(string)?;
+    qualify_catalog(&mut validator,&manifest,output.parent().ok_or("Missing report directory")?)?;
     Ok(())
 }
 fn parity(value:&Value,baseline:&Value)->Result<(),String>{
@@ -80,3 +81,45 @@ fn object<const N:usize>(entries:[(&str,Value);N])->Value{
 }
 fn field<'a>(value:&'a Value,key:&str)->Result<&'a str,String>{value[key].as_str().ok_or_else(||format!("Missing {key}"))}
 fn string(e:impl std::fmt::Display)->String{e.to_string()}
+
+fn qualify_catalog(validator:&mut SourceValidator,manifest:&Value,dir:&std::path::Path)->Result<(),String>{
+    let data:Value=fs::read_to_string(dir.join("project-catalog-input.json")).map_err(string)?.parse().map_err(string)?;
+    let mut rows=Vec::new();
+    for fixture in data["cases"].as_array().ok_or("Missing actual catalog cases")?{
+        let name=field(fixture,"name")?;
+        let mut modules=Vec::new();
+        for row in fixture["modules"].as_array().ok_or("Missing project modules")?{
+            let module=field(row,"name")?.to_owned();
+            modules.push(match field(row,"kind")?{
+                "namespace"=>ProjectModule::Namespace{name:module},
+                "module"=>ProjectModule::Module{name:module,source:field(row,"source")?.to_owned()},
+                _=>return Err("Unexpected catalog module kind".into()),
+            });
+        }
+        let project=ProjectSource::new(field(fixture,"entry_path")?.to_owned(),field(fixture,"entry_source")?.to_owned(),modules).map_err(string)?;
+        let syntax=validator.check_project_syntax(&project).map_err(string)?;
+        if syntax.result["ok"]!=true||syntax.result["files_checked"]!=2{
+            return Err(format!("{name}: actual catalog syntax failed: {}",syntax.result));
+        }
+        let result=validator.evaluate_project_ir(&project).map_err(string)?;
+        if result.result["ok"]!=true{
+            return Err(format!("{name}: actual catalog validation failed: {}",result.result));
+        }
+        println!("Actual modular catalog {name}: source={}, wire={}, result={}, fuel={}, ms={}",
+            project.source_bytes(),project.encode().len(),result.result.to_string().len(),result.fuel_used,result.milliseconds);
+        rows.push(object([
+            ("name",Value::from(name)),("source_bytes",Value::from(project.source_bytes())),
+            ("wire_bytes",Value::from(project.encode().len())),("syntax",syntax.result),
+            ("fuel_used",Value::from(result.fuel_used)),("milliseconds",Value::from(result.milliseconds as u64)),
+            ("result",result.result),
+        ]));
+    }
+    let report=object([
+        ("scope",Value::from("actual modular catalog source IR; no CAD")),
+        ("catalog",data["catalog"].clone()),("guest_sha256",manifest["guest_sha256"].clone()),
+        ("runtime_revision",manifest["runtime_revision"].clone()),("forge_revision",manifest["forge_revision"].clone()),
+        ("cases",Value::Array(rows)),
+    ]);
+    fs::write(dir.join("project-catalog-parity.json"),report.to_string()).map_err(string)?;
+    Ok(())
+}

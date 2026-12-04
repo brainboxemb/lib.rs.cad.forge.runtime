@@ -51,6 +51,8 @@ def prepare():
                                 FORGE_PROJECT_VALIDATION_GUEST=str(module),
                                 FORGE_PROJECT_EXECUTION_GUEST=str(executable_guest)),
                        check=True, timeout=600)
+        from .project_catalog import prepare as prepare_catalog
+        prepare_catalog()
         return manifest, identity
     finally:
         if (ROOT / "Cargo.lock").read_bytes() != lock:
