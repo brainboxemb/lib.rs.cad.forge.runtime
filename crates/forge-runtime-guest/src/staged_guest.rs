@@ -11,7 +11,11 @@ pub(crate) mod _forge_host {
 
     #[pyfunction]
     fn call(name: String, args: String, vm: &VirtualMachine) -> PyResult<String> {
-        let mut output = vec![0u8; 65536];
+        #[cfg(not(feature="large-payload"))]
+        let capacity=65536;
+        #[cfg(feature="large-payload")]
+        let capacity=super::super::transport_config::capacity().ok_or_else(||vm.new_runtime_error("Missing trusted transport configuration"))?;
+        let mut output = vec![0u8; capacity];
         // SAFETY: this is a synchronous wasm32 import. All buffers are live,
         // disjoint and not moved for the call. The host independently checks
         // all ranges, lengths, name, command schema, capacity and transaction state.

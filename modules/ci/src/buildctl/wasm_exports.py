@@ -6,12 +6,15 @@ ABI = {"memory": 2, "forge_fixed_fixture": 0, "forge_fixed_result_len": 0, "forg
 SOURCE_ABI = {name:kind for name,kind in ABI.items() if name!="forge_fixed_fixture"}
 SOURCE_ABI.update(forge_source_prepare=0,forge_source_run=0)
 SOURCE_CHECK_ABI = dict(SOURCE_ABI, forge_source_check=0)
+TRANSPORT_ABI = dict(SOURCE_ABI, forge_transport_configure=0)
 
 
-def restrict_exports(raw: bytes, *, source_input: bool = False, source_check: bool = False) -> tuple[bytes, list[dict]]:
+def restrict_exports(raw: bytes, *, source_input: bool = False, source_check: bool = False, transport: bool = False) -> tuple[bytes, list[dict]]:
     if source_check and not source_input:
         raise ValueError("Syntax check requires source input")
-    allowed = SOURCE_CHECK_ABI if source_check else SOURCE_ABI if source_input else ABI
+    if transport and (not source_input or source_check):
+        raise ValueError("Transport candidate requires execution source ABI")
+    allowed = TRANSPORT_ABI if transport else SOURCE_CHECK_ABI if source_check else SOURCE_ABI if source_input else ABI
     if raw[:8] != b"\x00asm\x01\x00\x00\x00":
         raise ValueError("Expected core WASM version 1")
     out = bytearray(raw[:8])
