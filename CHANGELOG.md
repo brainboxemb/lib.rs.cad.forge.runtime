@@ -4,6 +4,10 @@ All notable changes to the shared Forge runtime are recorded here. No published 
 
 ## [Unreleased]
 
+### Documentation
+- Establish a numbered change index, separate agent handoff, roadmap, design and developer manual (#83).
+- Add MIT licensing for project-owned source; upstream notices and release packaging audit remain separate.
+
 ### Added
 - Experimental top-hole mode for literal rectangular plates: up to eight separated through holes or 90-degree countersinks, with analytic measurement and no publication (#71).
 - Explicit experimental staged length-parameter callback mode; typed declarations and Box references, with publication still denied (#64).
@@ -27,7 +31,6 @@ All notable changes to the shared Forge runtime are recorded here. No published 
 - Upgrade frozen Forge DEV to Step0056, including nullable embedded feature diagnostics, Hole and named-edge changes (#20).
 - Upgrade frozen Forge DEV to Step0052 with native Hole and deferred face-reference fixes (#16).
 
-### Changed
 - Frozen Forge DEV snapshot updated to Step0050, including curved and straight slots, new primitives and parameter publication; exact qualification pending (#13).
 
 ### Fixed
