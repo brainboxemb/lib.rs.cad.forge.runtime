@@ -43,7 +43,7 @@ impl StagePeer<NamedCommand> for Peer{
                 if a.len()!=3{return Err(Failure::Host);}
                 Ok([a[0].as_f64().ok_or(Failure::Host)?,a[1].as_f64().ok_or(Failure::Host)?,a[2].as_f64().ok_or(Failure::Host)?])
             };
-            let (volume,min,max)=match cmd.name(){
+            let (volume,min,max):(f64,[f64;3],[f64;3])=match cmd.name(){
                 "solid.box"=>{
                     let dims=[n("length")?,n("width")?,n("height")?];
                     let min=if p.get("corner").is_some(){xyz("corner")?}else{

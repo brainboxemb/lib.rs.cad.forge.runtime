@@ -15,10 +15,11 @@ const EXPORTS:[&str;4]=["forge_fixed_fixture","forge_fixed_result_len","forge_fi
 const SOURCE_EXPORTS:[&str;5]=["forge_fixed_result_len","forge_fixed_result_ptr","forge_source_prepare","forge_source_run","memory"];
 const MAX_SOURCE:usize=64*1024;
 
-/// A trusted adapter receives only a validated typed operation. It must enforce
+/// A trusted adapter receives only a policy-approved command. It must enforce
 /// the supplied end-to-end deadline (including host transport) and discard its
 /// staging transaction on any failure. A WASM epoch cannot interrupt a blocking
-/// native callback. No raw native command name, filesystem path or document ID.
+/// native callback. Named commands are authorized before dispatch; no guest
+/// filesystem path or document ID is granted by the experimental policies.
 pub trait StagePeer<C=StageCommand>:'static{
     fn call(&mut self,command:C,remaining:Duration)->Result<Vec<u8>,Failure>;
 }
