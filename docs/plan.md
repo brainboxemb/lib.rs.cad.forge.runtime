@@ -8,7 +8,7 @@ Leading development roadmap lives on dev (or an explicitly identified active tra
 | Native shared contract / pinned sources | Root snapshot #112 and S85 #113 integrated; dev extended passed | 53 independent references; native trusted preview only until WASM migration |
 | WASM bootstrap, bounded source and validation | Integrated experimental | Zero-import syntax/IR, resource and recovery gates, Linux/Windows worker acceptance |
 | Repository usability (#83) | In progress | Core docs, examples, source/dependency inventory and UNKNOWN status on main (#92); remaining notice review |
-| Generic named WASM callback (#73/#79) | Change0062 qualified in #114 | One generic policy with version-bound literal Box/Sphere/measure grants, shared callback and synthetic mixed-root execution. Next real adapter/rollback/reopen; no publication grant |
+| Generic named WASM callback (#73/#79) | Change0062 on main #116; Change0063 qualified in #115 | Shared named callback, version-bound Box/Sphere/measure and confirmed length declaration/reference grants; actual source/synthetic mixed-root execution. Next owned-body mutation and real adapter/rollback/reopen; no publication grant |
 | Public host library (#73, Remote #157) | In progress | Separate reusable host/validation from test harness, compare process containment, qualify direct consumer |
 | Real CAD generic execution | Pending | Same ForgeScript path for Box/parameters/holes/sketch/extrude/booleans; independent geometry, rollback and publication gates |
 | Plugin migration | Pending | Current WIT version, command grants, resource and rollback acceptance |

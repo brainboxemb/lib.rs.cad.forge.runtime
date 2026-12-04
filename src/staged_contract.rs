@@ -1,6 +1,10 @@
 //! Shared staged execution failure and strict bounded JSON, independent of geometry.
 use serde_json::{Map,Value};
 
+pub(crate) const MAX_REQUEST:usize=4096;
+pub(crate) const MAX_DIM:f64=1000.0;
+pub(crate) const MAX_COORD:f64=10000.0;
+
 #[derive(Clone,Copy,Debug,PartialEq,Eq)]
 pub enum Failure {Policy,Quota,Timeout,Sequence,Host,Guest,Measurement,Stale}
 

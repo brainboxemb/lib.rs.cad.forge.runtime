@@ -80,8 +80,10 @@ def verify_record(name: str, grant: dict, records: list) -> None:
             if not required <= keys <= set(props):
                 raise ValueError(f"Native field mismatch: {name}")
             for field, kind in fields.items():
-                if kind == "length":
-                    valid = _has_ref(props[field], "LengthExpr") and _length(defs)
+                if kind in ("length", "length_ref"):
+                    valid = (_has_ref(props[field], "LengthExpr") and _length(defs)
+                             and (kind == "length" or any(
+                                 item.get("type") == "string" for item in defs["LengthExpr"]["anyOf"])))
                 elif kind == "point":
                     valid = _has_ref(props[field], "PointExpr3") and _point(defs)
                 else:
@@ -95,6 +97,25 @@ def verify_record(name: str, grant: dict, records: list) -> None:
                or out["properties"][key]["items"].get("type") != "string"
                for key in inventories):
             raise ValueError(f"Invalid native ownership inventories: {name}")
+    elif grant["effect"] == "create_parameter":
+        if variants != [{"name": "identifier", "expression": "length", "unit": "mm"}]:
+            raise ValueError(f"Unreviewed parameter declaration: {name}")
+        if (not required <= {"name", "expression", "unit"}
+                or props["name"].get("type") != "string"
+                or "number" not in props["expression"].get("type", [])
+                or "string" not in props["unit"].get("type", [])
+                or not any("expression" in item.get("required", [])
+                           and "number" in item["properties"]["expression"].get("type", [])
+                           for item in inp.get("anyOf", []))):
+            raise ValueError(f"Missing literal numeric parameter input: {name}")
+        if ("name" not in out.get("required", [])
+                or out["properties"]["name"].get("type") != "string"
+                or not any({"unit", "value", "display_value"} <= set(item.get("required", []))
+                           and "number" in item["properties"]["value"].get("type", [])
+                           and "number" in item["properties"]["display_value"].get("type", [])
+                           and "string" in item["properties"]["unit"].get("type", [])
+                           for item in out.get("anyOf", []))):
+            raise ValueError(f"Missing numeric parameter acknowledgment: {name}")
     elif grant["effect"] == "measure":
         if variants != [{}] or required or not _has_ref(out, "MeasuredBodies"):
             raise ValueError(f"Native measurement selection mismatch: {name}")

@@ -2,7 +2,7 @@
 import copy
 import unittest
 
-from buildctl.staged_source import NAMED_CASES, verify_named
+from buildctl.staged_source import LENGTH_COUNTS, NAMED_CASES, verify_named
 
 
 class NamedSourceTests(unittest.TestCase):
@@ -14,6 +14,8 @@ class NamedSourceTests(unittest.TestCase):
                 guest.update(bodies=bodies, volumes_mm3=volumes, native_calls=len(trace)-1)
             rows.append(dict(name=name, failure=failure, calls=calls, delivered=delivered,
                              trace=trace, guest=guest, finished=failure is None, publication=False))
+            if name in LENGTH_COUNTS:
+                rows[-1]["parameter_count"] = LENGTH_COUNTS[name]
         proof = dict(named_cases=rows, named_backend_mismatch_denied=True)
         self.assertTrue(verify_named(proof))
         for index, key, value in [(0, "publication", True), (1, "trace", []),
