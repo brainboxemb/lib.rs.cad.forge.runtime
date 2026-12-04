@@ -20,6 +20,7 @@ def main():
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument("--replay", action="store_true")
     modes.add_argument("--payload-audit", action="store_true")
+    modes.add_argument("--project-candidate", action="store_true")
     args = parser.parse_args()
     revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     lock = ROOT / "Cargo.lock"
@@ -47,7 +48,7 @@ def main():
         with tempfile.TemporaryDirectory(prefix="forge-consumer-") as directory:
             consumer = Path(directory)
             (consumer / "src").mkdir()
-            for file in ("main.rs", "execution.rs", "replay.rs", "payload.rs"):
+            for file in ("main.rs", "execution.rs", "replay.rs", "payload.rs", "project.rs"):
                 shutil.copyfile(ROOT / "examples/git_consumer" / file, consumer / "src" / file)
             (consumer / "Cargo.toml").write_text(_manifest(ROOT.as_uri(), revision), encoding="utf-8")
             consumer_lock = consumer / "Cargo.lock"
@@ -87,7 +88,15 @@ def main():
                 payload_report.unlink(missing_ok=True)
                 payload_data = prepare_payload(ROOT, payload_input)
                 command.extend(("payload", str(payload_input), str(payload_report)))
-            subprocess.run(command, cwd=consumer, env=env, check=True, timeout=600 if args.replay or args.payload_audit else 300)
+            if args.project_candidate:
+                from .project_candidate import prepare as prepare_project, verify as verify_project
+                project_manifest, project_identity = prepare_project()
+                project_report = OUT / "project-candidate.json"
+                project_report.unlink(missing_ok=True)
+                command.extend(("project", str(project_manifest), str(project_report)))
+            subprocess.run(command, cwd=consumer, env=env, check=True, timeout=600 if args.replay or args.payload_audit or args.project_candidate else 300)
+            if args.project_candidate:
+                verify_project(json.loads(project_report.read_text(encoding="utf-8")), project_identity)
             verify_execution(json.loads(execution_report.read_text(encoding="utf-8")), execution["identity"]["sha256"])
             if args.replay:
                 verify_report(json.loads(replay_report.read_text(encoding="utf-8")), fixture_data, execution["identity"])
