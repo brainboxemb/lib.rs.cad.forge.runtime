@@ -15,3 +15,5 @@ Default Cargo feature is source-input (zero-import syntax/IR guest). Explicit fi
 
 ## Verification
 [PR #103](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/pull/103), [release inventory CI 47327455918](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47327455918) passed 83 Python tests and actual one-lock/three-member source inventory with workspace-inherited metadata. Actual default/explicit fixed and staged guest compilation follows. No release authorization.
+
+[Extended CI 47327657395](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47327657395) passed both platforms. Linux job 523 s, Windows 286 s. The actual default source guest, explicitly selected fixed/staged regressions and worker passed. Next targeted local examples exercise public standalone callers with the default guest; restore fast after that. No dependency or consumer pin change.
