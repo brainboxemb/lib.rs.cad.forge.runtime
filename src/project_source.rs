@@ -85,8 +85,12 @@ impl ProjectSource{
     }
     /// Canonical encoding only, sorted module names; no arbitrary JSON supplied by a caller.
     pub fn encode(&self)->Vec<u8>{
-        serde_json::to_vec(&json!({"schema":1,"entry":{"path":self.entry_path,"source":self.entry_source},
-            "modules":self.modules.iter().map(ProjectModule::to_value).collect::<Vec<_>>()})).expect("string-only project JSON")
+        let mut value=json!({"schema":1,"entry":{"path":self.entry_path,"source":self.entry_source},
+            "modules":self.modules.iter().map(ProjectModule::to_value).collect::<Vec<_>>()});
+        // Cargo consumers can enable serde_json/preserve_order independently
+        // of the frozen guest. Canonical project identity must not depend on it.
+        value.sort_all_objects();
+        serde_json::to_vec(&value).expect("string-only project JSON")
     }
     /// Independently validate canonical bounded guest input. Exact byte equality
     /// after typed reconstruction rejects duplicate keys, aliases and trailing data.
@@ -163,6 +167,10 @@ mod tests{
         let a=project(vec![ns("models"),module("models.helper","x=1")]).unwrap();
         let b=project(vec![module("models.helper","x=1"),ns("models")]).unwrap();
         assert_eq!(a.encode(),b.encode());
+        let expected=br#"{"entry":{"path":"model.py","source":"pass"},"modules":[{"kind":"namespace","name":"models"},{"kind":"module","name":"models.helper","source":"x=1"}],"schema":1}"#;
+        assert_eq!(a.encode().as_slice(),expected);
+        let reordered=br#"{"schema":1,"entry":{"path":"model.py","source":"pass"},"modules":[{"kind":"namespace","name":"models"},{"kind":"module","name":"models.helper","source":"x=1"}]}"#;
+        assert!(ProjectSource::decode(reordered).is_err());
         assert_eq!(ProjectSource::decode(&a.encode()).unwrap(),a);
         let mut trailing=a.encode();trailing.push(b' ');
         assert!(ProjectSource::decode(&trailing).is_err());
