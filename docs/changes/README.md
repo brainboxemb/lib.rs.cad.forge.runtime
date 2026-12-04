@@ -67,7 +67,7 @@ Runtime-local sequential IDs, independent of GitHub issue/PR and Forge DEV step 
 | [0061-forge-step0085](0061-forge-step0085.md) | [Issue #111](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/issues/111); [PR #113](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/pull/113) | — |
 | [0062-generic-staged-callback](0062-generic-staged-callback.md) | [Issue #73](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/issues/73); [PR #114](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/pull/114) | — |
 | [0063-named-length-parameters](0063-named-length-parameters.md) | [Issue #73](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/issues/73); [Issue #64](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/issues/64); [PR #115](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/pull/115) | — |
-| [0064-consumer-contract](0064-consumer-contract.md) | [Issue #73](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/issues/73) | — |
+| [0064-consumer-contract](0064-consumer-contract.md) | [Issue #73](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/issues/73); [PR #118](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/pull/118) | — |
 
 ## Legacy work without an individual change file
 
