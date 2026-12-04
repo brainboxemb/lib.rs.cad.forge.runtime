@@ -12,6 +12,8 @@ pub mod staged_holes;
 pub mod staging;
 
 mod source_input;
+mod validation_service;
+pub use validation_service::{ValidationMode,validate_source};
 #[doc(hidden)]
 pub mod policy;
 pub use source_input::{SourceValidator,ValidationError,ValidationResult};
