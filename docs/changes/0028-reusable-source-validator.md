@@ -1,4 +1,6 @@
-# Reusable bounded source validator (#55)
+# Change 0028 — Reusable bounded source validator (#55)
+
+Introduced in [commit 382e0190](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/commit/382e0190). Original file: `reusable-source-validator.md`.
 
 Stacked on the Step0077 syntax-only gate #57. Extract the existing dynamic
 source host from the experimental qualification executable into the existing

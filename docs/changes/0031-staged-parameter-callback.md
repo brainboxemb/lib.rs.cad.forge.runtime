@@ -1,4 +1,6 @@
-# Opt-in staged length parameter callback (#64)
+# Change 0031 — Opt-in staged length parameter callback (#64)
+
+Introduced in [commit 64ce67e4](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/commit/64ce67e4). Original file: `staged-parameter-callback.md`.
 
 Follow merged core #65 (fast 47230276111, 51 controller and 11 core tests).
 Integrate its typed length table into the existing BoxTransaction and

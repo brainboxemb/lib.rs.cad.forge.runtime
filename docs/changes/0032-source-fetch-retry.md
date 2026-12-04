@@ -1,4 +1,6 @@
-# Change 0067 — transient pinned-source transport retries
+# Change 0032 — transient pinned-source transport retries
+
+Introduced in [commit 2ac09512](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/commit/2ac09512). Original file: `0067-source-fetch-retry.md`.
 
 Remote validation-cross Windows job 144698381763 (run 47231161079) failed during prepare-forge with WinError 10054, before validation. A pinned raw-source GET currently has one attempt.
 

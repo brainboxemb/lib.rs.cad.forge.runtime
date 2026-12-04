@@ -1,4 +1,6 @@
-# Expose measured CI timings per platform
+# Change 0027 — Expose measured CI timings per platform
+
+Introduced in [commit dd1511b2](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/commit/dd1511b2). Original file: `ci-measured-timing-summary.md`.
 
 2026-12-03: user asked why qualification takes so long. The controller
 already records per-action wall time, but the setup time and the overview

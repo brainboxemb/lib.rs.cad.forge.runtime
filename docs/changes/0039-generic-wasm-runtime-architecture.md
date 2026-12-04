@@ -1,4 +1,6 @@
-# Generic WASM runtime architecture (#73)
+# Change 0039 — Generic WASM runtime architecture (#73)
+
+Introduced in [commit 049efb2a](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/commit/049efb2a). Original file: `generic-wasm-runtime-architecture.md`.
 
 Status: proposed for maintainer review; design only, no execution grant or implementation change.
 Companion: brainboxemb/tool.cad.forge.remote#157.

@@ -1,4 +1,6 @@
-# Reusable diagnostic service (#77)
+# Change 0035 — Reusable diagnostic service (#77)
+
+Introduced in [commit 41f50c0b](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/commit/41f50c0b). Original file: `validation-service-module.md`.
 
 Independent modularity prerequisite for #73 and Remote #157. Extract syntax/model validation and sanitized diagnostics from the standalone stdio worker into the existing Wasmtime library as `validate_source(&mut SourceValidator, ValidationMode, &str)`. Mode is typed; source bounds and existing stage/status semantics stay intact. The binary only owns immutable guest/identity, framing and request parsing. No guest, native execution, dependency, lock, process model, CAD permission or consumer change.
 

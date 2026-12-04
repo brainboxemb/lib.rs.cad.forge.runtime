@@ -1,4 +1,6 @@
-# Literal top-down through holes (#71)
+# Change 0033 — Literal top-down through holes (#71)
+
+Introduced in [commit 1daf3e8f](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/commit/1daf3e8f). Original file: `staged-top-holes.md`.
 
 Verified frozen Forge Step0077 at b54cb6c0: explicit absolute-direction
 Hole uses solid.hole(targets, position, direction, diameter), with

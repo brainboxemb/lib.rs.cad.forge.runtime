@@ -1,4 +1,6 @@
-# Packaged validation worker (#55, Remote #134)
+# Change 0029 — Packaged validation worker (#55, Remote #134)
+
+Introduced in [commit d2d26fec](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/commit/d2d26fec). Original file: `validation-worker.md`.
 
 Depends on qualified reusable SourceValidator #58. Preserve its existing
 guest ABI, locks and resource policy. Produce a separate private executable

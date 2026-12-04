@@ -1,4 +1,6 @@
-# Prepare validation guest independently of native host (#81)
+# Change 0038 — Prepare validation guest independently of native host (#81)
+
+Introduced in [commit c83d761a](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/commit/c83d761a). Original file: `validation-guest-preparation.md`.
 
 Refs #73 and Remote #157. Factor existing zero-import guest compilation and immutable identity into `prepare_guest` and a `validation-guest` profile. The existing worker uses the same function; no guest ABI, source inventory, policy, dependency or lock change. Guest manifest records only input identity and lock hashes, never a successful qualification. Direct Rust library consumers compile their own native host and must test the actual embedded guest and app identity. No separate worker needs to be built to obtain the guest.
 

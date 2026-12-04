@@ -1,4 +1,6 @@
-# Generic shared input cache (#69)
+# Change 0036 — Generic shared input cache (#69)
+
+Introduced in [commit b149c3a7](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/commit/b149c3a7). Original file: `0069-shared-ci-cache.md`.
 
 Companion to Remote #151. Preserve identical generic composite action.
 An optional action-selected cache group has an exact key derived from

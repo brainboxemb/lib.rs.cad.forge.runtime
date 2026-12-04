@@ -1,4 +1,6 @@
-# Named EmbeddedConnector WASM callback (#79)
+# Change 0037 — Named EmbeddedConnector WASM callback (#79)
+
+Introduced in [commit f3096c27](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/commit/f3096c27). Original file: `named-wasm-callback.md`.
 
 Implementation slice of #73; no new modeling API or CAD operation. Replace the numeric dispatch table in the guest and inverse mapping in the host with the native command name and JSON argument bytes already supplied by Forge DEV EmbeddedConnector. `forge_stage.call(name_ptr, name_len, args_ptr, args_len, out_ptr, out_capacity) -> i32` is a synchronous six-i32 core WASM import; no WIT/component change. The previous five-i32 import is deliberately incompatible and must be rejected before instantiation. Existing consumers remain pinned to their qualified versions.
 
