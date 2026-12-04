@@ -1,4 +1,6 @@
-# Avoid rebuilding the Forge WASM dependencies for each ABI variant
+# Change 0026 — Avoid rebuilding the Forge WASM dependencies for each ABI variant
+
+Introduced in [commit 045ad21e](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/commit/045ad21e). Original file: `wasm-single-codegen-profile.md`.
 
 Measured from reusable validator run 47201221949: the fixed resource
 action compiled 317 crate units (265 unique crate names); the subsequent

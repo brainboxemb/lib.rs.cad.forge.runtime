@@ -1,4 +1,6 @@
-# Source validation first slice (#55)
+# Change 0023 — Source validation first slice (#55)
+
+Introduced in [commit ae42c339](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/commit/ae42c339). Original file: `source-validation.md`.
 
 The actual Windows Codex model used syntactically valid Python with guessed
 Forge symbols. Python syntax and Forge API/IR validity must be distinct.

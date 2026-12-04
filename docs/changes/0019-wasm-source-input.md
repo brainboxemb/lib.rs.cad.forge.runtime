@@ -1,4 +1,6 @@
-# Shared WASM runtime source input (#48)
+# Change 0019 — Shared WASM runtime source input (#48)
+
+Introduced in [commit 6b548ece](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/commit/6b548ece). Original file: `wasm-source-input.md`.
 
 Maintainer reconfirmation 2026-12-03: shared RustPython/Forge WASM runtime is the end architecture. Native Python is temporary; both GUI and Assistant use the same eventual sandboxed run route. SolidCraft plugin and Remote differ only in host adapter (WIT vs Wasmtime/MCP), not the modeling runtime. Do not build a parallel production native policy for AI code.
 

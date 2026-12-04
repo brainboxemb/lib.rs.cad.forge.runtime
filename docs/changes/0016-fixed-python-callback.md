@@ -1,4 +1,6 @@
-# Fixed Forge Python staging callback (#41)
+# Change 0016 — Fixed Forge Python staging callback (#41)
+
+Introduced in [commit 50d37cca](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/commit/50d37cca). Original file: `fixed-python-callback.md`.
 
 Refs #8/#39/#37. Separate experimental feature on the existing locked wasm32 guest, Linux-only profile. The usual zero-import fixture guest remains the default. Only bundled fixed sources are selectable by index. Register _forge_host.call under the explicit staged-callback feature and reuse the exact Wasmtime callback and BoxTransaction policy already qualified by #40. Unknown command IDs are sent to the host so caught Python errors cannot clear the fatal latch. The negative ABI status is intentionally generic; the host retains the authoritative typed failure. No runtime or consumer API change, new dependency or lock modification.
 

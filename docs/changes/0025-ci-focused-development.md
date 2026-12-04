@@ -1,4 +1,6 @@
-# Focused development and no duplicate review-state builds
+# Change 0025 — Focused development and no duplicate review-state builds
+
+Introduced in [commit 3f86bb25](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/commit/3f86bb25). Original file: `ci-focused-development.md`.
 
 2026-12-03: parallel workflow is merged and tested. Runtime #60 run 47208265796 passed; changing the qualified draft to ready started duplicate 47209619871.
 Remove only ready_for_review from PR event types. Draft PRs already run

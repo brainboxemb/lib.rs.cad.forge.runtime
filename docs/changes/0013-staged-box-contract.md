@@ -1,4 +1,6 @@
-# Host-authoritative fixed Box transaction contract (#35)
+# Change 0013 — Host-authoritative fixed Box transaction contract (#35)
+
+Introduced in [commit 10e0c383](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/commit/10e0c383). Original file: `staged-box-contract.md`.
 
 Refs #8/#33. This is a core-only preparatory policy, not a CAD adapter or general replay decoder. Exact Step0056 BoxCommand.to_dict (literal corner, dimensions, new, body_name) and inspect.measure({}) are the only two admitted commands, in order. Expressions, existing body targets, arbitrary command names, paths and other geometry are intentionally excluded. Bound dimensions to 1000 mm, coordinates to +/-10000 mm and body names to 64 ASCII alphanumeric/underscore characters for this first fixture. Input 4 KiB, reply 64 KiB, total 128 KiB, two calls, 5s callback / 15s transaction. These are experimental fixture bounds, not a product capacity promise. Strict bounded structural decoding rejects duplicates at every depth including escaped aliases; maximum nesting depth eight. Native reply schema is fixture-normalized by the future trusted adapter; no raw guest JSON may authorize publication.
 

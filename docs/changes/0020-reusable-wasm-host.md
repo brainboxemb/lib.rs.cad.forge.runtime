@@ -1,4 +1,6 @@
-# Reusable checked Wasmtime host (#50)
+# Change 0020 — Reusable checked Wasmtime host (#50)
+
+Introduced in [commit 9113cb30](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/commit/9113cb30). Original file: `reusable-wasm-host.md`.
 
 Refs #8/#42/#48 and Remote #49/#119. The final execution architecture is the shared WASM Forge runtime for all authored source, with the consumer owning only the backend adapter. This slice extracts the existing qualified Wasmtime callback and fixed Python invocation from the test binary into the existing Wasmtime crate's library. Both WAT and RustPython harnesses consume the same callback implementation; no second VM, CAD worker or transport.
 

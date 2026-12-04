@@ -1,4 +1,6 @@
-# Dynamic source with checked staged callbacks (#52)
+# Change 0021 — Dynamic source with checked staged callbacks (#52)
+
+Introduced in [commit 96556af7](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/commit/96556af7). Original file: `staged-source-input.md`.
 
 This qualification combines the source-input ABI (#49) and the reusable host (#51) in the same VM and the same typed StagePeer. The combined module has only forge_stage.call as an import. Both fixed and dynamic modes share Wasmtime configuration, callback checks, deadlines, transaction and result checks. No new dependencies or lock changes.
 

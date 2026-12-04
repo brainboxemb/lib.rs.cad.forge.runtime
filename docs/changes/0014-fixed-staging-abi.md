@@ -1,4 +1,6 @@
-# Fixed Wasmtime staging callback ABI (#39)
+# Change 0014 — Fixed Wasmtime staging callback ABI (#39)
+
+Introduced in [commit b66f101c](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/commit/b66f101c). Original file: `fixed-staging-abi.md`.
 
 Refs #35/#8. Separate Linux fixed-WAT experiment, no arbitrary module input, Python source, actual CAD, WASI or native consumer changes. Existing zero-import guest unchanged. One exact import forge_stage.call(i32 command, i32 input_ptr, i32 input_len, i32 output_ptr, i32 output_capacity) -> i32 (nonnegative response length or negative denial); command IDs 1/2 map only to literal Box/new and inspect.measure. Check single 32-bit memory, exact signature/export inventory, bounds/overflow/nonoverlap and reply capacity before simulated actions. Reuse shared staged_box.rs policy directly, no copied policy or new lock dependency. Host state latches any callback failure even if guest drops denial and returns successful status. Synthetic peer returns normalized exact fixture replies; independent synthetic reopened observation and current binding are test-only, not real geometry. Fresh store per case. 18 explicit test scenarios and unexpected import rejection; independently verify exact row outcomes/call counts. Fuel and outer timeout are bounded for fixed WAT; real external callback deadline/termination remains adapter work. No product authorization or publication, no release. Prepare independently of Step0061 native qualification; reconcile before merge if dev changes.
 

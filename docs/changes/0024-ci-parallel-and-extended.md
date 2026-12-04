@@ -1,4 +1,6 @@
-# Faster CI: parallel platform qualification and post-integration extended checks
+# Change 0024 — Faster CI: parallel platform qualification and post-integration extended checks
+
+Introduced in [commit 182a1e89](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/commit/182a1e89). Original file: `ci-parallel-and-extended.md`.
 
 2026-12-03 maintainer approved prioritizing CI optimization. Supersedes only
 the Linux-first scheduling decision in the 2026-12-02 CI structure change.

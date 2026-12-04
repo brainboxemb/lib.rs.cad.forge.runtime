@@ -1,4 +1,6 @@
-# Frozen Forge DEV Step0062 qualification (#43)
+# Change 0017 — Frozen Forge DEV Step0062 qualification (#43)
+
+Introduced in [commit 6d8f01ce](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/commit/6d8f01ce). Original file: `forge-step0062.md`.
 
 Upstream #254 exact final head abbb463b3ba49f6c2d27475d4610bf22cecc76cf passed 47084790790 and merged at 0b957540b305c4ccd0b278bf9af8e20b4372ca3c. Both have identical step tree 2755772da22ddf4ed8dcbb0d9f83a64ba4619d3c. The earlier failed run 47083613108 is superseded, not qualification evidence. Six changed Python modules, 158 total, all 36 existing source/IR pairs blob-identical. Add exact upstream bolted_flange.py and geometry contract from tests/fixtures as a 37th independent CPython file/memory reference. Unlike the 36 existing pairs this case has no committed full IR: independently check parameters, final through bore, direct applied circular pattern, symbolic composite TOP attachment intent, then compare the complete CPython result against native and fixed WASM. The upstream geometry contract is not itself an IR and does not establish consumer native geometry. All previous diagnostics/capabilities/resource canaries retained (45 Node baseline, 46 Wasmtime baseline+capability). Separate native Linux/Windows and fixed WASM resource gates. No consumer pin or preview change until qualified; reconcile disjoint #42 changes if needed. No arbitrary Python or real CAD claim.
 
