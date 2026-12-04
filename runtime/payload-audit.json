@@ -1,0 +1,42 @@
+{
+  "schema": 1,
+  "repo": "brainboxemb/2026-011-02.cad.solidcraft",
+  "commit": "84b4527b5f2eb3953b5665350e4fccf6108ad809",
+  "files": [
+    {
+      "path": "exp/build-plan.json",
+      "blob": "6cfcd1fb5d7812a7bade2fe32dcf89c3637db1ea",
+      "bytes": 19868
+    },
+    {
+      "path": "exp/models/hub75-frame-coupler-center/solidcraft.json",
+      "blob": "3cc6bf97449b4f4d34e8b4a7de3ae04570de8d81",
+      "bytes": 55494
+    },
+    {
+      "path": "exp/models/hub75-frame-coupler-center/session.json",
+      "blob": "eb90ac2c5ae95f43aa6524aaeaca975cca3e1f62",
+      "bytes": 443607
+    },
+    {
+      "path": "exp/models/hub75-frame-coupler-center-plain/solidcraft.json",
+      "blob": "b5c01c2607f62fb36a84fff9d6564ba328817323",
+      "bytes": 39301
+    },
+    {
+      "path": "exp/models/hub75-frame-coupler-center-plain/session.json",
+      "blob": "519652a573ba833301fbed5fe72f79ba0ff0bd24",
+      "bytes": 270847
+    },
+    {
+      "path": "exp/models/hub75-frame-coupler-edge-plain/solidcraft.json",
+      "blob": "8fe69163cdbb8cc52b77932047f62cbf2c6f8c8d",
+      "bytes": 72754
+    },
+    {
+      "path": "exp/models/hub75-frame-coupler-edge-plain/session.json",
+      "blob": "066be0d7f49f51b692e9763e24bd1d55705e6bef",
+      "bytes": 329815
+    }
+  ]
+}
