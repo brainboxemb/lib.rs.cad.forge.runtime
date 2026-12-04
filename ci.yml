@@ -94,6 +94,9 @@ actions:
   git-consumer-build:
     needs: [validation-guest-build, execution-guest-build]
     command: [python, -m, buildctl.git_consumer]
+  execution-replay-build:
+    needs: [validation-guest-build, execution-guest-build]
+    command: [python, -m, buildctl.git_consumer, --replay]
   local-examples-build:
     needs: [validation-guest-build]
     command: [python, -m, buildctl.local_examples]
@@ -128,6 +131,8 @@ profiles:
   execution-consumer-qualification: {actions: [wasmtime-staged-python-build, wasmtime-staged-source-build, git-consumer-build], platforms: [linux, windows], secondary_profile: git-consumer-platform, cache: wasmtime-probe}
   git-consumer: {actions: [git-consumer-build], platforms: [linux, windows], secondary_profile: git-consumer-platform, cache: wasmtime-probe}
   git-consumer-platform: {actions: [git-consumer-build], platforms: [linux], cache: wasmtime-probe}
+  execution-replay: {actions: [execution-replay-build], platforms: [linux, windows], secondary_profile: execution-replay-platform, cache: wasmtime-probe}
+  execution-replay-platform: {actions: [execution-replay-build], platforms: [linux], cache: wasmtime-probe}
   local-examples: {actions: [local-examples-build], platforms: [linux, windows], secondary_profile: local-examples-platform, cache: wasmtime-probe}
   local-examples-platform: {actions: [local-examples-build], platforms: [linux], cache: wasmtime-probe}
   validation-guest: {actions: [validation-guest-build], platforms: [linux], cache: wasmtime-probe}
@@ -142,7 +147,7 @@ profiles:
   qualify: {actions: [runtime], platforms: [linux, windows, macos], secondary_profile: runtime, cache: runtime}
 
 runner:
-  rust_actions: [execution-guest-build, git-consumer-build, dependency-licenses, local-examples-build, dependencies, unit, runtime, wasm-forge-build, wasmtime-build, wasmtime-capability-build, wasmtime-resource-build, wasmtime-staged-abi-build, wasmtime-staged-python-build, wasmtime-source-input-build, wasmtime-staged-source-build, validation-guest-build, validation-worker-build]
+  rust_actions: [execution-replay-build, execution-guest-build, git-consumer-build, dependency-licenses, local-examples-build, dependencies, unit, runtime, wasm-forge-build, wasmtime-build, wasmtime-capability-build, wasmtime-resource-build, wasmtime-staged-abi-build, wasmtime-staged-python-build, wasmtime-source-input-build, wasmtime-staged-source-build, validation-guest-build, validation-worker-build]
   cache_inputs: [ci.yml, runtime/sources.json, patches/rustpython/portable.json]
   shared_input_cache:
     name: verified-python-blobs-v1

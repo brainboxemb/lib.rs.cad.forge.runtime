@@ -135,7 +135,7 @@ Read [AGENTS.md](../AGENTS.md), [plan](plan.md) and [handoff](handoff.md). Open 
 
 ## Independent Cargo consumer
 
-For the release-candidate source-consumption smoke gate run `python modules/ci/run.py --profile git-consumer-platform` on your current OS. It prepares the exact trusted WASM guest and uses Cargo's ordinary Git dependency resolution in a temporary independent project. The example is [examples/git_consumer/main.rs](../examples/git_consumer/main.rs). It does not prepare a frozen interpreter in the consumer or launch a worker. The report build/git-consumer.json contains the exact guest/lock identity, three-case result and actual Cargo-reported member library, dependency and executable sizes. These logical file sizes are not the compressed build cache or linked-size attribution. See [release policy](release_policy.md) for the eventual tag/rev syntax and limitations.
+For the release-candidate source-consumption smoke gate run `python modules/ci/run.py --profile git-consumer-platform` on your current OS. It prepares the exact trusted WASM guest and uses Cargo's ordinary Git dependency resolution in a temporary independent project. The examples are [validation](../examples/git_consumer/main.rs) and [execution](../examples/git_consumer/execution.rs). It does not prepare a frozen interpreter in the consumer or launch a worker. The report build/git-consumer.json contains the exact guest/lock identity, three validation and nine execution cases and actual Cargo-reported member library, dependency and executable sizes. These logical file sizes are not the compressed build cache or linked-size attribution. See [release policy](release_policy.md) for the eventual tag/rev syntax and limitations.
 
 ## Forge source inventory maintenance
 
