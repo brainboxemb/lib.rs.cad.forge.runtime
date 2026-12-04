@@ -1,0 +1,16 @@
+# Project source candidate — issue #125 (isolated branch)
+
+The actual in-memory importer feasibility passed Linux and Windows in 47386965042: no OS imports, namespace-like no-source package, relative helper imports, identical Box IR, no module leakage, recovery. Helper runtime error still reports entry filename; do not claim that diagnostic gate passed.
+
+This branch tests an additive project input contract and validation guest before adopting it into the permanent numbered change sequence. No consumer pin or production permission changes. Existing v1 source entries remain unchanged; opt-in v2 validation guest additionally exports forge_project_prepare/check/run, shares the existing VM/compiler, no WASI or new import. Do not merge the experimental branch as-is. The corresponding execution entry and matching guest manifest are a subsequent slice.
+
+## Proposed contract
+
+ProjectSource is a validated owned bundle: explicit portable relative entry path and UTF-8 entry source; at most 64 named module/package/metadata-only namespace entries. Module names are ASCII dotted identifiers, max 256 bytes; module paths derive deterministically from the name, package maps to __init__.py, namespace has no file. Entry path max 1024 bytes, normalized relative ASCII .py path (initial conservative portable subset, no path resolution). Unique module names and portable case-folded file paths, all parents declared and package/namespace typed, no shadow of frozen roots or existing native modules. Aggregate decoded source <=65536 bytes, canonical UTF-8 JSON wire <=512 KiB, exact fields/schema. Canonical encoding sorted by name and strict raw roundtrip equality at guest decode rejects duplicate keys, alternate encodings and trailing bytes. Guest revalidates the same contract; Python checks native/frozen root conflicts before registering importer. No ambient path, host resolver, network or filesystem. Trusted consumer owns snapshot authorization. Module-level Python imports use ordinary semantics; entry still uses Forge's existing entry preprocessing and __package__='', so relative entry imports not yet supported. Each validation uses a fresh guest store.
+
+Syntax check compiles entry and all included source files without execution, reports exact logical document://project/ path. IR validation evaluates through one existing Forge runner, using the proven frozen bootstrap and no-op package loader for no-source parents. Full runtime helper diagnostics and exact matching catalog IR still require follow-up. Preserve every v1 validation/consumer case. No source pin, dependency, lock, WASM limit or CAD permission change. No invented geometry.
+
+## Acceptance
+
+- Shared contract tests for size/count/path/name/duplicates/parent/shadow/canonical roundtrip. Host and guest use the same Rust module; guest independently checks canonical envelope.
+- Actual project validation guest on Linux/Windows: v1 remains valid, project syntax no execution, unchanged literal Box IR parity, relative helper import/namespace package, module cache and fresh-store isolation, helper syntax exact filename, missing module/error, denial of native/frozen shadowing, no ambient imports, recovery. Record actual helper runtime location instead of weakening diagnostic requirements. No native CAD acceptance.
