@@ -55,6 +55,7 @@ Runtime-local sequential IDs, independent of GitHub issue/PR and Forge DEV step 
 | [0049-regular-runtime-crates](0049-regular-runtime-crates.md) | [Issue #95](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/issues/95); [PR #96](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/pull/96) | — |
 | [0050-cargo-workspace](0050-cargo-workspace.md) | [Issue #95](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/issues/95); [PR #97](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/pull/97) | — |
 | [0051-host-qualification-harnesses](0051-host-qualification-harnesses.md) | [Issue #95](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/issues/95) | — |
+| [0052-workspace-release-metadata](0052-workspace-release-metadata.md) | [Issue #95](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/issues/95) | — |
 
 ## Legacy work without an individual change file
 
