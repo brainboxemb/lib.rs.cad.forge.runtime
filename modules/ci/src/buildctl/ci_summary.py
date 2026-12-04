@@ -53,6 +53,12 @@ def render(report, setup, native, requested):
             known += 1
     if known:
         lines.append(f"| **Recorded build actions** | **{duration(elapsed)}** | |")
+    budget = report.get("action_budget_seconds")
+    if (result == "passed" and known == len(actions) and known
+            and type(budget) is int and budget > 0):
+        status = "within target" if elapsed <= budget else "above target — investigate build latency"
+        lines += ["", f"Advisory action budget: {duration(budget)}; **{status}**. "
+                       "Queue, runner setup, cache and upload time are separate."]
     if not actions:
         lines.append("| Build actions | — | not-recorded |")
     if setup:

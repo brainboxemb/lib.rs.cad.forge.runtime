@@ -3,6 +3,13 @@ branches: {stable: main, development: dev}
 roots: {modules: modules, output: build}
 default_profile: fast
 extended_profile: extended
+# Advisory sum of measured controller actions (not runner/queue/cache wall time).
+timing_budgets:
+  fast: 60
+  plan: 5
+  release-inventory: 5
+  dependency-licenses: 120
+  dependency-licenses-platform: 120
 toolchain:
   rust: "1.99.1"
   python: "3.12"
@@ -144,9 +151,13 @@ profiles:
 runner:
   rust_actions: [dependency-licenses, local-examples-build, dependencies, unit, runtime, wasm-lock, wasm-build, wasm-forge-lock, wasm-forge-build, wasmtime-lock, wasmtime-build, wasmtime-capability-build, wasmtime-resource-build, wasmtime-staged-abi-build, wasmtime-staged-python-build, wasmtime-source-input-build, wasmtime-staged-source-build, validation-guest-build, validation-worker-build]
   cache_inputs: [ci.yml, runtime/sources.json, patches/rustpython/portable.json]
+  shared_input_cache:
+    name: verified-python-blobs-v1
+    actions: [prepare-forge]
+    paths: [.cache/python-sources]
+    identity: [toolchain.rustpython_commit]
+    identity_files: [runtime/sources.json]
   input_caches:
-    - actions: [prepare-forge]
-      paths: [.cache/python-sources]
     - actions: [diagnostics]
       paths: [.cache/diagnostics]
   rust_workspaces:

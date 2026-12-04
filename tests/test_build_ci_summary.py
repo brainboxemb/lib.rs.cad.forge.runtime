@@ -36,3 +36,15 @@ class SummaryTests(unittest.TestCase):
             self.assertEqual(read_json(path), {})
             path.write_text("invalid", encoding="utf-8")
             self.assertEqual(read_json(path), {})
+
+    def test_advisory_budget_only_for_complete_success(self):
+        report = {"profile": "fast", "result": "passed", "action_budget_seconds": 60,
+                  "actions": [{"name": "unit", "result": "passed", "seconds": 61}]}
+        self.assertIn("above target", render(report, {}, {}, "fast"))
+        report["actions"][0]["seconds"] = 1
+        self.assertIn("within target", render(report, {}, {}, "fast"))
+        report["result"] = "failed"
+        self.assertNotIn("Advisory action budget", render(report, {}, {}, "fast"))
+        report["result"] = "passed"
+        report["actions"][0]["seconds"] = -1
+        self.assertNotIn("Advisory action budget", render(report, {}, {}, "fast"))

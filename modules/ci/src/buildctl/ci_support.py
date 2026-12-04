@@ -57,7 +57,7 @@ def runner_plan(root: Path, config: dict, plan: dict) -> dict:
     for group in policy.get("input_caches", []):
         if selected.intersection(group["actions"]):
             cache_paths.extend(group["paths"])
-    shared_input_key, shared_input_paths = _shared_input_cache(config, selected, cache_paths)
+    shared_input_key, shared_input_paths = _shared_input_cache(root, config, selected, cache_paths)
     rust_workspaces = [". -> target"]
     for group in policy.get("rust_workspaces", []):
         if selected.intersection(group["actions"]):
@@ -125,7 +125,7 @@ def write_outputs(path: Path, plan: dict) -> None:
                 raise ValueError("Invalid path output")
             output.write(f"{key}<<END_PATHS\n" + "\n".join(values) + "\nEND_PATHS\n")
 
-def _shared_input_cache(config: dict, selected: set, ordinary: list) -> tuple[str, list]:
+def _shared_input_cache(root: Path, config: dict, selected: set, ordinary: list) -> tuple[str, list]:
     """One optional exact, action-scoped cache independent of the profile lane."""
     group = config["runner"].get("shared_input_cache")
     if not group or not selected.intersection(group["actions"]):
@@ -154,6 +154,15 @@ def _shared_input_cache(config: dict, selected: set, ordinary: list) -> tuple[st
     if not values:
         raise ValueError("Missing shared cache identity")
     identity = {"name": group["name"], "paths": paths, "identity": values}
+    files = {}
+    for name in group.get("identity_files", []):
+        path = PurePosixPath(name)
+        if (path.is_absolute() or ".." in path.parts or "\\" in name
+                or not (root / name).resolve().is_relative_to(root.resolve())):
+            raise ValueError("Invalid shared cache identity file")
+        files[name] = hashlib.sha256((root / name).read_bytes()).hexdigest()
+    if files:
+        identity["files"] = files
     key = hashlib.sha256(json.dumps(identity, sort_keys=True).encode("utf-8")).hexdigest()
     return key, paths
 

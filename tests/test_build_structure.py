@@ -76,7 +76,9 @@ class StructureTests(unittest.TestCase):
         self.assertEqual(plan["cache_paths"], [])
         build = runner_plan(Path("."), config, {**base, "actions":
             ["prepare-forge", "wasmtime-source-input-build"]})
-        self.assertEqual(build["cache_paths"], [".cache/python-sources"])
+        self.assertEqual(build["cache_paths"], [])
+        self.assertEqual(build["shared_input_paths"], [".cache/python-sources"])
+        self.assertEqual(len(build["shared_input_key"]), 64)
         self.assertIn("experiments/wasm-forge-fixtures -> ../../.cache/wasm-forge-target", build["rust_workspaces"])
         self.assertIn("experiments/wasmtime-probe -> ../../.cache/wasmtime-probe-target", build["rust_workspaces"])
         self.assertNotIn(".cache", build["cache_paths"])
@@ -112,3 +114,28 @@ class StructureTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "overlap"):
             runner_plan(Path("."), config, base)
 
+
+    def test_source_cache_identity_is_independent_of_profile_and_ci_policy(self):
+        import copy
+        config = read_config(Path("build.yml"))
+        base = {"profile": "test", "actions": ["prepare-forge"], "matrix": [],
+                "secondary_profile": "", "cache_lane": "native"}
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for name in config["runner"]["cache_inputs"]:
+                path = root / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(b"original")
+            a = runner_plan(root, config, base)
+            (root / "ci.yml").write_bytes(b"changed policy")
+            b = runner_plan(root, config, {**base, "cache_lane": "wasm"})
+            self.assertEqual(a["shared_input_key"], b["shared_input_key"])
+            self.assertNotEqual(a["input_key"], b["input_key"])
+            (root / "runtime/sources.json").write_bytes(b"new immutable source inventory")
+            c = runner_plan(root, config, base)
+            self.assertNotEqual(a["shared_input_key"], c["shared_input_key"])
+            self.assertEqual(c["shared_input_paths"], [".cache/python-sources"])
+            changed = copy.deepcopy(config)
+            changed["runner"]["shared_input_cache"]["identity_files"] = ["../outside"]
+            with self.assertRaisesRegex(ValueError, "identity file"):
+                runner_plan(root, changed, base)
