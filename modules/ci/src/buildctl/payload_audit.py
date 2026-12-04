@@ -122,6 +122,32 @@ def verify_report(report: dict, data: dict, identity: dict) -> None:
                 or len({e["run_id"] for e in events}) != 1
                 or events[0]["kind"] != "run.started" or events[-1]["kind"] != "run.failed"):
             raise ValueError("Invalid boundary event evidence")
+        limit = 16384 if row["name"].startswith("opt-") else 4096
+        started = events[0]["details"]
+        attempts = [event for event in events if event["kind"] == "command.attempt"]
+        terminals = [event for event in events if event["kind"] in ("command.response", "command.error")]
+        if (len(attempts) != 1 or len(terminals) != 1
+                or started["max_request_bytes"] != limit or started["max_reply_bytes"] != 65536
+                or started["max_command_name_bytes"] != 64
+                or started["max_exchange_bytes"] != (4096 if row["name"] == "opt-aggregate" else 16 * 1024 * 1024)):
+            raise ValueError("Invalid effective payload limits or attempt count")
+        declared = attempts[0]["details"]
+        if (declared != {"declared_name_bytes": len("future.payload"),
+                         "declared_request_bytes": row["wire_request_bytes"],
+                         "declared_reply_capacity_bytes": 65536, "request_limit_bytes": limit}
+                or attempts[0]["command"] is not None
+                or attempts[0]["call_id"] != terminals[0]["call_id"]):
+            raise ValueError("Invalid untrusted declared lengths")
+        rejection = (None if row["delivered"] else
+                     "reply_serialization_limit" if row["planned_reply_bytes"] > 65536 else
+                     "request_json" if row["name"] in ("opt-duplicate-key", "opt-json-depth") else
+                     "aggregate_quota" if row["name"] == "opt-aggregate" else "boundary_quota")
+        if terminals[0]["details"]["rejection"] != rejection:
+            raise ValueError("Unexpected transport rejection classification")
+        if rejection == "boundary_quota" and (row["request_bytes"] or row["response_bytes"]):
+            raise ValueError("Pre-decode rejection was charged as verified bytes")
+        if rejection == "reply_serialization_limit" and row["response_bytes"]:
+            raise ValueError("Bounded serialization reported unobserved reply bytes")
         if row["delivered"] and (row["request_bytes"] != row["wire_request_bytes"]
                                   or row["response_bytes"] != row["planned_reply_bytes"]):
             raise ValueError("Delivered payload size changed")

@@ -17,6 +17,14 @@ pub(crate) const MAX_SOURCE:usize=64*1024;
 pub trait Peer<C>:'static{
     fn call(&mut self,command:C,remaining:Duration)->Result<Vec<u8>,Failure>;
 }
+/// Numeric guest declarations only; never dereference a rejected buffer for logging.
+#[derive(Clone,Copy)]
+pub(crate) struct DeclaredCall {
+    pub name_bytes:u32,
+    pub request_bytes:u32,
+    pub reply_capacity_bytes:u32,
+    pub request_limit_bytes:u32,
+}
 // Internal only: public entry points select a reviewed policy, not guest code.
 pub(crate) trait Transaction:'static{
     type Command;
@@ -26,7 +34,8 @@ pub(crate) trait Transaction:'static{
     fn engine_finished(&mut self,successful:bool)->Result<(),Failure>;
     fn abort(&mut self,reason:Failure);
     fn request_limit(&self)->u32{INPUT_MAX}
-    fn attempt(&mut self){}
+    fn attempt(&mut self,_declared:DeclaredCall){}
+    fn reject(&mut self,reason:Failure,_category:&'static str){self.abort(reason)}
     fn blocked(&mut self){}
     fn delivered(&mut self,_bytes:usize){}
     fn phase(&mut self,_name:&'static str){}
@@ -54,14 +63,15 @@ pub(crate) fn mediate<P,T>(mut caller:Caller<'_,State<P,T>>,name:u32,name_len:u3
 where T:Transaction,P:Peer<T::Command>{
     let state=caller.data_mut();
     state.attempts=state.attempts.saturating_add(1);
-    state.policy.attempt();
+    let limit=state.policy.request_limit();
+    state.policy.attempt(DeclaredCall{name_bytes:name_len,request_bytes:len,reply_capacity_bytes:cap,request_limit_bytes:limit});
     if state.policy.failure().is_some(){state.policy.blocked();return -1;}
-    let Some(mem)=caller.get_export("memory").and_then(|e|e.into_memory())else{return deny(&mut caller,Failure::Policy);};
-    let limit=caller.data().policy.request_limit();
+    let Some(mem)=caller.get_export("memory").and_then(|e|e.into_memory())else{return deny(&mut caller,Failure::Policy,"missing_memory");};
     let (name,bytes,output)=match read_call_with_limit(mem.data(&caller),name,name_len,ptr,len,out,cap,limit){
         Ok(request)=>(request.name.to_owned(),request.args.to_vec(),request.output),
-        Err(BoundaryError::Quota)=>return deny(&mut caller,Failure::Quota),
-        Err(_)=>return deny(&mut caller,Failure::Policy),
+        Err(BoundaryError::Quota)=>return deny(&mut caller,Failure::Quota,"boundary_quota"),
+        Err(BoundaryError::Range)=>return deny(&mut caller,Failure::Policy,"boundary_range"),
+        Err(BoundaryError::Name)=>return deny(&mut caller,Failure::Policy,"boundary_name"),
     };
     // The boundary admits an envelope. The trusted peer owns authorization.
     let Ok((command,remaining))=caller.data_mut().policy.begin(&name,&bytes)else{return -1;};
@@ -72,10 +82,10 @@ where T:Transaction,P:Peer<T::Command>{
         Err(reason)=>{let _=state.policy.complete(Err(reason));return -1;}
     };
     if reply.len()>cap as usize||reply.len()>OUTPUT_MAX as usize{
-        return deny(&mut caller,Failure::Quota);
+        return deny(&mut caller,Failure::Quota,"reply_capacity");
     }
     if state.policy.complete(Ok(&reply)).is_err(){return -1;}
-    if mem.write(&mut caller,output.start,&reply).is_err(){return deny(&mut caller,Failure::Host);}
+    if mem.write(&mut caller,output.start,&reply).is_err(){return deny(&mut caller,Failure::Host,"reply_write");}
     caller.data_mut().delivered+=1;
     caller.data_mut().policy.delivered(reply.len());
     reply.len() as i32
@@ -225,8 +235,8 @@ fn signature(ty:&wasmtime::FuncType,params:usize)->bool{
         &&ty.results().count()==1&&ty.results().all(|v|matches!(v,ValType::I32))
 }
 
-fn deny<P,T:Transaction>(caller:&mut Caller<'_,State<P,T>>,reason:Failure)->i32{
-    caller.data_mut().policy.abort(reason);
+fn deny<P,T:Transaction>(caller:&mut Caller<'_,State<P,T>>,reason:Failure,category:&'static str)->i32{
+    caller.data_mut().policy.reject(reason,category);
     -1
 }
 

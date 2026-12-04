@@ -122,6 +122,24 @@ pub fn qualify(module:PathBuf,manifest:PathBuf,report_path:PathBuf)->Result<(),S
         }
         let events=events.lock().unwrap();
         verify_events(&report,&events,name)?;
+        let started=&events[0].details;
+        if started["max_request_bytes"]!=4096||started["max_reply_bytes"]!=65536
+            ||started["max_command_name_bytes"]!=64||started["max_calls"]!=4
+            ||started["max_exchange_bytes"]!=16*1024*1024||started["max_json_depth"]!=32
+            ||started["timeout_us"]!=15_000_000 {
+            return Err(format!("{name}: missing effective start limits"));
+        }
+        let terminal=|id|events.iter().find(|e|e.call_id==Some(id)&&matches!(e.kind,
+            EventKind::CommandResponse|EventKind::CommandError|EventKind::CommandDenied|EventKind::CommandTimeout));
+        match name{
+            "malformed-json" if terminal(1).map(|e|&e.details["rejection"]).and_then(Value::as_str)!=Some("request_json")=>
+                return Err("Missing malformed JSON rejection".into()),
+            "large-reply" if terminal(1).map(|e|&e.details["rejection"]).and_then(Value::as_str)!=Some("reply_serialization_limit")=>
+                return Err("Missing bounded serialization rejection".into()),
+            "call-quota" if terminal(5).map(|e|&e.details["rejection"]).and_then(Value::as_str)!=Some("call_quota")=>
+                return Err("Missing attempt quota rejection".into()),
+            _=>(),
+        }
         if status==RunStatus::Completed{
             let guest=report.guest.as_ref().ok_or("Missing guest result")?;
             if guest["bodies"].get(0).and_then(Value::as_str)!=Some("FixtureBody")
@@ -160,6 +178,12 @@ fn verify_events(report:&RunReport,events:&[RuntimeEvent],name:&str)->Result<(),
         return Err(format!("{name}: event/counter mismatch"));
     }
     for attempt in events.iter().filter(|e|e.kind==EventKind::CommandAttempt){
+        if attempt.command.is_some()||attempt.details["request_limit_bytes"]!=4096
+            ||attempt.details["declared_name_bytes"].as_u64().is_none()
+            ||attempt.details["declared_request_bytes"].as_u64().is_none()
+            ||attempt.details["declared_reply_capacity_bytes"].as_u64().is_none(){
+            return Err(format!("{name}: missing declared callback metadata"));
+        }
         if events.iter().filter(|e|e.call_id==attempt.call_id&&matches!(e.kind,
             EventKind::CommandResponse|EventKind::CommandDenied|EventKind::CommandError|EventKind::CommandTimeout)).count()!=1{
             return Err(format!("{name}: unmatched callback attempt"));

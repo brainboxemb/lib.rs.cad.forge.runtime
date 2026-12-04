@@ -1,5 +1,5 @@
 //! Public consumer facade. No CAD command names, schemas or geometry in the host.
-use crate::host_core::{PythonHost,Input,Transaction,Peer,FUEL,MEMORY,MAX_SOURCE,MAX_RESULT,TIMEOUT};
+use crate::host_core::{PythonHost,Input,Transaction,DeclaredCall,Peer,FUEL,MEMORY,MAX_SOURCE,MAX_RESULT,TIMEOUT};
 use crate::named_callback::{NAME_MAX,INPUT_MAX,INPUT_MAX_CONFIGURABLE,OUTPUT_MAX};
 use crate::staged_contract::{Failure,strict_json};
 pub use serde_json::Value;
@@ -245,7 +245,11 @@ impl Runtime{
         trace.lock().unwrap().emit(EventKind::RunStarted,json!({
             "source_bytes":request.source.len(),"source_sha256":source_valid.then(||sha(request.source.as_bytes())),
             "runtime_version":self.info.version,"guest_sha256":self.info.guest.sha256,
-            "forge_revision":self.info.guest.forge_revision,"abi":self.info.guest.abi
+            "forge_revision":self.info.guest.forge_revision,"abi":self.info.guest.abi,
+            "max_command_name_bytes":self.info.max_command_name_bytes,"max_request_bytes":self.info.max_request_bytes,
+            "max_reply_bytes":self.info.max_reply_bytes,"max_calls":self.info.limits.max_calls,
+            "max_exchange_bytes":self.info.limits.max_exchange_bytes,"max_json_depth":self.info.limits.max_json_depth,
+            "timeout_us":micros(self.info.limits.timeout)
         }),None,true);
         if !source_valid||!correlation_valid{
             let mut t=trace.lock().unwrap();
@@ -317,7 +321,7 @@ impl<E:EventSink> EventSink for SharedSink<E>{
 
 struct Active{
     id:usize,name:Option<String>,started:Instant,request_bytes:usize,response_bytes:usize,
-    response_payload:Option<Value>,
+    response_payload:Option<Value>,rejection:Option<&'static str>,
 }
 struct Trace<E>{
     sink:E,run_id:String,correlation_id:Option<String>,started:Instant,deadline:Instant,
@@ -360,6 +364,11 @@ impl<E:EventSink> Trace<E>{
             self.dropped=self.dropped.saturating_add(1);
         }
     }
+    fn mark_rejection(&mut self,category:&'static str){
+        if let Some(active)=self.active.as_mut(){
+            if active.rejection.is_none(){active.rejection=Some(category);}
+        }
+    }
     fn terminal_call(&mut self,success:bool){
         if let Some(active)=self.active.as_ref(){
             let kind=if success{EventKind::CommandResponse}else{match self.first{
@@ -369,7 +378,7 @@ impl<E:EventSink> Trace<E>{
             }};
             let details=json!({"duration_us":micros(active.started.elapsed()),
                 "request_bytes":active.request_bytes,"response_bytes":active.response_bytes,
-                "status":if success{"delivered"}else{self.first.unwrap_or(RunStatus::InternalError).as_str()}});
+                "rejection":active.rejection,"status":if success{"delivered"}else{self.first.unwrap_or(RunStatus::InternalError).as_str()}});
             let payload=active.response_payload.clone();
             self.emit(kind,details,payload.as_ref(),false);
         }
@@ -405,18 +414,32 @@ impl<E:EventSink> Transaction for Boundary<E>{
     type Command=CommandRequest;
     fn request_limit(&self)->u32{self.request_limit}
     fn failure(&self)->Option<Failure>{self.failure}
-    fn attempt(&mut self){
+    fn attempt(&mut self,declared:DeclaredCall){
         let mut t=self.trace.lock().unwrap();
         t.metrics.attempted=t.metrics.attempted.saturating_add(1);
         t.active=Some(Active{id:t.metrics.attempted,name:None,started:Instant::now(),
-            request_bytes:0,response_bytes:0,response_payload:None});
-        t.emit(EventKind::CommandAttempt,json!({}),None,false);
+            request_bytes:0,response_bytes:0,response_payload:None,rejection:None});
+        t.emit(EventKind::CommandAttempt,json!({
+            "declared_name_bytes":declared.name_bytes,"declared_request_bytes":declared.request_bytes,
+            "declared_reply_capacity_bytes":declared.reply_capacity_bytes,"request_limit_bytes":declared.request_limit_bytes
+        }),None,false);
         if t.metrics.attempted>t.limits.max_calls{
-            if self.failure.is_none(){self.failure=Some(Failure::Quota);}
+            if self.failure.is_none(){
+                self.failure=Some(Failure::Quota);
+                t.mark_rejection("call_quota");
+            }
             t.fail(RunStatus::LimitExceeded,"Callback attempt quota exceeded");
         }
     }
-    fn blocked(&mut self){self.trace.lock().unwrap().terminal_call(false);}
+    fn blocked(&mut self){
+        let mut t=self.trace.lock().unwrap();
+        t.mark_rejection("prior_failure");
+        t.terminal_call(false);
+    }
+    fn reject(&mut self,reason:Failure,category:&'static str){
+        self.trace.lock().unwrap().mark_rejection(category);
+        self.abort(reason);
+    }
     fn begin(&mut self,name:&str,raw:&[u8])->Result<(CommandRequest,Duration),Failure>{
         let trace=self.trace.clone();
         let mut t=trace.lock().unwrap();
@@ -424,9 +447,9 @@ impl<E:EventSink> Transaction for Boundary<E>{
         t.metrics.request_bytes=t.metrics.request_bytes.saturating_add(raw.len());
         let remaining=t.remaining();
         if remaining.is_zero(){drop(t);self.abort(Failure::Timeout);return Err(Failure::Timeout);}
-        if !t.charge(name.len()+raw.len()){drop(t);self.abort(Failure::Quota);return Err(Failure::Quota);}
+        if !t.charge(name.len()+raw.len()){drop(t);self.reject(Failure::Quota,"aggregate_quota");return Err(Failure::Quota);}
         let Some(params)=strict_json(raw,t.limits.max_json_depth).filter(Value::is_object) else{
-            drop(t);self.abort(Failure::Policy);return Err(Failure::Policy);
+            drop(t);self.reject(Failure::Policy,"request_json");return Err(Failure::Policy);
         };
         t.emit(EventKind::CommandRequest,json!({"request_bytes":raw.len()}),Some(&params),false);
         Ok((CommandRequest{command:name.to_owned(),params},remaining))
@@ -438,9 +461,9 @@ impl<E:EventSink> Transaction for Boundary<E>{
         if let Some(a)=t.active.as_mut(){a.response_bytes=raw.len();}
         t.metrics.response_bytes=t.metrics.response_bytes.saturating_add(raw.len());
         if t.remaining().is_zero(){drop(t);self.abort(Failure::Timeout);return Err(Failure::Timeout);}
-        if !t.charge(raw.len()){drop(t);self.abort(Failure::Quota);return Err(Failure::Quota);}
+        if !t.charge(raw.len()){drop(t);self.reject(Failure::Quota,"aggregate_quota");return Err(Failure::Quota);}
         let Some(value)=strict_json(raw,t.limits.max_json_depth) else{
-            drop(t);self.abort(Failure::Host);return Err(Failure::Host);
+            drop(t);self.reject(Failure::Host,"reply_json");return Err(Failure::Host);
         };
         if let Some(a)=t.active.as_mut(){a.response_payload=Some(value);}
         Ok(())
@@ -488,7 +511,8 @@ impl<H:CommandHandler,E:EventSink> Peer<CommandRequest> for HandlerPeer<H,E>{
         match result{
             Ok(Ok(reply))=>match bounded_json(&reply,OUTPUT_MAX as usize){
                 Ok(raw)=>Ok(raw),
-                Err(_)=>{t.fail(RunStatus::LimitExceeded,"Reply exceeds transport bound");Err(Failure::Quota)}
+                Err(_)=>{t.mark_rejection("reply_serialization_limit");
+                    t.fail(RunStatus::LimitExceeded,"Reply exceeds transport bound");Err(Failure::Quota)}
             },
             Ok(Err(HandlerError::Denied(message)))=>{t.fail(RunStatus::Denied,&message);Err(Failure::Policy)},
             Ok(Err(HandlerError::Timeout))=>{t.fail(RunStatus::Timeout,"Handler timed out");Err(Failure::Timeout)},
@@ -550,6 +574,90 @@ mod tests{
         assert!(t.charge(1));
         assert!(bounded_json(&json!("12345678"),t.payload_bytes).is_err());
     }
+    #[test]
+    fn actual_wat_declared_lengths_and_rejections(){
+        use crate::host_core::{State,mediate};
+        use wasmtime::{Engine,Linker,Module,Store,StoreLimitsBuilder};
+
+        #[derive(Clone)]
+        struct Capture(Arc<Mutex<Vec<RuntimeEvent>>>);
+        impl EventSink for Capture{
+            fn on_event(&mut self,event:&RuntimeEvent){self.0.lock().unwrap().push(event.clone());}
+        }
+        struct Echo(usize);
+        impl CommandHandler for Echo{
+            fn call(&mut self,_:CommandRequest,_:CallContext)->Result<Value,HandlerError>{
+                Ok(if self.0==0{json!({})}else{Value::String("x".repeat(self.0))})
+            }
+        }
+        type TestState=State<HandlerPeer<Echo,Capture>,Boundary<Capture>>;
+        let engine=Engine::default();
+        let mut linker=Linker::<TestState>::new(&engine);
+        linker.func_wrap("forge_stage","call",mediate::<HandlerPeer<Echo,Capture>,Boundary<Capture>>).unwrap();
+        // Raw callback parameters, not CAD commands: name ptr/len, request ptr/len, output ptr/cap.
+        let cases=[
+            ("quota",(0,14,64,4097,8192,4096),false,0,Some("boundary_quota"),RunStatus::LimitExceeded,0,0),
+            ("range",(0,14,65535,2,8192,4096),false,0,Some("boundary_range"),RunStatus::InvalidTransport,0,0),
+            ("overlap",(0,14,8192,2,8192,4096),false,0,Some("boundary_range"),RunStatus::InvalidTransport,0,0),
+            ("name-utf8",(32,1,64,2,8192,4096),false,0,Some("boundary_name"),RunStatus::InvalidTransport,0,0),
+            ("json",(0,14,128,1,8192,4096),false,0,Some("request_json"),RunStatus::InvalidTransport,1,0),
+            ("latched",(0,14,64,4097,8192,4096),true,0,Some("boundary_quota"),RunStatus::LimitExceeded,0,0),
+            ("reply-capacity",(0,14,64,2,8192,4096),false,5000,Some("reply_capacity"),RunStatus::LimitExceeded,2,1),
+            ("fresh",(0,14,64,2,8192,4096),false,0,None,RunStatus::Completed,2,1),
+        ];
+        for (name,args,repeat,reply_size,reason,status,charged,dispatched) in cases{
+            let (n,nlen,p,len,out,cap)=args;
+            let first=format!("i32.const {n} i32.const {nlen} i32.const {p} i32.const {len} i32.const {out} i32.const {cap} call $call");
+            let program=if repeat{format!("{first} drop i32.const 0 i32.const 14 i32.const 64 i32.const 2 i32.const 8192 i32.const 4096 call $call")}else{first};
+            let module=Module::new(&engine,format!(r#"(module
+                (import "forge_stage" "call" (func $call (param i32 i32 i32 i32 i32 i32) (result i32)))
+                (memory (export "memory") 1 1)
+                (data (i32.const 0) "future.payload")
+                (data (i32.const 32) "\ff")
+                (data (i32.const 64) "{{}}")
+                (data (i32.const 128) "{{")
+                (func (export "run") (result i32) {program}))"#)).unwrap();
+            let events=Capture(Arc::new(Mutex::new(Vec::new())));
+            let trace=Arc::new(Mutex::new(Trace::new(Some(name.into()),RunLimits::default(),0,events.clone())));
+            let policy=Boundary{trace:trace.clone(),failure:None,request_limit:4096};
+            let peer=HandlerPeer{handler:Echo(reply_size),trace:trace.clone()};
+            let mut store=Store::new(&engine,State::new(policy,peer,StoreLimitsBuilder::new().memory_size(65536).build()));
+            store.limiter(|s|&mut s.limits);
+            let instance=linker.instantiate(&mut store,&module).unwrap();
+            let run=instance.get_typed_func::<(),i32>(&mut store,"run").unwrap();
+            let result=run.call(&mut store,()).unwrap();
+            let delivered=usize::from(status==RunStatus::Completed);
+            assert_eq!(result,if delivered==1{2}else{-1},"{name}");
+            assert_eq!(store.data().peer_calls,dispatched,"{name}");
+            assert_eq!(store.data().delivered,delivered,"{name}");
+            let memory=instance.get_memory(&mut store,"memory").unwrap();
+            let bytes=&memory.data(&store)[8192..12288];
+            if delivered==1{assert_eq!(&bytes[..2],b"{}");assert!(bytes[2..].iter().all(|b|*b==0));}
+            else{assert!(bytes.iter().all(|b|*b==0),"{name}: rejection modified output");}
+            let report=trace.lock().unwrap().finish(None);
+            assert_eq!(report.status,status,"{name}");
+            assert_eq!(report.metrics.request_bytes,charged,"{name}");
+            assert_eq!(report.metrics.response_bytes,delivered*2,"{name}");
+            assert_eq!(report.metrics.dispatched,dispatched,"{name}");
+            assert_eq!(report.metrics.attempted,if repeat{2}else{1},"{name}");
+            let observed=events.0.lock().unwrap();
+            assert_eq!(observed[0].kind,EventKind::CommandAttempt);
+            assert_eq!(observed[0].details,json!({
+                "declared_name_bytes":nlen,"declared_request_bytes":len,
+                "declared_reply_capacity_bytes":cap,"request_limit_bytes":4096}));
+            let terminal=observed.iter().find(|e|e.call_id==Some(1)&&matches!(e.kind,
+                EventKind::CommandError|EventKind::CommandResponse)).unwrap();
+            assert_eq!(terminal.details["rejection"].as_str(),reason,"{name}");
+            if repeat{
+                let blocked=observed.iter().find(|e|e.call_id==Some(2)&&e.kind==EventKind::CommandError).unwrap();
+                assert_eq!(blocked.details["rejection"],"prior_failure");
+                assert_eq!(blocked.details["request_bytes"],0);
+                assert_eq!(report.error.as_deref(),Some("Callback boundary rejected exchange"));
+            }
+            assert!(observed.iter().all(|e|e.payload.is_none()),"{name}");
+        }
+    }
+
     #[test]
     fn sink_panic_reported_without_reentering(){
         let mut t=Trace::new(None,RunLimits::default(),0,|_:&RuntimeEvent|panic!("test sink"));
