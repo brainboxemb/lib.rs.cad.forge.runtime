@@ -1,0 +1,9 @@
+# Change 0061 — Freeze qualified Forge DEV Step0085
+
+Refs #111, #54, #73. Candidate preparation depends on Change0060; reconcile onto accepted dev before integration. No change to upstream Forge.
+
+Exact accepted tag snapshot/step0085 at c3458f1360f5f3eaba64eef70535c8489f975e6c, observed after S84. Root package has 175 Python files (+8, 15 modified, no removals or new non-Python resources); all 91 previously frozen fixture files retain exact bytes and root locations. Add three exact upstream example pairs (hole_composition, loft_frustum, revolve_cylinder), independently compare their expected IR in CPython and in native and WASM. S85 additionally repairs unit-role inference for ordinary numeric literals in imported geometry. Add one local single-document reference using the upstream floor/min/round expressions and ordinary numbers, with two editable dimensions and independently evaluated geometry 20×9×12.5. This is not support for ambient local module imports: multi-document packaging remains separate.
+
+Retain all 49 existing model references, add four (53 total), retain all diagnostics, capability and resource cases, update exact counts at each gate. Fixed and dynamic baseline count 61. Freeze root-relative source blobs and full SHA, update UNKNOWN license identity without granting rights, preserve RustPython and Cargo pins and all resource/ABI limits. Generate candidate from accepted snapshot, compare with committed source/fixture inventory, full native/guest/host and independent Git consumer qualification both platforms. No upstream or consumer repins, production CAD authorization or release. Upstream S82 native holds remain acknowledged; isolated IR qualification does not prove native CAD geometry.
+
+Proceed with generic named callback architecture after this upgrade, not further speculative CI optimization.
