@@ -60,6 +60,29 @@ pub fn qualify(v1:&mut SourceValidator,baseline:&Value,manifest_path:PathBuf,out
     rows.push(row("fresh-store",result));
     let result=validator.evaluate_project_ir(&good).map_err(string)?.result;
     parity(&result,baseline)?;rows.push(row("recovery",result));
+    let cycle=make("from models import a\nassert a.b.a is a\nmodel = a.make()\n",vec![
+        ns("models"),module("models.a","from . import b\nfrom forge import Box\ndef make():\n    return Box(b.width(),2,3)\n"),
+        module("models.b","from . import a\ndef width():\n    return 1\n")])?;
+    let result=validator.evaluate_project_ir(&cycle).map_err(string)?.result;
+    parity(&result,baseline)?;rows.push(row("circular-import",result));
+    let changed_baseline=validator.evaluate_ir("from forge import Box\nmodel = Box(4,2,3)\n").map_err(string)?.result;
+    if changed_baseline["ok"]!=true||changed_baseline["ir"]==*baseline{
+        return Err("Invalid independent changed-helper baseline".into());
+    }
+    let changed=make("from models import helper\nmodel = helper.make()\n",vec![
+        ns("models"),module("models.helper","from forge import Box\ndef make():\n    return Box(4,2,3)\n")])?;
+    let result=validator.evaluate_project_ir(&changed).map_err(string)?.result;
+    parity(&result,&changed_baseline["ir"])?;rows.push(row("fresh-helper-content",result));
+    let invalid=make("def entry_bad(\n",vec![
+        ns("models"),module("models.z","def z_bad(\n"),module("models.a","def a_bad(\n")])?;
+    let result=validator.check_project_syntax(&invalid).map_err(string)?.result;
+    let expected=["document://project/model.py","document://project/models/a.py","document://project/models/z.py"];
+    let diagnostics=result["diagnostics"].as_array().ok_or("Missing syntax diagnostics")?;
+    if result["ok"]!=false||result["files_checked"]!=3||diagnostics.len()!=3
+        ||diagnostics.iter().zip(expected).any(|(d,path)|d["location"]["path"]!=path||d["location"]["line"]!=1){
+        return Err(format!("Incomplete or unordered project syntax diagnostics: {result}"));
+    }
+    rows.push(row("multiple-syntax-errors",result));
     let report=object([
         ("scope",Value::from("branch-only project validation; no CAD")),
         ("guest_sha256",manifest["guest_sha256"].clone()),("runtime_revision",manifest["runtime_revision"].clone()),
