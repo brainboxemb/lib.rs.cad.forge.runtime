@@ -10,6 +10,7 @@ All notable changes to the shared Forge runtime are recorded here. No published 
 - Add reproducible source/lock inventory and target/feature dependency license review reports (#83).
 
 ### Added
+- Add effective transport limits, untrusted declared callback lengths and fixed rejection categories to existing metadata events without changing counters or authorization (#131).
 - Explicit request-size opt-in for the public execution facade, retaining the 4 KiB default and legacy cap, with unchanged reply/other quotas (#127). No release or consumer pin change.
 - Public backend-neutral execution facade (`execution` feature), typed command handler/run report, live correlated host events, bounded payload capture and actual Python/Forge transport probe; old CAD-specific interfaces compatibility-only (#73). No native CAD acceptance or publication authority.
 - Extend the experimental generic named policy with literal mm declarations and confirmed direct references in Box and Sphere, retaining symbolic identity and existing resource boundaries (#73/#64). No real CAD or publication permission.
