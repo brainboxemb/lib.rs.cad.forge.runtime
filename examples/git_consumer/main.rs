@@ -2,6 +2,7 @@
 mod execution;
 mod replay;
 mod payload;
+mod project;
 use forge_runtime::Request;
 use forge_wasmtime_probe::SourceValidator;
 use std::{fs::File, io::Read};
@@ -42,12 +43,18 @@ fn main() -> Result<(), String> {
     let mode = std::env::args().nth(5);
     let input = std::env::args_os().nth(6);
     let output = std::env::args_os().nth(7);
+    if mode.as_deref()==Some("project"){
+        project::qualify(&mut validator,&model.result["ir"],
+            input.clone().ok_or("Expected project manifest")?.into(),
+            output.clone().ok_or("Expected project report")?.into())?;
+    }
     std::thread::Builder::new().stack_size(32*1024*1024)
         .spawn(move || {
             execution::qualify(execution_guest.clone().into(), identity.clone().into(), report.into())?;
             match (mode.as_deref(), input, output) {
                 (Some("replay"), Some(input), Some(output)) => replay::qualify(execution_guest.into(), identity.into(), input.into(), output.into()),
                 (Some("payload"), Some(input), Some(output)) => payload::qualify(execution_guest.into(), identity.into(), input.into(), output.into()),
+                (Some("project"), Some(_), Some(_)) => Ok(()),
                 (None, None, None) => Ok(()),
                 _ => Err("Replay requires input and evidence paths".into()),
             }
