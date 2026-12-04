@@ -39,7 +39,10 @@ def main():
             # This one resolution is confined to the independent consumer.
             # The accepted external identities are checked before any build.
             cargo = ["cargo", "+" + toolchain]
-            subprocess.run([*cargo, "generate-lockfile"], cwd=consumer, env=env, check=True, timeout=600)
+            host = next(line.split(": ", 1)[1] for line in subprocess.check_output(
+                ["rustc", "+" + toolchain, "-vV"], text=True).splitlines() if line.startswith("host: "))
+            subprocess.run([*cargo, "metadata", "--format-version", "1", "--filter-platform", host],
+                           cwd=consumer, env=env, stdout=subprocess.DEVNULL, check=True, timeout=600)
             resolved = consumer_lock.read_bytes()
             rows = tomllib.loads(resolved.decode())["package"]
             count = verify_lock(workspace, rows, revision)
