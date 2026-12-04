@@ -1,6 +1,6 @@
 //! Public consumer facade. No CAD command names, schemas or geometry in the host.
 use crate::host_core::{PythonHost,Input,Transaction,Peer,FUEL,MEMORY,MAX_SOURCE,MAX_RESULT,TIMEOUT};
-use crate::named_callback::{NAME_MAX,INPUT_MAX,OUTPUT_MAX};
+use crate::named_callback::{NAME_MAX,INPUT_MAX,INPUT_MAX_CONFIGURABLE,OUTPUT_MAX};
 use crate::staged_contract::{Failure,strict_json};
 pub use serde_json::Value;
 use serde_json::json;
@@ -204,7 +204,16 @@ impl Runtime{
     /// Caller supplies a trusted artifact manifest; hash and frozen Forge identity
     /// are checked here. A hash alone is not origin authentication.
     pub fn load(bytes:&[u8],config:RuntimeConfig)->Result<Self,InitError>{
+        Self::load_with_request_limit(bytes,config,INPUT_MAX as usize)
+    }
+
+    /// Explicit trusted consumer opt-in to a larger bounded request ceiling.
+    /// No change to reply, aggregate, call, resource or authorization limits.
+    pub fn load_with_request_limit(bytes:&[u8],config:RuntimeConfig,max_request_bytes:usize)->Result<Self,InitError>{
         let started=Instant::now();
+        if !(INPUT_MAX as usize..=INPUT_MAX_CONFIGURABLE as usize).contains(&max_request_bytes){
+            return Err(InitError::Configuration);
+        }
         let l=&config.limits;
         if l.timeout.is_zero()||l.timeout>TIMEOUT||!(1..=4096).contains(&l.max_calls)
             ||!(1..=64*1024*1024).contains(&l.max_exchange_bytes)||!(1..=64).contains(&l.max_json_depth)
@@ -219,7 +228,7 @@ impl Runtime{
         Ok(Self{host,payload_bytes:config.event_payload_bytes,info:RuntimeInfo{
             version:env!("CARGO_PKG_VERSION"),guest:config.guest,limits:config.limits,
             max_source_bytes:MAX_SOURCE,max_result_bytes:MAX_RESULT,max_command_name_bytes:NAME_MAX as usize,
-            max_request_bytes:INPUT_MAX as usize,max_reply_bytes:OUTPUT_MAX as usize,
+            max_request_bytes,max_reply_bytes:OUTPUT_MAX as usize,
             memory_limit_bytes:MEMORY,fuel_limit:FUEL,load_duration:started.elapsed(),
         }})
     }
@@ -243,7 +252,7 @@ impl Runtime{
             t.fail(RunStatus::InvalidRequest,"Invalid source or correlation ID");
             return t.finish(None);
         }
-        let boundary=Boundary{trace:trace.clone(),failure:None};
+        let boundary=Boundary{trace:trace.clone(),failure:None,request_limit:self.info.max_request_bytes as u32};
         let peer=HandlerPeer{handler,trace:trace.clone()};
         let result=self.host.run(Input::Source(request.source.as_bytes()),boundary,peer);
         let mut t=trace.lock().unwrap();
@@ -391,9 +400,10 @@ impl<E:EventSink> Trace<E>{
     }
 }
 
-struct Boundary<E>{trace:Arc<Mutex<Trace<E>>>,failure:Option<Failure>}
+struct Boundary<E>{trace:Arc<Mutex<Trace<E>>>,failure:Option<Failure>,request_limit:u32}
 impl<E:EventSink> Transaction for Boundary<E>{
     type Command=CommandRequest;
+    fn request_limit(&self)->u32{self.request_limit}
     fn failure(&self)->Option<Failure>{self.failure}
     fn attempt(&mut self){
         let mut t=self.trace.lock().unwrap();

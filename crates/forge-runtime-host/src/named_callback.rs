@@ -3,6 +3,7 @@ use std::ops::Range;
 
 pub const NAME_MAX: u32 = 64;
 pub const INPUT_MAX: u32 = 4096;
+pub(crate) const INPUT_MAX_CONFIGURABLE: u32 = 16384;
 pub const OUTPUT_MIN: u32 = 4096;
 pub const OUTPUT_MAX: u32 = 65536;
 
@@ -20,7 +21,14 @@ pub struct Call<'a> {
 /// not normalized; authorization and JSON validation remain host policy.
 pub fn read_call(memory:&[u8],name:u32,name_len:u32,input:u32,len:u32,out:u32,cap:u32)
     ->Result<Call<'_>,BoundaryError>{
-    if name_len==0||name_len>NAME_MAX||len==0||len>INPUT_MAX||cap<OUTPUT_MIN||cap>OUTPUT_MAX{
+    read_call_with_limit(memory,name,name_len,input,len,out,cap,INPUT_MAX)
+}
+
+/// Internal trusted-host opt-in; legacy callers retain read_call's original cap.
+pub(crate) fn read_call_with_limit(memory:&[u8],name:u32,name_len:u32,input:u32,len:u32,out:u32,cap:u32,limit:u32)
+    ->Result<Call<'_>,BoundaryError>{
+    if !(INPUT_MAX..=INPUT_MAX_CONFIGURABLE).contains(&limit)
+        ||name_len==0||name_len>NAME_MAX||len==0||len>limit||cap<OUTPUT_MIN||cap>OUTPUT_MAX{
         return Err(BoundaryError::Quota);
     }
     let n=range(name,name_len,memory.len()).ok_or(BoundaryError::Range)?;
@@ -56,6 +64,17 @@ mod tests{
         assert_eq!(call.output,128..4224);
         memory[..12].copy_from_slice(b"future.shape");
         assert_eq!(read_call(&memory,0,12,64,2,128,4096).unwrap().name,"future.shape");
+    }
+    #[test]
+    fn explicit_limit_preserves_legacy_and_range_checks(){
+        let mut memory=vec![0;32768];
+        memory[..12].copy_from_slice(b"future.shape");
+        assert_eq!(read_call(&memory,0,12,64,4097,20000,4096).unwrap_err(),BoundaryError::Quota);
+        assert_eq!(read_call_with_limit(&memory,0,12,64,16384,20000,4096,16384).unwrap().args.len(),16384);
+        assert_eq!(read_call_with_limit(&memory,0,12,64,16385,20000,4096,16384).unwrap_err(),BoundaryError::Quota);
+        assert_eq!(read_call_with_limit(&memory,0,12,64,2,20000,4096,16385).unwrap_err(),BoundaryError::Quota);
+        assert_eq!(read_call_with_limit(&memory,0,12,64,16384,16000,4096,16384).unwrap_err(),BoundaryError::Range);
+        assert_eq!(read_call_with_limit(&memory,0,12,u32::MAX,16384,20000,4096,16384).unwrap_err(),BoundaryError::Range);
     }
     #[test]
     fn rejects_bad_names_ranges_and_quotas(){
