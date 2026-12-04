@@ -19,16 +19,19 @@ SPHERE_PARAMS = dict(radius=5, center=[12,-3,7], body_name="RoundBody", operatio
 BOX_TRACE = dict(command="solid.box", params=BOX_PARAMS)
 SPHERE_TRACE = dict(command="solid.sphere", params=SPHERE_PARAMS)
 MEASURE_TRACE = dict(command="inspect.measure", params={})
+MOVED_SPHERE_TRACE = dict(command="solid.sphere", params=dict(SPHERE_PARAMS, center=[80,-3,7]))
 NAMED_CASES = {
-    "named-box": (None, 2, 2, [BOX_TRACE, MEASURE_TRACE], "FixtureBody", 24000),
-    "named-sphere": (None, 2, 2, [SPHERE_TRACE, MEASURE_TRACE], "RoundBody", 4/3*math.pi*125),
+    "named-box": (None, 2, 2, [BOX_TRACE, MEASURE_TRACE], ["FixtureBody"], [24000]),
+    "named-sphere": (None, 2, 2, [SPHERE_TRACE, MEASURE_TRACE], ["RoundBody"], [4/3*math.pi*125]),
     "named-denied": ("Policy", 0, 0, [], None, None),
     "named-duplicate": ("Policy", 0, 0, [], None, None),
     "named-foreign-body": ("Host", 1, 0, [BOX_TRACE], None, None),
     "named-malformed-reply": ("Host", 1, 0, [SPHERE_TRACE], None, None),
     "named-foreign-measure": ("Host", 2, 1, [SPHERE_TRACE, MEASURE_TRACE], None, None),
     "named-host-failure": ("Host", 1, 0, [BOX_TRACE], None, None),
-    "named-fresh-recovery": (None, 2, 2, [SPHERE_TRACE, MEASURE_TRACE], "RoundBody", 4/3*math.pi*125),
+    "named-fresh-recovery": (None, 2, 2, [SPHERE_TRACE, MEASURE_TRACE], ["RoundBody"], [4/3*math.pi*125]),
+    "named-mixed": (None, 3, 3, [BOX_TRACE, MOVED_SPHERE_TRACE, MEASURE_TRACE],
+                    ["FixtureBody", "RoundBody"], [24000, 4/3*math.pi*125]),
 }
 
 
@@ -38,7 +41,7 @@ def verify_named(proof):
     rows = proof.get("named_cases")
     if not isinstance(rows, list) or [r.get("name") for r in rows] != list(NAMED_CASES):
         return False
-    for row, (failure, calls, delivered, trace, body, volume) in zip(rows, NAMED_CASES.values(), strict=True):
+    for row, (failure, calls, delivered, trace, bodies, expected_volumes) in zip(rows, NAMED_CASES.values(), strict=True):
         success = failure is None
         if ((row.get("failure"), row.get("calls"), row.get("delivered"), row.get("trace"))
                 != (failure, calls, delivered, trace)
@@ -49,8 +52,10 @@ def verify_named(proof):
             return False
         if success:
             volumes = guest.get("volumes_mm3", [])
-            if (guest.get("bodies") != [body] or guest.get("native_calls") != 1
-                    or len(volumes) != 1 or not math.isclose(volumes[0], volume, abs_tol=1e-8, rel_tol=0)):
+            if (guest.get("bodies") != bodies or guest.get("native_calls") != len(trace) - 1
+                    or len(volumes) != len(expected_volumes) or not all(
+                        math.isclose(v, expected, abs_tol=1e-8, rel_tol=0)
+                        for v, expected in zip(volumes, expected_volumes, strict=True))):
                 return False
     return True
 

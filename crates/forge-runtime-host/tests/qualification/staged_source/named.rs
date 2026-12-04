@@ -132,6 +132,32 @@ model = Sphere(r=5,name='RoundBody')
             "guest":guest,"publication":false,"fuel_used":run.fuel_used}));
         println!("Generic named source verified: {name}");
     }
+    // Multiple independent authored roots share the very same transaction.
+    let mixed="from forge import Box, Sphere\nplate = Box(60,40,10,name='FixtureBody')\nball = Sphere(r=5,name='RoundBody').move(x=80,y=-3,z=7)\n";
+    let run=host.run_named(mixed.as_bytes(),Peer::new(Fault::None))?;
+    let guest=run.guest?;
+    let state=run.state;
+    let mut moved=sphere_params.clone();
+    moved["center"]=json!([80,-3,7]);
+    let expected_trace=json!([
+        {"command":"solid.box","params":box_params},
+        {"command":"solid.sphere","params":moved},
+        {"command":"inspect.measure","params":{}},
+    ]);
+    if state.policy.failure().is_some()||!state.policy.finished()
+        ||state.peer_calls!=3||state.delivered!=3||state.policy.calls()!=3
+        ||!same_json(&json!(state.peer.trace),&expected_trace)
+        ||guest["ok"]!=true||guest["bodies"]!=json!(["FixtureBody","RoundBody"])
+        ||guest["native_calls"]!=2||state.policy.bodies().len()!=2
+        ||guest["volumes_mm3"][0].as_f64()!=Some(24000.)
+        ||guest["volumes_mm3"][1].as_f64().is_none_or(|v|(v-sphere_volume).abs()>1e-8){
+        return Err(format!("named-mixed: unexpected guest {guest}, trace {:?}",state.peer.trace));
+    }
+    report["named_cases"].as_array_mut().unwrap().push(json!({"name":"named-mixed",
+        "failure":null,"finished":state.policy.finished(),"calls":state.peer_calls,
+        "delivered":state.delivered,"trace":state.peer.trace,"guest":guest,
+        "publication":false,"fuel_used":run.fuel_used}));
+    println!("Generic named source verified: named-mixed");
     if host.run_named(box_source.as_bytes(),Peer::new(Fault::Version)).is_ok(){
         return Err("Mismatched backend accepted".into());
     }

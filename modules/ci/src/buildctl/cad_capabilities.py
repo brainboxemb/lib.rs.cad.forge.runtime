@@ -125,15 +125,15 @@ def _has_ref(schema, name):
         item.get("$ref") == ref for item in schema.get("anyOf", []))
 
 
-def _length(defs):
+def _length(defs, minimum=0, maximum=1000):
     return any(item.get("type") == "number"
-               and item.get("exclusiveMinimum", 1) < 0
-               and item.get("exclusiveMaximum", 0) > 1000
+               and item.get("exclusiveMinimum", minimum) < minimum
+               and item.get("exclusiveMaximum", maximum) > maximum
                for item in defs["LengthExpr"]["anyOf"])
 
 
 def _point(defs):
-    return _length(defs) and any(
+    return _length(defs, -10000, 10000) and any(
         item.get("type") == "array" and item.get("minItems") == 3
         and item.get("maxItems") == 3 and _has_ref(item.get("items", {}), "LengthExpr")
         for item in defs["PointExpr3"]["anyOf"])

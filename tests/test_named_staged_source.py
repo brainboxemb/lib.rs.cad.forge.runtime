@@ -8,10 +8,10 @@ from buildctl.staged_source import NAMED_CASES, verify_named
 class NamedSourceTests(unittest.TestCase):
     def test_requires_exact_cases_traces_and_no_publication(self):
         rows = []
-        for name, (failure, calls, delivered, trace, body, volume) in NAMED_CASES.items():
+        for name, (failure, calls, delivered, trace, bodies, volumes) in NAMED_CASES.items():
             guest = {"ok": failure is None}
             if failure is None:
-                guest.update(bodies=[body], volumes_mm3=[volume], native_calls=1)
+                guest.update(bodies=bodies, volumes_mm3=volumes, native_calls=len(trace)-1)
             rows.append(dict(name=name, failure=failure, calls=calls, delivered=delivered,
                              trace=trace, guest=guest, finished=failure is None, publication=False))
         proof = dict(named_cases=rows, named_backend_mismatch_denied=True)
