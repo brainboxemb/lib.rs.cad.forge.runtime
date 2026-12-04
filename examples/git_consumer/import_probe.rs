@@ -3,7 +3,7 @@ use forge_wasmtime_probe::{SourceValidator,Value};
 
 const PROBE:&str=r#"
 import sys
-from importlib.machinery import ModuleSpec
+from _frozen_importlib import ModuleSpec
 
 NAMESPACE = "runtime_fixture_namespace"
 SOURCES = {
