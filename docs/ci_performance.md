@@ -43,3 +43,5 @@ The proposed `Warm default branch cache` workflow runs only on trusted main afte
 Change 0049 [local examples](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47320289045) passed both platforms. Linux restored 1060 MiB and built the guest in 3.55 s; the crate move alone has not reduced the archive. Workspace #97 locked metadata passed on both platforms; compare actual build/cache time only after qualification.
 
 Workspace Change 0050 cold local examples [47321074133](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47321074133): 985 s end to end; Linux 556 s, Windows 969 s. Linux guest compile 190 s. Both platforms passed all five actual local example invocations. Compare a warm repeat with identical profile/target before declaring an improvement.
+
+Change 0051/0052 [extended CI 47323199942](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47323199942) passed Linux/Windows, wall 1027 s, including full legacy regression gate; this was a candidate-branch build with the new manifest identity, not a comparable warm-cache baseline.

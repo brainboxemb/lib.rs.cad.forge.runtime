@@ -73,7 +73,7 @@ def qualify(*, capabilities: bool = False, resources: bool = False, environment:
     lock = ROOT / "Cargo.lock"
     before = lock.read_bytes()
     metadata()
-    subprocess.run(["cargo","build","--locked","--manifest-path",str(PROBE/"Cargo.toml"), "--profile", "host"],
+    subprocess.run(["cargo","build","--locked","--manifest-path",str(PROBE/"Cargo.toml"), "--profile", "host", "--features", "qualification", "--bin", "forge-wasmtime-probe"],
                    env=dict(os.environ,CARGO_TARGET_DIR=str(TARGET)),check=True,timeout=1500)
     if lock.read_bytes() != before:
         raise RuntimeError("Wasmtime lock changed")

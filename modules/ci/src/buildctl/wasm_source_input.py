@@ -141,7 +141,7 @@ def main():
         path.unlink(missing_ok=True)
     try:
         module,raw,restricted,inventory=build_guest()
-        subprocess.run(["cargo","build","--locked","--manifest-path",str(HOST/"Cargo.toml"), "--profile", "host"],
+        subprocess.run(["cargo","build","--locked","--manifest-path",str(HOST/"Cargo.toml"), "--profile", "host", "--features", "qualification", "--bin", "forge-wasmtime-probe"],
                        env=dict(os.environ,CARGO_TARGET_DIR=str(HOST_TARGET)),check=True,timeout=1500)
         subprocess.run(["cargo","test","--locked","--lib","--manifest-path",str(HOST/"Cargo.toml"), "--profile", "host"],
                        env=dict(os.environ,CARGO_TARGET_DIR=str(HOST_TARGET)),check=True,timeout=300)
