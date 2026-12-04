@@ -24,7 +24,7 @@ python -m pip install -r requirements-build.txt
 python modules/ci/run.py --profile release-inventory
 ```
 
-This produces build/release-inventory.json, with exact Git revision, source and license input hashes, three active lock hashes, package identities and expected validation export names. It reads immutable Git objects and does not build, authorize, package or release anything. The locked package list includes optional and platform-specific dependencies. The release still needs a reviewed license/SBOM inventory for the actual targets, actual guest and artifact hashes, and independently qualified evidence bound to the release revision.
+This produces build/release-inventory.json, with exact Git revision, source and license input hashes, one workspace lock hash and all member manifest hashes, package identities and expected validation export names. It reads immutable Git objects and does not build, authorize, package or release anything. The locked package list includes optional and platform-specific dependencies. The release still needs a reviewed license/SBOM inventory for the actual targets, actual guest and artifact hashes, and independently qualified evidence bound to the release revision.
 
 ## Dependency license review
 

@@ -18,16 +18,14 @@ class ReleaseInventoryTests(unittest.TestCase):
             "license": "UNKNOWN", "revision": "a"*40, "redistribution_approved": False,
         }}).encode()
         data["rust-toolchain.toml"] = b'[toolchain]\nchannel="1.99.1"\n'
+        data["Cargo.lock"] = b""
         for i, path in enumerate(MANIFESTS):
             data[path] = f'[package]\nname="crate{i}"\nversion="0.1.0"\nlicense="MIT"\n'.encode()
-            lock = path.removesuffix("Cargo.toml") + "Cargo.lock"
-            data[lock] = f'[[package]]\nname="crate{i}"\nversion="0.1.0"\n'.encode()
-            if i == 0:
-                for name in ("rustpython-vm", "rustpython-stdlib"):
-                    data[lock] += (f'[[package]]\nname="{name}"\nversion="0.6.1"\n'
-                                   f'source="git+https://example.invalid/python#{"b"*40}"\n').encode()
-            if i == 2:
-                data[lock] += b'[[package]]\nname="wasmtime"\nversion="48.0.10"\nsource="registry+https://example.invalid"\nchecksum="abc"\n'
+            data["Cargo.lock"] += f'[[package]]\nname="crate{i}"\nversion="0.1.0"\n'.encode()
+        for name in ("rustpython-vm", "rustpython-stdlib"):
+            data["Cargo.lock"] += (f'[[package]]\nname="{name}"\nversion="0.6.1"\n'
+                                  f'source="git+https://example.invalid/python#{"b"*40}"\n').encode()
+        data["Cargo.lock"] += b'[[package]]\nname="wasmtime"\nversion="48.0.10"\nsource="registry+https://example.invalid"\nchecksum="abc"\n'
         return data
 
     def test_inventory_tracks_exact_inputs(self):
@@ -35,7 +33,7 @@ class ReleaseInventoryTests(unittest.TestCase):
         first = describe("c"*40, data.__getitem__)
         self.assertEqual(first, describe("c"*40, data.__getitem__))
         self.assertEqual(first["runtime_revision"], "c"*40)
-        self.assertEqual(len(first["workspaces"]), 3)
+        self.assertEqual(len(first["workspace"]["members"]), 3)
         self.assertEqual(first["wasmtime"]["version"], "48.0.10")
         self.assertEqual(first["rustpython"]["rustpython-vm"]["version"], "0.6.1")
         self.assertEqual(first["forge_license_status"]["license"], "UNKNOWN")
@@ -45,7 +43,7 @@ class ReleaseInventoryTests(unittest.TestCase):
         self.assertIn("not a linked-binary SBOM", " ".join(first["limitations"]))
         data["Cargo.lock"] += b"\n"
         second = describe("c"*40, data.__getitem__)
-        self.assertNotEqual(first["workspaces"][0]["lock_sha256"], second["workspaces"][0]["lock_sha256"])
+        self.assertNotEqual(first["workspace"]["lock_sha256"], second["workspace"]["lock_sha256"])
 
     def test_reject_inconsistent_lock(self):
         data = self.fixture()

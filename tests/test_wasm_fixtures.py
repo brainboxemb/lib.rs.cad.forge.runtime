@@ -8,7 +8,7 @@ from buildctl.config import load, select
 class WasmFixtureTests(unittest.TestCase):
     def test_isolated_profiles(self):
         config = load(Path("build.yml"))
-        self.assertEqual(select(config, "wasm-forge-lock")["actions"], ["validate", "wasm-forge-lock"])
+        self.assertNotIn("wasm-forge-lock", config["profiles"])
         self.assertEqual(select(config, "wasm-forge")["actions"], ["validate", "prepare-forge", "references", "wasm-forge-build"])
         for profile in ("fast", "runtime", "preview", "qualify"):
             self.assertNotIn("wasm-forge-build", select(config, profile)["actions"])
