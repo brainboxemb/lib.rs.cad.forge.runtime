@@ -25,7 +25,7 @@ A single Cargo workspace owns the root contract, guest and host. Native dev/test
 | src/interpreter.rs | Native compile/evaluate/execute, trusted source only |
 | python/_forge_runtime | Forge model runner and bounded output |
 | runtime/sources.json | Immutable Forge/stdlib source inventory |
-| crates/forge-runtime-guest | Reusable WASM guest and transitional qualification harness |
+| crates/forge-runtime-guest | Reusable WASM source-input guest by default; opt-in fixed fixture qualification under tests/qualification |
 | crates/forge-runtime-host | Reusable Wasmtime host, validation and opt-in compatibility worker; qualification targets in tests/qualification |
 | src/staged_*.rs | Experimental fixture-shaped policy; not target geometry implementation |
 

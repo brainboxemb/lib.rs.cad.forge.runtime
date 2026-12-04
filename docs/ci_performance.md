@@ -50,12 +50,9 @@ Change 0053 [fast CI 47323414690](https://github.com/brainboxemb/lib.rs.cad.forg
 
 Change 0054 [Git consumer 47325333944](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47325333944) passed both platforms. Linux guest compile 158 s, independent host consumer 94 s; cold candidate graph. This is a separate release-candidate smoke test, not part of ordinary fast or extended gates.
 
-## Narrative-only updates
+Narrative-only [PR #101, run 47327094797](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47327094797) selected plan with rust_enabled=false and no secondary platform. Required aggregate ci passed in 27 s (11 s primary job, 82 Python tests). No Cargo/Rust build or dependency restore. Change0056 has since separated narrative and heavy dev scheduling; actual concurrent event proof follows. See #90 and Remote #179.
 
-Change 0053 is integrated, but the workflow-level concurrency group is still per ref. A docs-only dev push could cancel a running extended dev gate before planning. Hold documentation integration until the active extended run completes; coordinate a standard shared concurrency fix under #90 and Remote #179. This documentation-only PR is the real event proof of the narrow narrative scope, not a runtime qualification.
-
-
-Real narrative-only [PR #101, run 47327094797](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47327094797): 27 s wall, 11 s primary, 82 Python tests, no Rust or secondary platform. Aggregate ci passed.
+Warm final dev [47326961482](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47326961482) passed in 480 s. Linux exact cache restored 942,458,848 bytes, initial native/guest/host compilation 4.67/3.75/3.29 s; Windows exact cache restored 1,040,688,010 bytes but rebuilt six Cranelift/Wasmtime crates, host 118 s. Preceding cancelled Windows run 47326250137 saved that exact new key before host compilation due to cache-on-failure:true. Change0056 uses standard successful-build-only cache options and separates docs-only dev scheduling. No new cache system. Shared workflow and action blobs match Remote dev. PR #104 fast run 47331947402 passed and #104 integrated at 96e72dc2; actual extended dev run 47332821415 is pending.
 
 ## Actual binary sizes versus dependency cache
 
@@ -72,3 +69,20 @@ Inspected the ZIP contents of [extended CI 47323199942](https://github.com/brain
 The archive is not the shipped runtime. Four guest variants in the Linux extended evidence are about 28.5 MiB each; only the current validation guest is needed for the independent source consumer. Git consumer locks contained 115 external package identities on each platform (no native interpreter feature). The separate host .rlib and individual dependency cache contents were not included in evidence, so no claimed size breakdown for those. Use Cargo's standard dependency/fingerprint cache; no Git cache branch or new binary package manager. Inspect actual cache size and warm compilation next.
 
 Extended #98 controller timings (Linux): native runtime 274.67 s, fixed resource qualification 422.15 s, current source input 73.61 s, staged fixed 51.97 s, staged source 56.72 s, worker 49.61 s. The cold native test compilation took 130 s and its test execution 144.11 s. Later guest variants built in roughly 4.8 s each in the same job, host builds in 0.09–3.68 s, showing dependency reuse within the workspace. Cold cross-run cache misses and overlapping historical qualification still dominate the slow gate. Do not equate repeated local recompilation with actual test time.
+
+## Warm Linux extended gate: actual controller and execution evidence
+
+From [dev run 47326961482](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47326961482), evidence-Linux-X64 artifact 15838800405, report.json and qualification JSON files. All gates passed. The full wall time was 480 s; these are controller timings, excluding runner/cache setup and artifact upload.
+
+| Action | Controller seconds | Cargo build seconds | Observed additional execution |
+| --- | ---: | ---: | --- |
+| Native runtime | 96.147 | 4.67 | Native tests 91.37 s |
+| Fixed resource | 94.777 | 7.04 | Wasmtime JIT 35.456 s; 58 cases 25.974 s; four resource probes 3.798 s |
+| Current source input | 67.851 | 4.48 | 57 IR cases 26.092 s; ten syntax-only cases 0 ms reported; JIT not separately recorded |
+| Staged fixed | 48.352 | 9.09 | Wasmtime JIT 35.061 s; nine cases 3.576 s |
+| Staged source | 52.512 | 5.75 | JIT and individual case times not separately recorded |
+| Validation worker | 46.352 | 7.10 | Actual worker startup and 11 serial cases; no separate JIT measurement |
+
+At least 70.517 s was actual Wasmtime guest compilation, distinct from Cargo. Native parity is dominated by a single test executing all 49 independent reference models serially with fresh interpreters. Fixed and dynamic guest regressions use different ABIs; similar fixture names do not prove redundant coverage. Retain the resource, diagnostic, fresh-instance and recovery checks.
+
+Next bounded optimization: qualify standard Rust test-harness parallelism for disjoint native model partitions without changing the model inventory or interpreter lifetime. Then measure JIT separately for remaining harnesses; consider only standard Wasmtime capabilities if evidence justifies them, and preserve the trusted module and fresh store boundaries. No new cache system or reduced qualification. Change0057 (#105) collects actual Cargo member/dependency output sizes from the independent consumer build.

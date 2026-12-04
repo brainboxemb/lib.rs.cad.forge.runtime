@@ -93,13 +93,13 @@ def main():
     try:
         frozen=GUEST/"src/frozen"
         sync_tree(ROOT / "src/frozen", frozen)
-        source=GUEST/"src/fixtures/sources.json"
+        source=GUEST/"tests/qualification/fixtures/sources.json"
         source.parent.mkdir(exist_ok=True)
         source.write_text(json.dumps(fixtures()),encoding="utf-8")
         subprocess.run(["rustup","target","add",TARGET],check=True,timeout=300)
         env = forge_guest_environment(GUEST_TARGET)
         subprocess.run(["cargo","build","--locked","--manifest-path",str(GUEST/"Cargo.toml"), "--profile", "guest",
-                        "--target",TARGET,"--features","staged-callback"],env=env,check=True,timeout=1500)
+                        "--target",TARGET,"--no-default-features","--features","fixed-fixtures,staged-callback"],env=env,check=True,timeout=1500)
         raw=(GUEST_TARGET/TARGET/"guest/forge_wasm_fixtures.wasm").read_bytes()
         restricted,inventory=restrict_exports(raw)
         module=OUT/"forge_staged_python.wasm"

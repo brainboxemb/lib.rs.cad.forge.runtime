@@ -43,7 +43,7 @@ Use the root workspace's default member for the lightweight Rust contract. Build
 | `python modules/ci/run.py --profile validation-guest` | Verify sources, build and restrict guest ABI |
 | `python modules/ci/run.py --profile fast` | Fast controller and Rust tests (same as CI) |
 
-Use Cargo's normal target/ reuse. Guest and host retain distinct named codegen profiles; no standalone nested Cargo target directories. Version/dependency pins are centralized in root Cargo.toml and Cargo.lock.
+Use Cargo's normal target/ reuse. Guest source-input is the default ABI, with historical fixed-fixtures explicitly opt-in. The two guest modes are mutually exclusive; do not build all guest features together. Guest and host retain distinct named codegen profiles; no standalone nested Cargo target directories. Version/dependency pins are centralized in root Cargo.toml and Cargo.lock.
 
 ## Run the standalone examples
 
