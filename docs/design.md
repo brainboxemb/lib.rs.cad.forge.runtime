@@ -27,7 +27,9 @@ A single Cargo workspace owns the root contract, guest and host. Native dev/test
 | runtime/sources.json | Immutable Forge/stdlib source inventory |
 | crates/forge-runtime-guest | Reusable WASM source-input guest by default; opt-in fixed fixture qualification under tests/qualification |
 | crates/forge-runtime-host | Reusable Wasmtime host, validation and opt-in compatibility worker; qualification targets in tests/qualification |
-| src/staged_*.rs | Experimental fixture-shaped policy; not target geometry implementation |
+| src/staged_*.rs | Shared strict JSON/failure contract and legacy experimental fixture policy; not target geometry implementation |
+| crates/forge-runtime-host/src/named_policy.rs | Generic experimental named grants, ownership transitions, quotas and deadlines |
+| crates/forge-runtime-host/contracts | Reviewed version-bound command grant data, checked against exact native schema evidence |
 
 Syntax checking compiles without executing authored code. IR validation evaluates model source in a bounded zero-import guest; it does not call CAD. CAD execution additionally requires explicit host command capabilities and transaction authorization. Guest/host transport validates memory, encoding, size and errors; policy validates command scope, arguments, references and side effects. Consumer owns session, rollback and publication. Native execution is not a sandbox.
 
@@ -36,3 +38,7 @@ Syntax checking compiles without executing authored code. IR validation evaluate
 Remote fetches an exact runtime revision into .deps/forge-runtime, prepares frozen sources, links the interpreter feature, and currently packages a separate validation worker from the same pin. See [Remote Cargo manifest](https://github.com/brainboxemb/tool.cad.forge.remote/blob/dev/Cargo.toml) and [runtime dependency build helper](https://github.com/brainboxemb/tool.cad.forge.remote/blob/dev/modules/ci/src/buildctl/runtime_dependency.py). The plugin has an older independent WASM/WIT implementation; shared version parity is pending.
 
 The reusable Wasmtime host and root contract are now independently qualified as ordinary Cargo Git/rev source dependencies on Linux and Windows, with a separately prepared trusted guest and no worker or native fallback. That validates the isolated source-consumer interface, not actual Remote/plugin CAD migration or release authorization. Target: one reusable Rust Wasmtime host library (static linking is sufficient for logical modularity), shared guest source and version identity, Remote MCP adapter and plugin WIT adapter. Direct linking versus separate process is a containment decision, not a modeling feature. Keep fixture and geometry verification in tests. See [Change 0037](changes/0037-named-wasm-callback.md) and [Change 0038](changes/0038-validation-guest-preparation.md).
+
+## Generic staged execution (Change 0062)
+
+The named experimental route uses SourcePythonHost::run_named with a trusted NamedPeer, not a second VM, guest or ABI. The policy approves named commands and supplies CommandEffect for normalization of actual native results. Shape-specific geometry formulas belong to qualification. The reviewed SolidCraft 0.54.1 registry currently grants literal new Box/Sphere and complete measurement of owned bodies; unknown commands, expressions and mutation are denied. Synthetic qualification does not prove a real CAD adapter, verified reopen, rollback, general sandbox or publication. See [Change 0062](changes/0062-generic-staged-callback.md).

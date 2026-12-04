@@ -5,10 +5,10 @@ Leading development roadmap lives on dev (or an explicitly identified active tra
 | Milestone | Status | Acceptance / dependencies |
 | --- | --- | --- |
 | Rust standard and architecture consolidation (#95) | Standard workspace, host library, Git consumer and narrative CI on main #102; current default guest on dev #103 | Shared cache policy and footprint #105 qualified; next qualified promotion and bounded performance work; preserve independent consumer gates |
-| Native shared contract / pinned sources | Root snapshot #112 integrated; S85 #113 full Linux/Windows qualified, final fast/integration pending | 53 independent references; native trusted preview only until WASM migration |
+| Native shared contract / pinned sources | Root snapshot #112 and S85 #113 integrated; dev extended passed | 53 independent references; native trusted preview only until WASM migration |
 | WASM bootstrap, bounded source and validation | Integrated experimental | Zero-import syntax/IR, resource and recovery gates, Linux/Windows worker acceptance |
 | Repository usability (#83) | In progress | Core docs, examples, source/dependency inventory and UNKNOWN status on main (#92); remaining notice review |
-| Generic named WASM callback (#73/#79) | Experimental bridge integrated | Next: #73 reviewed generic policy, synthetic Box/Sphere on shared callback, version-bound schema/ownership/deadlines; no model-specific production policy |
+| Generic named WASM callback (#73/#79) | Change0062 qualified in #114 | One generic policy with version-bound literal Box/Sphere/measure grants, shared callback and synthetic mixed-root execution. Next real adapter/rollback/reopen; no publication grant |
 | Public host library (#73, Remote #157) | In progress | Separate reusable host/validation from test harness, compare process containment, qualify direct consumer |
 | Real CAD generic execution | Pending | Same ForgeScript path for Box/parameters/holes/sketch/extrude/booleans; independent geometry, rollback and publication gates |
 | Plugin migration | Pending | Current WIT version, command grants, resource and rollback acceptance |

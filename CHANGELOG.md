@@ -10,6 +10,7 @@ All notable changes to the shared Forge runtime are recorded here. No published 
 - Add reproducible source/lock inventory and target/feature dependency license review reports (#83).
 
 ### Added
+- Experimental generic named staged callback with one Wasmtime host lifecycle, reviewed version-bound Box/Sphere/measure grants and actual Forge source/synthetic CAD qualification (#73). No actual CAD or publication permission.
 - Qualify ordinary Cargo Git/rev consumption of the root contract and reusable host library with a separate trusted guest, independent lock and three actual validation cases on Linux/Windows (#95). No compatibility worker required for this isolated validation route.
 - Standalone local native compile and direct isolated WASM validation examples; no CAD dependency (#83).
 - Experimental top-hole mode for literal rectangular plates: up to eight separated through holes or 90-degree countersinks, with analytic measurement and no publication (#71).

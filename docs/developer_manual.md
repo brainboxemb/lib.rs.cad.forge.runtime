@@ -146,3 +146,7 @@ PYTHONPATH=modules/ci/src python -m buildctl.refresh_forge --step step0085 --rev
 ```
 
 PowerShell: set `$env:PYTHONPATH = "modules/ci/src"` and run the same python command without the leading environment assignment. The new example arguments are only appropriate when those targets do not already exist. The maintenance action checks the exact tag and produces candidate/review JSON in build; it never replaces runtime/sources.json. Review package/fixture delta, exact pin, UNKNOWN license record and all required runtime/consumer qualification together. Do not fetch a moving dev branch or construct source paths from the step label.
+
+## Experimental named staged execution
+
+On Linux run `python modules/ci/run.py --profile wasmtime-staged-combined` to qualify the real source guest with the synthetic CAD peer and retained legacy staged cases. See build/cad-capability-verification.json and build/staged-source-verification.json for exact schema and source evidence. The reusable `staged-abi` host feature exposes `SourcePythonHost::run_named`, `NamedPeer`, `BackendIdentity`, `NamedCommand` and `CommandEffect`. A trusted consumer must use a private empty stage, verify backend identity, enforce transport deadlines, normalize real native results and discard failures. Do not equate this experimental API with real geometry acceptance or publication permission. See [Change 0062](changes/0062-generic-staged-callback.md).
