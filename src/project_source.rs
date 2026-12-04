@@ -178,6 +178,33 @@ mod tests{
         assert!(ProjectSource::decode(duplicate.as_bytes()).is_err());
     }
     #[test]
+    fn exact_decoded_utf8_and_module_count_boundaries(){
+        let text="é".repeat(MAX_PROJECT_SOURCE_BYTES/2);
+        let exact=ProjectSource::new("model.py".into(),text.clone(),vec![]).unwrap();
+        assert_eq!(exact.source_bytes(),MAX_PROJECT_SOURCE_BYTES);
+        assert_eq!(ProjectSource::decode(&exact.encode()).unwrap(),exact);
+        assert!(ProjectSource::new("model.py".into(),text+"x",vec![]).is_err());
+
+        let modules:Vec<_>=(0..MAX_PROJECT_MODULES).map(|i|ns(&format!("module{i}"))).collect();
+        let exact=project(modules.clone()).unwrap();
+        assert_eq!(exact.modules().len(),MAX_PROJECT_MODULES);
+        assert_eq!(ProjectSource::decode(&exact.encode()).unwrap(),exact);
+        let mut too_many=modules;
+        too_many.push(ns("extra"));
+        assert!(project(too_many).is_err());
+
+        // Decoded aggregate bound counts entry and helper bytes, not characters,
+        // escaped JSON size or metadata-only namespace records.
+        let helper="é".repeat((MAX_PROJECT_SOURCE_BYTES-4)/2);
+        let exact=ProjectSource::new("model.py".into(),"pass".into(),
+            vec![ns("models"),module("models.helper",&helper)]).unwrap();
+        assert_eq!(exact.source_bytes(),MAX_PROJECT_SOURCE_BYTES);
+        assert_eq!(ProjectSource::decode(&exact.encode()).unwrap(),exact);
+        assert!(ProjectSource::new("model.py".into(),"pass".into(),
+            vec![ns("models"),module("models.helper",&(helper+"x"))]).is_err());
+    }
+
+    #[test]
     fn project_manifest_denials(){
         for modules in [
             vec![module("forge","pass")],vec![ns("sys")],vec![ns("_forge_runtime")],vec![ns("importlib")],
