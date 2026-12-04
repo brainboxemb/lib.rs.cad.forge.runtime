@@ -87,7 +87,8 @@ def verify_record(name: str, grant: dict, records: list) -> None:
             raise ValueError(f"Missing explicit native body targets: {name}")
         for fields in variants:
             keys = set(fields) | {"operation", "body_name"}
-            if not required <= keys <= set(props):
+            if (not required <= keys <= set(props)
+                    or (set(operations) - {"new"} and not required <= set(fields) | {"operation", "targets"})):
                 raise ValueError(f"Native field mismatch: {name}")
             for field, kind in fields.items():
                 if kind in ("length", "length_ref"):

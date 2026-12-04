@@ -48,7 +48,7 @@ pub struct NamedTransaction{
     registry:Map<String,Value>,
     owned:BTreeSet<String>,
     parameters:ParameterTable,
-    created:usize,
+    created:BTreeSet<String>,
     mutations:usize,
     pending:Option<Pending>,
     started:Instant,
@@ -65,7 +65,7 @@ impl NamedTransaction{
             return Err(Failure::Policy);
         }
         let registry=parse_registry(MANIFEST.as_bytes()).ok_or(Failure::Policy)?;
-        Ok(Self{registry,owned:BTreeSet::new(),parameters:ParameterTable::default(),created:0,mutations:0,pending:None,started:Instant::now(),call_started:None,
+        Ok(Self{registry,owned:BTreeSet::new(),parameters:ParameterTable::default(),created:BTreeSet::new(),mutations:0,pending:None,started:Instant::now(),call_started:None,
             failure:None,measured:false,finished:false,bytes:0,calls:0})
     }
 
@@ -98,9 +98,9 @@ impl NamedTransaction{
             let Some((target,tool))=consume_tool(&params,&self.owned) else{return self.fail(Failure::Policy);};
             Pending::Modify{target:target.into(),tool:Some(tool.into())}
         }else if params.get("operation").and_then(Value::as_str)==Some("new"){
-            if self.created>=MAX_BODIES{return self.fail(Failure::Quota);}
+            if self.created.len()>=MAX_BODIES{return self.fail(Failure::Quota);}
             let Some(body)=creation(grant,&params,&self.parameters) else{return self.fail(Failure::Policy);};
-            if self.owned.contains(body){return self.fail(Failure::Policy);}
+            if self.created.contains(body){return self.fail(Failure::Policy);}
             Pending::Create(body.to_owned())
         }else{
             if self.mutations>=MAX_MUTATIONS{return self.fail(Failure::Quota);}
@@ -139,7 +139,7 @@ impl NamedTransaction{
                 expected.insert(body.clone());
                 if !inventory_reply(&reply,&expected,&[&body],&[],&[]){return self.fail(Failure::Host);}
                 self.owned=expected;
-                self.created+=1;
+                self.created.insert(body);
             },
             Pending::Modify{target,tool}=>{
                 let mut expected=self.owned.clone();
@@ -487,7 +487,7 @@ mod tests{
         t.complete(Ok(&response("BoxBody",&["BoxBody"]))).unwrap();
         t.begin("solid.sphere",SPHERE).unwrap();
         t.complete(Ok(&response("Round",&["Round","BoxBody"]))).unwrap();
-        let cut=br#"{"radius":3,"center":[0,0,0],"targets":["BoxBody"],"operation":"cut"}"#;
+        let cut:&[u8]=br#"{"radius":3,"center":[0,0,0],"targets":["BoxBody"],"operation":"cut"}"#;
         let (cmd,_)=t.begin("solid.sphere",cut).unwrap();
         assert_eq!(cmd.effect(),CommandEffect::ModifyBody);
         let changed=json!({"bodies":["BoxBody","Round"],"created_bodies":[],"changed_bodies":["BoxBody"],"removed_bodies":[]});
@@ -497,12 +497,24 @@ mod tests{
         let combined=json!({"bodies":["BoxBody"],"created_bodies":[],"changed_bodies":["BoxBody"],"removed_bodies":["Round"]});
         t.complete(Ok(combined.to_string().as_bytes())).unwrap();
         assert_eq!(t.bodies(),&BTreeSet::from(["BoxBody".to_owned()]));
-        assert_eq!(t.created,2);
+        assert_eq!(t.created.len(),2);
         assert_eq!(t.mutations,2);
         t.begin("inspect.measure",b"{}").unwrap();
         t.complete(Ok(&measure(&["BoxBody"]))).unwrap();
         t.engine_finished(true).unwrap();
         assert!(t.finished());
+    }
+
+    #[test]
+    fn consumed_names_cannot_be_reissued_within_transaction(){
+        let mut t=transaction();
+        t.begin("solid.box",BOX).unwrap();
+        t.complete(Ok(&response("BoxBody",&["BoxBody"]))).unwrap();
+        t.begin("solid.sphere",SPHERE).unwrap();
+        t.complete(Ok(&response("Round",&["BoxBody","Round"]))).unwrap();
+        t.begin("solid.combine",br#"{"operation":"join","target":"BoxBody","tools":["Round"],"keep_tools":false}"#).unwrap();
+        t.complete(Ok(br#"{"bodies":["BoxBody"],"created_bodies":[],"changed_bodies":["BoxBody"],"removed_bodies":["Round"]}"#)).unwrap();
+        assert!(matches!(t.begin("solid.sphere",SPHERE),Err(Failure::Policy)));
     }
 
     #[test]
@@ -515,8 +527,8 @@ mod tests{
             t.complete(Ok(&response("Round",&["BoxBody","Round"]))).unwrap();
             t
         }
-        let cut=br#"{"radius":3,"center":[0,0,0],"targets":["BoxBody"],"operation":"cut"}"#;
-        let combine=br#"{"operation":"join","target":"BoxBody","tools":["Round"],"keep_tools":false}"#;
+        let cut:&[u8]=br#"{"radius":3,"center":[0,0,0],"targets":["BoxBody"],"operation":"cut"}"#;
+        let combine:&[u8]=br#"{"operation":"join","target":"BoxBody","tools":["Round"],"keep_tools":false}"#;
         for (command,raw) in [
             ("solid.sphere",br#"{"radius":3,"center":[0,0,0],"targets":["*"],"operation":"cut"}"#.as_slice()),
             ("solid.sphere",br#"{"radius":3,"center":[0,0,0],"targets":["Foreign"],"operation":"cut"}"#),
@@ -548,7 +560,7 @@ mod tests{
         t.mutations=MAX_MUTATIONS;
         assert!(matches!(t.begin("solid.sphere",cut),Err(Failure::Quota)));
         let mut t=ready();
-        t.created=MAX_BODIES;
+        t.created=(0..MAX_BODIES).map(|i|format!("Used{i}")).collect();
         assert!(matches!(t.begin("solid.box",BOX),Err(Failure::Quota)));
     }
 
