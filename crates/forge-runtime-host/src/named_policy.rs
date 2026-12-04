@@ -8,6 +8,7 @@ use std::{collections::BTreeSet,time::{Duration,Instant}};
 pub const BACKEND_VERSION:&str="0.54.1";
 pub const REGISTRY_SHA256:&str="1883398767850a3cfd8c38bae09bff0e0b8bc5ab0efea8e1d418f2f71f79ea57";
 pub const REFERENCE_REVISION:&str="b5633d4c4b6efdb476801b701d3f27d3c0b98a69";
+const MANIFEST:&str=include_str!("../contracts/solidcraft-0.54.1.json");
 const MAX_BODIES:usize=8;
 const MAX_CALLS:usize=MAX_BODIES+1;
 const MAX_TOTAL:usize=128*1024;
@@ -38,6 +39,7 @@ enum Pending{Create(String),Measure}
 
 /// Shared lifecycle for all granted new-body commands. No shape modes.
 pub struct NamedTransaction{
+    registry:Map<String,Value>,
     owned:BTreeSet<String>,
     pending:Option<Pending>,
     started:Instant,
@@ -53,7 +55,8 @@ impl NamedTransaction{
         if identity.version!=BACKEND_VERSION||identity.registry_sha256!=REGISTRY_SHA256{
             return Err(Failure::Policy);
         }
-        Ok(Self{owned:BTreeSet::new(),pending:None,started:Instant::now(),call_started:None,
+        let registry=parse_registry(MANIFEST.as_bytes()).ok_or(Failure::Policy)?;
+        Ok(Self{registry,owned:BTreeSet::new(),pending:None,started:Instant::now(),call_started:None,
             failure:None,measured:false,finished:false,bytes:0,calls:0})
     }
 
@@ -70,12 +73,13 @@ impl NamedTransaction{
         }
         self.charge(name.len()+raw.len())?;
         let Some(params)=strict_object(raw) else{return self.fail(Failure::Policy);};
-        let pending=if name=="inspect.measure"{
+        let Some(grant)=self.registry.get(name) else{return self.fail(Failure::Policy);};
+        let pending=if grant["effect"]=="measure"{
             if !params.is_empty()||self.owned.is_empty(){return self.fail(Failure::Policy);}
             Pending::Measure
         }else{
             if self.owned.len()>=MAX_BODIES{return self.fail(Failure::Quota);}
-            let Some(body)=creation(name,&params) else{return self.fail(Failure::Policy);};
+            let Some(body)=creation(grant,&params) else{return self.fail(Failure::Policy);};
             if self.owned.contains(body){return self.fail(Failure::Policy);}
             Pending::Create(body.to_owned())
         };
@@ -144,30 +148,65 @@ impl NamedTransaction{
     }
 }
 
-// Restricted reviewed field contracts derived from the exact 0.54.1 schemas.
-// Adding a new literal primitive requires a field entry, not a transaction mode.
-#[derive(Clone,Copy)]
-enum Field{Length,Point}
-const BOX_CORNER:&[(&str,Field)]=&[("length",Field::Length),("width",Field::Length),
-    ("height",Field::Length),("corner",Field::Point)];
-const BOX_CENTER:&[(&str,Field)]=&[("length",Field::Length),("width",Field::Length),
-    ("height",Field::Length),("center",Field::Point)];
-const SPHERE:&[(&str,Field)]=&[("radius",Field::Length),("center",Field::Point)];
-const CREATION_RULES:&[(&str,&[(&str,Field)])]=&[
-    ("solid.box",BOX_CORNER),("solid.box",BOX_CENTER),("solid.sphere",SPHERE),
-];
+// The registry is trusted build data, never supplied by a guest. Only these
+// explicit supported effect/field kinds can be interpreted. The CI gate checks
+// the pinned native schema records; unknown constructs fail closed here.
+fn parse_registry(raw:&[u8])->Option<Map<String,Value>>{
+    let mut root=strict_object(raw)?;
+    if root.len()!=5||root.get("schema")?.as_u64()!=Some(1)
+        ||root.get("backend_version")?.as_str()!=Some(BACKEND_VERSION)
+        ||root.get("registry_sha256")?.as_str()!=Some(REGISTRY_SHA256)
+        ||root.get("reference_revision")?.as_str()!=Some(REFERENCE_REVISION){return None;}
+    let Value::Object(commands)=root.remove("commands")? else{return None;};
+    if commands.is_empty()||commands.len()>32{return None;}
+    let mut measures=0;
+    for (name,grant) in &commands{
+        if name.is_empty()||name.len()>NAME_MAX as usize||!name.bytes().all(|b|
+            b.is_ascii_lowercase()||b.is_ascii_digit()||matches!(b,b'.'|b'_'|b'-')){return None;}
+        let grant=grant.as_object()?;
+        if grant.len()!=4{return None;}
+        let blob=grant.get("blob")?.as_str()?;
+        if blob.len()!=40||!blob.bytes().all(|b|b.is_ascii_digit()||(b'a'..=b'f').contains(&b)){
+            return None;
+        }
+        if !(1..=128*1024).contains(&grant.get("bytes")?.as_u64()?){return None;}
+        let variants=grant.get("variants")?.as_array()?;
+        match grant.get("effect")?.as_str()?{
+            "measure"=>{
+                measures+=1;
+                if variants.len()!=1||!variants[0].as_object()?.is_empty(){return None;}
+            },
+            "create_body"=>{
+                if variants.is_empty()||variants.len()>4{return None;}
+                for (i,variant) in variants.iter().enumerate(){
+                    let fields=variant.as_object()?;
+                    if fields.is_empty()||fields.len()>8||variants[..i].contains(variant){return None;}
+                    for (field,kind) in fields{
+                        if !valid_name(field)||matches!(field.as_str(),"operation"|"body_name")
+                            ||!matches!(kind.as_str(),Some("length"|"point")){return None;}
+                    }
+                }
+            },
+            _=>return None,
+        }
+    }
+    (measures==1).then_some(commands)
+}
 
-fn creation<'a>(name:&str,params:&'a Map<String,Value>)->Option<&'a str>{
+fn creation<'a>(grant:&Value,params:&'a Map<String,Value>)->Option<&'a str>{
     if params.get("operation")?.as_str()? != "new"{return None;}
     let body=params.get("body_name")?.as_str()?;
     if !valid_name(body){return None;}
-    CREATION_RULES.iter().any(|(command,fields)| *command==name
-        &&params.len()==fields.len()+2&&fields.iter().all(|(key,kind)|{
-            params.get(*key).is_some_and(|v|match kind{
-                Field::Length=>v.as_f64().is_some_and(|n|n.is_finite()&&n>0.0&&n<=MAX_DIM),
-                Field::Point=>point(v).is_some_and(|p|p.iter().all(|n|n.abs()<=MAX_COORD)),
+    grant["variants"].as_array()?.iter().any(|variant|{
+        let Some(fields)=variant.as_object() else{return false;};
+        params.len()==fields.len()+2&&fields.iter().all(|(key,kind)|{
+            params.get(key).is_some_and(|v|match kind.as_str(){
+                Some("length")=>v.as_f64().is_some_and(|n|n.is_finite()&&n>0.0&&n<=MAX_DIM),
+                Some("point")=>point(v).is_some_and(|p|p.iter().all(|n|n.abs()<=MAX_COORD)),
+                _=>false,
             })
-        })).then_some(body)
+        })
+    }).then_some(body)
 }
 
 fn valid_name(name:&str)->bool{
@@ -238,6 +277,23 @@ mod tests{
         let rows:Vec<_>=bodies.iter().map(|name|json!({"name":name,"closed":true,"volume_mm3":1,
             "bbox":{"min":[0,0,0],"max":[1,1,1]}})).collect();
         serde_json::to_vec(&json!({"body_count":rows.len(),"bodies":rows})).unwrap()
+    }
+
+    #[test]
+    fn registry_is_data_driven_and_unknown_rules_fail_closed(){
+        let mut data:Value=serde_json::from_str(MANIFEST).unwrap();
+        let original=parse_registry(MANIFEST.as_bytes()).unwrap();
+        assert_eq!(original.len(),3);
+        // Add a new command with an already supported field/effect contract;
+        // the same validator operates on data, not a Rust shape dispatch.
+        data["commands"]["solid.future"]=data["commands"]["solid.sphere"].clone();
+        let candidate=parse_registry(data.to_string().as_bytes()).unwrap();
+        assert_eq!(creation(&candidate["solid.future"],&strict_object(SPHERE).unwrap()),Some("Round"));
+        data["commands"]["solid.future"]["variants"][0]["radius"]=json!("expression");
+        assert!(parse_registry(data.to_string().as_bytes()).is_none());
+        data["commands"]["solid.future"]=data["commands"]["solid.sphere"].clone();
+        data["commands"]["solid.future"]["effect"]=json!("execute_anything");
+        assert!(parse_registry(data.to_string().as_bytes()).is_none());
     }
 
     #[test]
