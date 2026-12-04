@@ -9,3 +9,6 @@ The fixed guest/Wasmtime runner and synthetic staged CAD executables are qualifi
 - Default host build metadata selects no qualification binary; explicit qualification/staged targets remain buildable with their features.
 - Existing extended gate runs fixed, source-input, staged ABI and staged-source qualification using the moved harnesses; actual Linux/Windows local examples and worker remain valid.
 - No changes to lock identities, guest ABI, resource limits or consumer pins. Remaining model-specific policy removal is a separate functional migration.
+
+## Verification
+[PR #98](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/pull/98), [metadata CI 47322205490](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47322205490) passed 76 Python tests and six Cargo locked metadata graphs on each platform. Actual harness compilation and extended regression gate pending.
