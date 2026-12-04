@@ -45,3 +45,5 @@ Change 0049 [local examples](https://github.com/brainboxemb/lib.rs.cad.forge.run
 Workspace Change 0050 cold local examples [47321074133](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47321074133): 985 s end to end; Linux 556 s, Windows 969 s. Linux guest compile 190 s. Both platforms passed all five actual local example invocations. Compare a warm repeat with identical profile/target before declaring an improvement.
 
 Change 0051/0052 [extended CI 47323199942](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47323199942) passed Linux/Windows, wall 1027 s, including full legacy regression gate; this was a candidate-branch build with the new manifest identity, not a comparable warm-cache baseline.
+
+Change 0053 [fast CI 47323414690](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47323414690) passed in 61 s. Verify a real narrative-only PR after integration; its required aggregate status must remain present.

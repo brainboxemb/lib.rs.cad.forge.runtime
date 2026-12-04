@@ -60,6 +60,10 @@ class StructureTests(unittest.TestCase):
         self.assertEqual(triggers["pull_request"]["types"], ["opened", "synchronize", "reopened"])
         self.assertEqual(triggers["push"]["branches"], ["dev"])
         jobs = workflow["jobs"]
+        plan_steps = jobs["plan"]["steps"]
+        self.assertEqual(plan_steps[0]["with"]["fetch-depth"], 2)
+        selection = next(step for step in plan_steps if step.get("id") == "plan")
+        self.assertIn("BUILD_DIFF_BASE", selection["env"])
         self.assertEqual(jobs["verify"]["needs"], "plan")
         self.assertEqual(jobs["qualify"]["needs"], "plan")
         self.assertEqual(set(jobs["result"]["needs"]), {"plan", "verify", "qualify"})
