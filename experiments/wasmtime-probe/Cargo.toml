@@ -25,6 +25,10 @@ name = "forge-validation-worker"
 path = "src/bin/validation_worker.rs"
 required-features = ["validation-worker"]
 
+[[example]]
+name = "validate"
+path = "../../examples/wasm/validate.rs"
+
 [dependencies]
 wasmtime = { version = "=48.0.10", default-features = false, features = ["cranelift", "runtime", "std", "wat"] }
 serde_json = "=1.0.154"

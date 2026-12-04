@@ -9,6 +9,7 @@ All notable changes to the shared Forge runtime are recorded here. No published 
 - Add MIT licensing for project-owned source; upstream notices and release packaging audit remain separate.
 
 ### Added
+- Standalone local native compile and direct isolated WASM validation examples; no CAD dependency (#83).
 - Experimental top-hole mode for literal rectangular plates: up to eight separated through holes or 90-degree countersinks, with analytic measurement and no publication (#71).
 - Explicit experimental staged length-parameter callback mode; typed declarations and Box references, with publication still denied (#64).
 - Experimental typed literal length declarations and direct-reference Box decoding; no additional CAD callback authority yet (#64).
