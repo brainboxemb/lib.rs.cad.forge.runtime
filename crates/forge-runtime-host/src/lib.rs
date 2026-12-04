@@ -1,5 +1,5 @@
 //! Reusable Wasmtime host for the shared Forge runtime.
-#[cfg(feature="staged-abi")]
+#[cfg(feature="execution")]
 #[path="../../../src/staged_contract.rs"]
 mod staged_contract;
 #[cfg(feature="staged-abi")]
@@ -16,8 +16,14 @@ pub mod staged_parameters;
 pub mod staged_holes;
 #[cfg(feature="staged-abi")]
 pub mod staging;
-#[cfg(feature="staged-abi")]
+#[cfg(feature="execution")]
 pub mod named_callback;
+#[cfg(feature="execution")]
+mod host_core;
+#[cfg(feature="execution")]
+mod consumer;
+#[cfg(feature="execution")]
+pub use consumer::*;
 #[cfg(feature="staged-abi")]
 pub mod named_policy;
 

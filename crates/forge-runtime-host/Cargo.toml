@@ -8,7 +8,8 @@ publish.workspace = true
 autobins = false
 
 [features]
-staged-abi = []
+execution = ["dep:sha2"]
+staged-abi = ["execution"]
 validation-worker = []
 qualification = []
 
@@ -40,6 +41,7 @@ path = "../../examples/wasm/validate.rs"
 wasmtime = { workspace = true }
 serde_json = { workspace = true }
 getrandom = { workspace = true }
+sha2 = { workspace = true, optional = true }
 
 [lints.rust]
 unsafe_code = "forbid"
