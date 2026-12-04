@@ -12,6 +12,8 @@ import time
 import urllib.error
 import urllib.request
 
+from .generated import sync_tree
+
 
 def git_blob(data: bytes) -> str:
     return hashlib.sha1(f"blob {len(data)}\0".encode() + data).hexdigest()
@@ -74,9 +76,7 @@ def prepare(root: Path, config: dict, evidence: Path) -> None:
                         ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
         records = [{"path": p.relative_to(stage).as_posix(), "sha256": hashlib.sha256(p.read_bytes()).hexdigest()}
                    for p in sorted(stage.rglob("*.py"))]
-        if destination.exists():
-            shutil.rmtree(destination)
-        shutil.copytree(stage, destination)
+        sync_tree(stage, destination)
     evidence.write_text(json.dumps({"forge": manifest["forge"]["commit"], "stdlib": manifest["stdlib"]["commit"],
                                     "forge_step": manifest["forge"]["step"], "forge_package_version": manifest["forge"]["package_version"],
                                     "files": records, "patches": patched}, indent=2), encoding="utf-8")

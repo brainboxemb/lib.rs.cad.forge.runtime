@@ -2,7 +2,7 @@
 import hashlib
 import json
 import os
-import shutil
+from .generated import sync_tree
 import subprocess
 
 from .wasm_bootstrap import ROOT, OUT, TARGET, forge_guest_environment
@@ -92,9 +92,7 @@ def main():
         p.unlink(missing_ok=True)
     try:
         frozen=GUEST/"src/frozen"
-        if frozen.exists():
-            shutil.rmtree(frozen)
-        shutil.copytree(ROOT/"src/frozen",frozen)
+        sync_tree(ROOT / "src/frozen", frozen)
         source=GUEST/"src/fixtures/sources.json"
         source.parent.mkdir(exist_ok=True)
         source.write_text(json.dumps(fixtures()),encoding="utf-8")

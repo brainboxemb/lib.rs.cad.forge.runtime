@@ -3,7 +3,7 @@ import argparse
 import hashlib
 import json
 import resource
-import shutil
+from .generated import sync_tree
 import subprocess
 
 from .wasm_bootstrap import ROOT, OUT, TARGET, bootstrap_lock, metadata, forge_guest_environment
@@ -60,9 +60,7 @@ def build(*, capability_fixture: dict | None = None, resources: bool = False) ->
     fixtures.mkdir(exist_ok=True)
     (fixtures / "sources.json").write_text(json.dumps([{"source":c["source"], "ast":c.get("kind") in ("ast","resource"), "resource":c.get("kind") == "resource"} for c in bundled]), encoding="utf-8")
     frozen = PROBE / "src/frozen"
-    if frozen.exists():
-        shutil.rmtree(frozen)
-    shutil.copytree(ROOT / "src/frozen", frozen)
+    sync_tree(ROOT / "src/frozen", frozen)
     subprocess.run(["rustup", "target", "add", TARGET], check=True, timeout=300)
     env = forge_guest_environment(TARGET_DIR)
     subprocess.run(["cargo", "build", "--locked", "--manifest-path", str(PROBE / "Cargo.toml"),
