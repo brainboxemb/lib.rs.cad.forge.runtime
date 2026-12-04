@@ -9,3 +9,6 @@ Adopt the exact shared workflow and build action already on Remote dev 7879c2246
 - Real temporary Git repositories cover narrative edits and all fail-closed cases; verify the exact shared workflow/action bytes match Remote reference.
 - Qualify normal fast and explicit extended selection unchanged; exercise a narrative-only PR on the integrated branch and inspect its plan and required status. No Rust setup, dependency cache, native or guest build for that PR.
 - Dependency-only cache settings remain a coordinated follow-up; do not change the cache format or publish binaries.
+
+## Verification
+[PR #99](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/pull/99), [fast CI 47323414690](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47323414690) passed in 61 s wall time. Both shared workflow/action files byte-identical to Remote dev 78a4a967 at reconciliation. Actual narrative-only PR proof follows integration; no Rust gate is waived based solely on these unit tests.
