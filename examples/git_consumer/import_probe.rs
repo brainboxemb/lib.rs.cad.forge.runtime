@@ -20,10 +20,17 @@ class MemoryLoader:
         module.__file__ = filename
         exec(compile(text, filename, "exec"), module.__dict__)
 
+class NamespaceLoader:
+    def create_module(self, spec):
+        return None
+
+    def exec_module(self, module):
+        module.__file__ = None
+
 class MemoryFinder:
     def find_spec(self, fullname, path=None, target=None):
         if fullname == NAMESPACE:
-            return ModuleSpec(fullname, None, is_package=True)
+            return ModuleSpec(fullname, NamespaceLoader(), is_package=True)
         if fullname in SOURCES:
             return ModuleSpec(fullname, MemoryLoader(), origin=SOURCES[fullname][0])
         return None
@@ -32,6 +39,8 @@ sys.meta_path.insert(0, MemoryFinder())
 from runtime_fixture_namespace import helper
 from runtime_fixture_namespace import helper as again
 assert helper is again
+assert sys.modules[NAMESPACE].__path__ == []
+assert sys.modules[NAMESPACE].__file__ is None
 assert helper.__package__ == NAMESPACE
 assert helper.__file__ == "document://project/helper.py"
 try:
