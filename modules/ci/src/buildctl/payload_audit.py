@@ -99,7 +99,22 @@ def verify_report(report: dict, data: dict, identity: dict) -> None:
     keys = ("name", "wire_request_bytes", "planned_reply_bytes", "status", "dispatched", "delivered")
     if [tuple(row[k] for k in keys) for row in report["cases"]] != expected:
         raise ValueError("Payload boundary cases differ from expected")
-    for row in report["cases"]:
+    opt = report["opt_in"]
+    if opt["request_limit"] != 16384 or opt["probe_recovery"] is not True:
+        raise ValueError("Missing opt-in boundary/recovery evidence")
+    opt_expected = [
+        ("opt-request-4097", 4097, 2, "guest_failed", 1, 1),
+        ("opt-request-16384", 16384, 2, "guest_failed", 1, 1),
+        ("opt-request-16385", 16385, 2, "limit_exceeded", 0, 0),
+        ("opt-reply-65536", 2, 65536, "guest_failed", 1, 1),
+        ("opt-reply-65537", 2, 65537, "limit_exceeded", 1, 0),
+        ("opt-duplicate-key", len('{"p":"' + "x" * 5000 + '","p":1}'), 2, "invalid_transport", 0, 0),
+        ("opt-json-depth", len('{"p":' + "[" * 40 + '"' + "x" * 5000 + '"' + "]" * 40 + "}"), 2, "invalid_transport", 0, 0),
+    ] + [("opt-" + case["name"], case["wire_bytes"], 2, "guest_failed", 1, 1) for case in data["cases"]]
+    opt_expected.append(("opt-aggregate", 4097, 2, "limit_exceeded", 0, 0))
+    if [tuple(row[k] for k in keys) for row in opt["cases"]] != opt_expected:
+        raise ValueError("Opt-in boundary cases differ from expected")
+    for row in report["cases"] + opt["cases"]:
         events = row["events"]
         if (row["attempted"] != 1 or row["handler_calls"] != row["dispatched"]
                 or [e["sequence"] for e in events] != list(range(1, len(events) + 1))

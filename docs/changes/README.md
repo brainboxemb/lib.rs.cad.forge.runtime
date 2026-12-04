@@ -70,6 +70,7 @@ Runtime-local sequential IDs, independent of GitHub issue/PR and Forge DEV step 
 | [0064-consumer-contract](0064-consumer-contract.md) | [Issue #73](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/issues/73); [PR #118](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/pull/118) | — |
 | [0065-execution-replay](0065-execution-replay.md) | [Issue #120](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/issues/120); [PR #124](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/pull/124) | — |
 | [0066-payload-evidence](0066-payload-evidence.md) | [Issue #127](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/issues/127); [PR #128](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/pull/128) | — |
+| [0067-request-limit](0067-request-limit.md) | [Issue #127](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/issues/127) | — |
 
 ## Legacy work without an individual change file
 

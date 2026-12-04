@@ -1,6 +1,6 @@
 //! Test-only current ABI limit reproduction; never connect to native CAD.
 use forge_wasmtime_probe::{Runtime, RuntimeConfig, GuestIdentity, RunRequest, CommandHandler,
-    CommandRequest, CallContext, HandlerError, RuntimeEvent, RunStatus, Value};
+    CommandRequest, CallContext, HandlerError, RuntimeEvent, RunStatus, Value, InitError};
 use std::{fs, path::PathBuf, sync::{Arc, Mutex}};
 
 struct Echo {
@@ -47,7 +47,55 @@ pub fn qualify(module: PathBuf, manifest: PathBuf, input: PathBuf, output: PathB
         }
         cases.push((field(case, "name")?, raw, 2, RunStatus::LimitExceeded, 0, 0));
     }
-    let mut rows = Vec::new();
+    let rows = run_cases(&mut runtime, cases)?;
+    // Prove the existing/default path independently before exercising the candidate.
+    for bad in [0,4095,16385,usize::MAX] {
+        if !matches!(Runtime::load_with_request_limit(&bytes,RuntimeConfig::new(guest.clone()),bad),Err(InitError::Configuration)) {
+            return Err(format!("Invalid request limit accepted: {bad}"));
+        }
+    }
+    let mut opt_in = Runtime::load_with_request_limit(&bytes,RuntimeConfig::new(guest.clone()),16384).map_err(string)?;
+    if opt_in.info().max_request_bytes != 16384 || opt_in.info().max_reply_bytes != 65536
+        || runtime.info().max_request_bytes != 4096 {
+        return Err("Unexpected opt-in/default limits".into());
+    }
+    let mut opt_cases = vec![
+        ("opt-request-4097".to_owned(), sized(4097), 2, RunStatus::GuestFailed, 1, 1),
+        ("opt-request-16384".to_owned(), sized(16384), 2, RunStatus::GuestFailed, 1, 1),
+        ("opt-request-16385".to_owned(), sized(16385), 2, RunStatus::LimitExceeded, 0, 0),
+        ("opt-reply-65536".to_owned(), "{}".to_owned(), 65536, RunStatus::GuestFailed, 1, 1),
+        ("opt-reply-65537".to_owned(), "{}".to_owned(), 65537, RunStatus::LimitExceeded, 1, 0),
+        ("opt-duplicate-key".to_owned(), format!("{{\"p\":\"{}\",\"p\":1}}", "x".repeat(5000)), 2, RunStatus::InvalidTransport, 0, 0),
+        ("opt-json-depth".to_owned(), format!("{{\"p\":{}\"{}\"{}}}", "[".repeat(40), "x".repeat(5000), "]".repeat(40)), 2, RunStatus::InvalidTransport, 0, 0),
+    ];
+    for case in data["cases"].as_array().ok_or("Missing catalog cases")? {
+        opt_cases.push((format!("opt-{}",field(case,"name")?),field(case,"raw")?,2,RunStatus::GuestFailed,1,1));
+    }
+    let mut opt_rows=run_cases(&mut opt_in,opt_cases)?;
+    let probe=opt_in.probe(|_: &RuntimeEvent| {});
+    let opt_recovered=probe.denial_observed && probe.python_forge_roundtrip && probe.recovery_observed;
+    let mut config=RuntimeConfig::new(guest.clone());
+    config.limits.max_exchange_bytes=4096;
+    let mut aggregate=Runtime::load_with_request_limit(&bytes,config,16384).map_err(string)?;
+    opt_rows.extend(run_cases(&mut aggregate,vec![("opt-aggregate".into(),sized(4097),2,RunStatus::LimitExceeded,0,0)])?);
+    let probe=runtime.probe(|_: &RuntimeEvent| {});
+    let recovered=probe.denial_observed && probe.python_forge_roundtrip && probe.recovery_observed;
+    let document=object([
+        ("scope", Value::from("generic callback only; no CAD")),
+        ("runtime_revision", Value::from(guest.runtime_revision)), ("forge_revision", Value::from(guest.forge_revision)),
+        ("guest_sha256", Value::from(guest.sha256)), ("probe_recovery", Value::from(recovered)),
+        ("request_limit", Value::from(4096)), ("reply_limit", Value::from(65536)),
+        ("cases", Value::Array(rows)),
+        ("opt_in", object([("request_limit",Value::from(16384)),("probe_recovery",Value::from(opt_recovered)),("cases",Value::Array(opt_rows))])),
+    ]);
+    fs::write(output,document.to_string()).map_err(string)?;
+    if !recovered || !opt_recovered { return Err("Probe recovery failed".into()); }
+    Ok(())
+}
+
+type Case=(String,String,usize,RunStatus,usize,usize);
+fn run_cases(runtime:&mut Runtime,cases:Vec<Case>)->Result<Vec<Value>,String>{
+    let mut rows=Vec::new();
     for (name, raw, reply_bytes, status, dispatched, delivered) in cases {
         let expected = raw.parse::<Value>().map_err(string)?;
         // JSON string literal is also a Python string literal for these ASCII records.
@@ -79,18 +127,7 @@ pub fn qualify(module: PathBuf, manifest: PathBuf, input: PathBuf, output: PathB
         println!("Payload {}: {}", name, row);
         rows.push(row);
     }
-    let probe = runtime.probe(|_: &RuntimeEvent| {});
-    let recovered = probe.denial_observed && probe.python_forge_roundtrip && probe.recovery_observed;
-    let document = object([
-        ("scope", Value::from("generic callback only; no CAD")),
-        ("runtime_revision", Value::from(guest.runtime_revision)), ("forge_revision", Value::from(guest.forge_revision)),
-        ("guest_sha256", Value::from(guest.sha256)), ("probe_recovery", Value::from(recovered)),
-        ("request_limit", Value::from(4096)), ("reply_limit", Value::from(65536)),
-        ("cases", Value::Array(rows)),
-    ]);
-    fs::write(output, document.to_string()).map_err(string)?;
-    if !recovered { return Err("Probe recovery failed".into()); }
-    Ok(())
+    Ok(rows)
 }
 
 fn object<const N: usize>(entries: [(&str, Value); N]) -> Value {
