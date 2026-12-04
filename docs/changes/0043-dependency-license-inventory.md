@@ -1,6 +1,6 @@
 # Change 0043 — Dependency licensing review inventory
 
-Issue #83. Status: implemented on candidate branch, qualification pending.
+Issue #83. Status: implemented and independently qualified on Linux and Windows; integration pending.
 
 ## Motivation
 Review licenses against exact resolved package identities instead of a generic list of technologies.
@@ -13,3 +13,6 @@ Run locked Cargo metadata for the core, native interpreter, WASM guest variants 
 - Unit tests cover exact identity, package-local notice handling, graph reachability and rejection of unlocked dependencies.
 - Keep missing declarations explicit; do not infer compatibility or redistribution rights from SPDX metadata. Upstream Forge DEV #359 and actual per-file review remain open.
 - Restore fast after qualification; no execution changes or consumer repins.
+
+## Verification
+[PR #89](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/pull/89), head `687e3d5e2f86a03aa62e3d869d9f07a9f46db490`: [CI 47309036639](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47309036639) passed (Linux job 144959500905, Windows job 144959501211). 66 Python tests and all seven metadata graphs per platform. All reported packages declared a license or license file; this is not review of the declared terms. Native interpreter graph: 249 Linux / 247 Windows packages; WASM validation and staging 227 each; Wasmtime host 111 Linux / 110 Windows. No lock changes. Final follow-up restores fast and improves historical traceability only.

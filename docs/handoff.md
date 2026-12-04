@@ -9,7 +9,7 @@ Updated 2026-12-04. Read [plan](plan.md), [design](design.md), [developer manual
 - No published production release; verify current branch and CI status before claiming promotion.
 
 ## Next tasks
-1. #83: documentation/numbering and project MIT are integrated (#84); local examples passed Linux/Windows (#86). Source release inventory and PSF notice prepared (#87). Complete main promotion, remaining per-file/dependency notices and explicit release authorization. Forge DEV source license is blocked on [Forge DEV #359](https://github.com/brainboxemb/lib.py.cad.forge.DEV/issues/359).
+1. #83: documentation/numbering and project MIT are integrated (#84); local examples passed Linux/Windows (#86). Local examples and source inventory/PSF notice integrated (#86/#87). First main promotion #85 completed (a9f1de7e); follow-up #88 qualifies changes 0041–0042. Dependency metadata review report #89 passed both platforms. Complete remaining per-file/dependency notice review and explicit release authorization. Forge DEV source license is blocked on [Forge DEV #359](https://github.com/brainboxemb/lib.py.cad.forge.DEV/issues/359).
 2. #73 / Remote #157: public reusable Wasmtime library, version-bound capability registry, generic named callbacks, independent integration and containment tests. No additional model-specific runtime modes.
 3. Qualify generic actual CAD execution in Remote and current plugin WIT adapter. Retire temporary native/worker routes only after acceptance.
 4. Publish versioned release only when scope, license and compatibility are approved and gates pass.
