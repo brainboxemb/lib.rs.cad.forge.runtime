@@ -8,6 +8,7 @@ use wasmtime::{Caller,Config,Engine,Linker,Module,Store,StoreLimits,StoreLimitsB
 struct State{limits:StoreLimits,calls:usize}
 
 #[test]
+#[ignore = "requires separately built project validation and execution guests"]
 fn raw_project_guest_denials_and_cross_mode(){
     let mut config=Config::new();
     config.consume_fuel(true).wasm_multi_memory(false).wasm_memory64(false);
@@ -20,6 +21,10 @@ fn raw_project_guest_denials_and_cross_mode(){
     let invalid=[
         ("invalid-utf8",vec![0xff]),
         ("trailing",trailing),
+        ("reordered",br#"{"schema":1,"entry":{"path":"model.py","source":"pass"},"modules":[]}"#.to_vec()),
+        ("oversize-utf8",manifest("model.py",&("é".repeat(32768)+"x"),json!([]))),
+        ("module-count",manifest("model.py","pass",Value::Array((0..65)
+            .map(|i|json!({"kind":"namespace","name":format!("module{i}")})).collect()))),
         ("duplicate",duplicate),
         ("path-traversal",manifest("../model.py","pass",json!([]))),
         ("reserved-root",manifest("model.py","pass",json!([{"kind":"namespace","name":"forge"}]))),
@@ -81,5 +86,26 @@ fn raw_project_guest_denials_and_cross_mode(){
         assert_ne!(p.call(&mut store,MAX_PROJECT_WIRE_BYTES as u32).unwrap(),0);
         assert_eq!(s.call(&mut store,1).unwrap(),0);
         assert_eq!(store.data().calls,0);
+
+        // Symmetric reservation: source input cannot be reused as project
+        // input, and selecting a wrong run/check entry consumes the store.
+        for entry in entries{
+            let mut store=make_store();
+            let instance=linker.instantiate(&mut store,&module).unwrap();
+            let source_prepare=instance.get_typed_func::<u32,u32>(&mut store,"forge_source_prepare").unwrap();
+            let source_run=instance.get_typed_func::<u32,u32>(&mut store,"forge_source_run").unwrap();
+            let project_prepare=instance.get_typed_func::<u32,u32>(&mut store,"forge_project_prepare").unwrap();
+            let project_entry=instance.get_typed_func::<u32,u32>(&mut store,entry).unwrap();
+            let source=b"pass";
+            let pointer=source_prepare.call(&mut store,source.len() as u32).unwrap();
+            assert_ne!(pointer,0);
+            instance.get_memory(&mut store,"memory").unwrap().write(&mut store,pointer as usize,source).unwrap();
+            assert_eq!(project_prepare.call(&mut store,good.len() as u32).unwrap(),0);
+            assert_eq!(project_entry.call(&mut store,1).unwrap(),2);
+            assert_eq!(source_run.call(&mut store,1).unwrap(),1);
+            assert_eq!(project_prepare.call(&mut store,1).unwrap(),0);
+            assert_eq!(store.data().calls,0);
+            println!("Reverse source/project one-use denial verified: {variable} {entry}");
+        }
     }
 }
