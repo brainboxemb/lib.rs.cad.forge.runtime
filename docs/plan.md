@@ -5,7 +5,7 @@ Leading development roadmap lives on dev (or an explicitly identified active tra
 | Milestone | Status | Acceptance / dependencies |
 | --- | --- | --- |
 | Rust standard and architecture consolidation (#95) | Standard workspace, host library, Git consumer and narrative CI on main #102; current default guest on dev #103 | Shared cache policy and footprint #105 qualified; next qualified promotion and bounded performance work; preserve independent consumer gates |
-| Native shared contract / pinned sources | Integrated, trusted preview | Locked native parity, diagnostic and host tests; retain until WASM migration |
+| Native shared contract / pinned sources | Root snapshot migration #112 qualified; final integration pending | #111 S85 upgrade, retain all existing and new independent model references; native trusted preview only until WASM migration |
 | WASM bootstrap, bounded source and validation | Integrated experimental | Zero-import syntax/IR, resource and recovery gates, Linux/Windows worker acceptance |
 | Repository usability (#83) | In progress | Core docs, examples, source/dependency inventory and UNKNOWN status on main (#92); remaining notice review |
 | Generic named WASM callback (#73/#79) | Experimental bridge integrated | Version-bound allowlist/schema, ownership, deadlines, malformed reply/ABI negatives; no model-specific production policy |

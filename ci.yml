@@ -107,8 +107,6 @@ actions:
     needs: [validate]
     command: [python, -m, buildctl.diagnostics]
 profiles:
-  root-snapshot-qualification: {actions: [forge-inventory, runtime, wasmtime-resource-build, wasmtime-source-input-build, wasmtime-staged-python-build, wasmtime-staged-source-build, validation-worker-build, git-consumer-build], platforms: [linux, windows], secondary_profile: root-snapshot-platform, cache: wasmtime-probe}
-  root-snapshot-platform: {actions: [runtime, validation-worker-build, git-consumer-build], platforms: [linux], cache: wasmtime-probe}
   plan: {actions: [validate], platforms: [linux], cache: plan}
   fast: {actions: [unit], platforms: [linux], cache: core}
   forge-inventory: {actions: [forge-inventory], platforms: [linux], cache: plan}
