@@ -86,3 +86,24 @@ From [dev run 47326961482](https://github.com/brainboxemb/lib.rs.cad.forge.runti
 At least 70.517 s was actual Wasmtime guest compilation, distinct from Cargo. Native parity is dominated by a single test executing all 49 independent reference models serially with fresh interpreters. Fixed and dynamic guest regressions use different ABIs; similar fixture names do not prove redundant coverage. Retain the resource, diagnostic, fresh-instance and recovery checks.
 
 Next bounded optimization: qualify standard Rust test-harness parallelism for disjoint native model partitions without changing the model inventory or interpreter lifetime. Then measure JIT separately for remaining harnesses; consider only standard Wasmtime capabilities if evidence justifies them, and preserve the trusted module and fresh store boundaries. No new cache system or reduced qualification. Change0057 (#105) collects actual Cargo member/dependency output sizes from the independent consumer build.
+
+## Change0056 narrative event proof
+
+[Actual dev push 47333201049](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47333201049) after #101 merge 749682aa: 50 s from plan start to aggregate completion, plan-only, 84 Python tests, no Rust or secondary platform. At completion, both Linux and Windows jobs of earlier extended dev run 47332821415 remained active (not cancelled). Full heavy outcome and cache timings still pending at recording. The new job-level concurrency separation works for this actual event.
+
+## Change0057 actual Cargo footprint
+
+[CI 47332884968](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47332884968), both Linux and Windows passed three actual independent Git consumer cases. Read artifacts 15840775824 and 15840928254 (git-consumer.json).
+
+| Actual Git consumer compiler output | Linux | Windows |
+| --- | ---: | ---: |
+| forge-runtime .rlib | 429,886 B | 477,014 B |
+| forge-runtime .rmeta | 135,959 B | 135,477 B |
+| forge-wasmtime-probe .rlib | 997,766 B | 1,310,822 B |
+| forge-wasmtime-probe .rmeta | 48,252 B | 47,833 B |
+| External library output (logical bytes) | 562,580,885 B (536.52 MiB) | 566,350,955 B (540.11 MiB) |
+| Unique external output files | 193 | 198 |
+| External package identities with library output | 91 | 91 |
+| Final linked consumer executable | 20,296,048 B (19.36 MiB) | 14,071,296 B (13.42 MiB) |
+
+The root/host library outputs are small relative to their dependency graph. This is the actual consumer build graph, not the shared target directory or compressed cache. See [Change0057](changes/0057-cargo-consumer-footprint.md) for per-dependency examples. Native parity candidate Change0058 partitions all 49 fresh model cases across standard libtest tests; actual qualification still required. Wasmtime metadata in the prior warm artifact shows standard parallel-compilation is disabled; enabling it would add Rayon-related dependencies not present in the accepted lock. Measure separately only with an explicit reviewed lock delta; do not silently enable defaults or add a bespoke compiled-code cache.

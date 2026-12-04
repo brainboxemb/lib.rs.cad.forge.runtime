@@ -15,7 +15,7 @@ python modules/ci/run.py --profile fast
 python modules/ci/run.py --profile runtime
 ```
 
-For WASM validation use the development profile `validation-worker-platform`. See the [developer manual](docs/developer_manual.md) for Windows/Linux instructions, examples and test scope.
+For isolated WASM validation, prepare the trusted guest with `python modules/ci/run.py --profile validation-guest` and use the direct host-library `validate` example. The compatibility worker remains available via `validation-worker-platform`. The independent Git consumer smoke profile exercises ordinary Cargo source dependencies; no separate package manager is required. See the [developer manual](docs/developer_manual.md) for exact Windows/Linux commands, examples and test scope.
 
 ## Documentation
 
