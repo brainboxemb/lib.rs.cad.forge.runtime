@@ -1,0 +1,30 @@
+name: Exact Change 0069 extended qualification (temporary)
+on:
+  push:
+    branches: [issue/137-extended-qualification]
+permissions:
+  contents: read
+jobs:
+  qualify:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            profile: extended
+          - os: windows-latest
+            profile: validation-worker-extended-platform
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ed767c9747ce63f4a6b352000fc61d07583d77cf
+          persist-credentials: false
+      - name: Confirm exact candidate checkout
+        shell: bash
+        run: test "$(git rev-parse HEAD)" = "ed767c9747ce63f4a6b352000fc61d07583d77cf"
+      - uses: ./.github/actions/build
+        with:
+          profile: ${{ matrix.profile }}
+          target: ${{ matrix.os }}
