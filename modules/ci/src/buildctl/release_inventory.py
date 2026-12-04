@@ -20,7 +20,7 @@ INPUTS = (
     "runtime/sources.json", "patches/rustpython/portable.json",
     "rust-toolchain.toml", "ci.yml", "LICENSE",
     "LICENSES/RustPython-MIT.txt", "LICENSES/Python-PSF.txt",
-    "LICENSES/README.md",
+    "LICENSES/README.md", "LICENSES/source-status.json",
     "modules/ci/src/buildctl/wasm_exports.py",
 )
 
@@ -44,6 +44,9 @@ def describe(revision: str, read) -> dict:
     """Produce deterministic identity from a single source snapshot."""
     data = {path: read(path) for path in INPUTS}
     sources = json.loads(data["runtime/sources.json"])
+    forge_license = json.loads(data["LICENSES/source-status.json"])["forge_dev"]
+    if forge_license["revision"] != sources["forge"]["commit"]:
+        raise ValueError("Forge source license status must match the pinned revision")
     toolchain = tomllib.loads(data["rust-toolchain.toml"].decode())["toolchain"]["channel"]
     workspaces = []
     for manifest_path in MANIFESTS:
@@ -79,6 +82,7 @@ def describe(revision: str, read) -> dict:
         "rust_toolchain": toolchain, "rustpython": rustpython, "wasmtime": wasmtime[0],
         "forge": {key: sources["forge"][key] for key in ("repo", "step", "commit", "package_version")},
         "stdlib": {key: sources["stdlib"][key] for key in ("repo", "commit")},
+        "forge_license_status": forge_license,
         "frozen_file_counts": {group: len(sources[group]["files"]) for group in ("forge", "stdlib")},
         "input_sha256": {path: _sha(content) for path, content in sorted(data.items())},
         "validation_guest_contract": {"format": "core-wasm", "expected_imports": [],
