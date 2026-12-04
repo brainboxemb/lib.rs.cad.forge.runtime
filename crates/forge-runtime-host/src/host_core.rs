@@ -101,6 +101,9 @@ pub struct Execution<P,T>{
     pub guest:Result<Value,String>,
     pub state:State<P,T>,
     pub fuel_used:u64,
+    pub trap:Option<wasmtime::Trap>,
+    pub partial_guest:Option<Value>,
+    pub memory_bytes:Option<usize>,
 }
 impl PythonHost{
     pub(crate) fn new(bytes:&[u8],source_input:bool)->Result<Self,String>{
@@ -146,6 +149,9 @@ impl PythonHost{
         store.set_epoch_deadline(1);
         store.epoch_deadline_trap();
         let timeout=store.data().policy.timeout();
+        let mut trap_kind=None;
+        let mut partial_guest=None;
+        let mut memory_bytes=None;
         let guest=watchdog(&self.engine,timeout,||->Result<Value,String>{
             store.data_mut().policy.phase("guest.instantiate");
             let instance=linker.instantiate(&mut store,&self.module).map_err(string)?;
@@ -153,12 +159,15 @@ impl PythonHost{
             let len=instance.get_typed_func::<(),u32>(&mut store,"forge_fixed_result_len").map_err(string)?;
             let mut seed=0;
             while seed==0{let mut b=[0;4];getrandom::fill(&mut b).map_err(string)?;seed=u32::from_le_bytes(b);}
-            let trap=|e:wasmtime::Error|format!("{e:#}; typed trap={:?}",e.downcast_ref::<wasmtime::Trap>());
+            let mut trap=|e:wasmtime::Error|{
+                trap_kind=e.downcast_ref::<wasmtime::Trap>().cloned();
+                format!("{e:#}; typed trap={trap_kind:?}")
+            };
             store.data_mut().policy.phase("guest.execute");
             let status=match input{
                 Input::Fixed(index)=>{
                     let call=instance.get_typed_func::<(u32,u32),u32>(&mut store,"forge_fixed_fixture").map_err(string)?;
-                    call.call(&mut store,(index,seed)).map_err(trap)?
+                    call.call(&mut store,(index,seed)).map_err(&mut trap)?
                 },
                 Input::Source(source)=>{
                     let prepare=instance.get_typed_func::<u32,u32>(&mut store,"forge_source_prepare").map_err(string)?;
@@ -170,17 +179,22 @@ impl PythonHost{
                     }
                     mem.write(&mut store,offset,source).map_err(string)?;
                     if prepare.call(&mut store,1).map_err(string)?!=0{return Err("Second source reservation accepted".into());}
-                    call.call(&mut store,seed).map_err(trap)?
+                    call.call(&mut store,seed).map_err(&mut trap)?
                 },
             };
             store.data_mut().policy.phase("guest.result");
             let pointer=ptr.call(&mut store,()).map_err(string)? as usize;
             let length=len.call(&mut store,()).map_err(string)? as usize;
             let mem=instance.get_memory(&mut store,"memory").ok_or("Missing memory")?;
+            memory_bytes=Some(mem.data_size(&store));
             if length>MAX_RESULT{return Err("Result quota exceeded".into());}
             let end=pointer.checked_add(length).filter(|end|*end<=mem.data_size(&store)).ok_or("Invalid result range")?;
             let result:Value=serde_json::from_slice(&mem.data(&store)[pointer..end]).map_err(string)?;
-            if status!=0{return Err(format!("Guest status {status}: {result}"));}
+            if status!=0{
+                let error=format!("Guest status {status}: {result}");
+                partial_guest=Some(result);
+                return Err(error);
+            }
             match input{
                 Input::Fixed(index)=>{
                     let call=instance.get_typed_func::<(u32,u32),u32>(&mut store,"forge_fixed_fixture").map_err(string)?;
@@ -200,7 +214,7 @@ impl PythonHost{
         let mut state=store.into_data();
         let success=guest.as_ref().is_ok_and(|value|value["ok"]==true);
         let _=state.policy.engine_finished(success);
-        Ok(Execution{guest,state,fuel_used})
+        Ok(Execution{guest,state,fuel_used,trap:trap_kind,partial_guest,memory_bytes})
     }
 }
 

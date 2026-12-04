@@ -164,6 +164,8 @@ pub struct RunMetrics{
     pub response_bytes:usize,
     pub handler_time:Duration,
     pub fuel_used:Option<u64>,
+    /// Final linear-memory size if the guest reached result extraction, not peak RSS.
+    pub final_memory_bytes:Option<usize>,
 }
 
 #[derive(Debug)]
@@ -239,7 +241,7 @@ impl Runtime{
         if !source_valid||!correlation_valid{
             let mut t=trace.lock().unwrap();
             t.fail(RunStatus::InvalidRequest,"Invalid source or correlation ID");
-            return t.finish(None,None);
+            return t.finish(None);
         }
         let boundary=Boundary{trace:trace.clone(),failure:None};
         let peer=HandlerPeer{handler,trace:trace.clone()};
@@ -248,25 +250,28 @@ impl Runtime{
         match result{
             Ok(run)=>{
                 t.metrics.fuel_used=Some(run.fuel_used);
+                t.metrics.final_memory_bytes=run.memory_bytes;
                 match run.guest{
                     Ok(guest)=>{
                         if !guest["ok"].as_bool().unwrap_or(false){
                             t.fail(RunStatus::GuestFailed,"Guest reported execution failure");
                         }
-                        t.finish(Some(guest),None)
+                        t.finish(Some(guest))
                     },
                     Err(error)=>{
-                        let status=if t.remaining().is_zero(){RunStatus::Timeout}
-                            else if run.fuel_used>=FUEL{RunStatus::LimitExceeded}
-                            else{RunStatus::GuestTrap};
+                        let status=if t.remaining().is_zero()||matches!(run.trap,Some(wasmtime::Trap::Interrupt)){RunStatus::Timeout}
+                            else if matches!(run.trap,Some(wasmtime::Trap::OutOfFuel|wasmtime::Trap::StackOverflow))||run.fuel_used>=FUEL{RunStatus::LimitExceeded}
+                            else if run.partial_guest.is_some(){RunStatus::GuestFailed}
+                            else if run.trap.is_some(){RunStatus::GuestTrap}
+                            else{RunStatus::InvalidTransport};
                         t.fail(status,&error);
-                        t.finish(None,None)
+                        t.finish(run.partial_guest)
                     },
                 }
             },
             Err(error)=>{
                 t.fail(RunStatus::InternalError,&error);
-                t.finish(None,None)
+                t.finish(None)
             },
         }
     }
@@ -361,7 +366,7 @@ impl<E:EventSink> Trace<E>{
         }
         self.active=None;
     }
-    fn finish(&mut self,guest:Option<Value>,_unused:Option<()>)->RunReport{
+    fn finish(&mut self,guest:Option<Value>)->RunReport{
         if self.remaining().is_zero(){self.fail(RunStatus::Timeout,"Run deadline reached");}
         if self.active.is_some(){self.terminal_call(false);}
         if let Some(value)=guest.as_ref(){
@@ -378,7 +383,7 @@ impl<E:EventSink> Trace<E>{
         self.emit(kind,json!({"status":status.as_str(),"attempted":self.metrics.attempted,
             "dispatched":self.metrics.dispatched,"delivered":self.metrics.delivered,"failed":self.metrics.failed,
             "request_bytes":self.metrics.request_bytes,"response_bytes":self.metrics.response_bytes,
-            "fuel_used":self.metrics.fuel_used,"handler_us":micros(self.metrics.handler_time),
+            "fuel_used":self.metrics.fuel_used,"final_memory_bytes":self.metrics.final_memory_bytes,"handler_us":micros(self.metrics.handler_time),
             "events_dropped":self.dropped}),None,true);
         RunReport{run_id:self.run_id.clone(),correlation_id:self.correlation_id.clone(),status,
             duration:self.started.elapsed(),metrics:self.metrics.clone(),guest,error:self.error.clone(),
@@ -436,7 +441,8 @@ impl<E:EventSink> Transaction for Boundary<E>{
     }
     fn engine_finished(&mut self,_:bool)->Result<(),Failure>{
         if let Some(reason)=self.failure{return Err(reason);}
-        if self.trace.lock().unwrap().remaining().is_zero(){self.abort(Failure::Timeout);return Err(Failure::Timeout);}
+        let expired=self.trace.lock().unwrap().remaining().is_zero();
+        if expired{self.abort(Failure::Timeout);return Err(Failure::Timeout);}
         Ok(())
     }
     fn abort(&mut self,reason:Failure){
@@ -502,3 +508,44 @@ fn hex(value:&str,length:usize)->bool{
 }
 fn sha(bytes:&[u8])->String{format!("{:x}",Sha256::digest(bytes))}
 fn micros(duration:Duration)->u64{duration.as_micros().min(u64::MAX as u128) as u64}
+
+#[cfg(test)]
+mod tests{
+    use super::*;
+    #[test]
+    fn bounded_json_and_strict_envelope(){
+        assert_eq!(bounded_json(&json!([1,true]),8).unwrap(),b"[1,true]");
+        assert!(bounded_json(&json!([1,true]),7).is_err());
+        assert!(strict_json(br#"{"a":1,"\u0061":2}"#,32).is_none());
+        assert!(strict_json(br#"{"a":[[[0]]]}"#,2).is_none());
+        assert_eq!(strict_json(br#"[true,null]"#,32),Some(json!([true,null])));
+    }
+    #[test]
+    fn event_metadata_payload_bounds_and_first_failure(){
+        let events=Arc::new(Mutex::new(Vec::new()));
+        let target=events.clone();
+        let mut t=Trace::new(Some("test".into()),RunLimits::default(),0,move|e:&RuntimeEvent|target.lock().unwrap().push(e.clone()));
+        t.emit(EventKind::RunStarted,json!({}),Some(&json!({"secret":"x"})),true);
+        t.fail(RunStatus::Denied,"first");
+        t.fail(RunStatus::Timeout,"second");
+        let report=t.finish(None);
+        assert_eq!(report.status,RunStatus::Denied);
+        assert_eq!(report.error.as_deref(),Some("first"));
+        let events=events.lock().unwrap();
+        assert_eq!(events[0].payload,None);
+        assert!(events[0].payload_omitted);
+        assert_eq!(events[1].kind,EventKind::RunFailed);
+        assert_eq!(events[1].sequence,2);
+        let mut t=Trace::new(None,RunLimits::default(),8,NoEvents);
+        assert!(t.charge(1));
+        assert!(bounded_json(&json!("12345678"),t.payload_bytes).is_err());
+    }
+    #[test]
+    fn sink_panic_reported_without_reentering(){
+        let mut t=Trace::new(None,RunLimits::default(),0,|_:&RuntimeEvent|panic!("test sink"));
+        t.emit(EventKind::RunStarted,json!({}),None,true);
+        let report=t.finish(None);
+        assert!(report.sink_failed);
+        assert_eq!(report.events_dropped,2);
+    }
+}

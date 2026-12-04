@@ -3,13 +3,12 @@ import hashlib
 import json
 import math
 import os
-from .generated import sync_tree
+from .execution_guest import prepare_guest
 from .cad_capabilities import verify as verify_cad_capabilities
 import subprocess
 
 from .staged_python import ROOT, OUT, TARGET, GUEST, HOST, GUEST_TARGET, HOST_TARGET
-from .guest_build import forge_guest_environment
-from .wasm_exports import SOURCE_ABI, restrict_exports
+from .wasm_exports import SOURCE_ABI
 
 
 # Independent expectations for actual named callbacks. No CAD or publication.
@@ -87,22 +86,12 @@ def main():
         path.unlink(missing_ok=True)
     try:
         verify_cad_capabilities(ROOT, capabilities)
-        frozen = GUEST / "src/frozen"
-        sync_tree(ROOT / "src/frozen", frozen)
-        subprocess.run(["rustup", "target", "add", TARGET], check=True, timeout=300)
-        env = forge_guest_environment(GUEST_TARGET)
-        subprocess.run(["cargo", "build", "--locked", "--manifest-path", str(GUEST / "Cargo.toml"), "--profile", "guest",
-                        "--target", TARGET, "--no-default-features", "--features", "source-input,staged-callback"],
-                       env=env, check=True, timeout=1500)
-        raw = (GUEST_TARGET / TARGET / "guest/forge_wasm_fixtures.wasm").read_bytes()
-        restricted, inventory = restrict_exports(raw, source_input=True)
-        module = OUT / "forge_staged_source.wasm"
-        module.write_bytes(restricted)
+        module, restricted, inventory = prepare_guest()
         subprocess.run(["cargo", "build", "--locked", "--manifest-path", str(HOST / "Cargo.toml"), "--profile", "host",
                         "--features", "staged-abi", "--bin", "staged-source"],
                        env=dict(os.environ, CARGO_TARGET_DIR=str(HOST_TARGET)), check=True, timeout=1500)
         subprocess.run(["cargo", "test", "--locked", "--manifest-path", str(HOST / "Cargo.toml"), "--profile", "host",
-                        "--features", "staged-abi", "--lib", "named_policy::tests"],
+                        "--features", "staged-abi", "--lib"],
                        env=dict(os.environ, CARGO_TARGET_DIR=str(HOST_TARGET)), check=True, timeout=300)
         binary = HOST_TARGET / "host/staged-source"
         subprocess.run([str(binary), str(module), str(report)], check=True, timeout=180)

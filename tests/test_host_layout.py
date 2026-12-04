@@ -20,3 +20,14 @@ class HostLayoutTests(unittest.TestCase):
         self.assertEqual(targets["forge-validation-worker"]["required-features"], ["validation-worker"])
         self.assertFalse((root / "src/main.rs").exists())
         self.assertTrue((root / "tests/qualification/source_input.rs").is_file())
+
+    def test_execution_feature_excludes_cad_compatibility_policy(self):
+        root = Path("crates/forge-runtime-host")
+        manifest = tomllib.loads((root / "Cargo.toml").read_text(encoding="utf-8"))
+        self.assertNotIn("staged-abi", manifest["features"]["execution"])
+        self.assertIn("execution", manifest["features"]["staged-abi"])
+        for path in ("src/consumer.rs", "src/host_core.rs", "src/named_callback.rs"):
+            source = (root / path).read_text(encoding="utf-8")
+            for forbidden in ("staged_box", "staged_parameters", "staged_holes",
+                              "named_policy", "solid.box", "solid.sphere", "SolidCraft", "CommandEffect"):
+                self.assertNotIn(forbidden, source, f"{path}: {forbidden}")
