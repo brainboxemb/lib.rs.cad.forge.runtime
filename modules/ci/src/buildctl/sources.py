@@ -1,11 +1,15 @@
 """Materialize exact portable source blobs; never patch Forge itself."""
 import ast
 from concurrent.futures import ThreadPoolExecutor
+import errno
 import hashlib
+import http.client
 import json
 from pathlib import Path, PurePosixPath
 import shutil
 import tempfile
+import time
+import urllib.error
 import urllib.request
 
 
@@ -88,8 +92,7 @@ def materialize(source: dict, row: dict, target: Path, cache: Path) -> None:
         verify(data, row)
     except ValueError:
         url = f"https://raw.githubusercontent.com/{source['repo']}/{source['commit']}/{row['path']}"
-        with urllib.request.urlopen(url, timeout=60) as response:
-            data = response.read(row["bytes"] + 1)
+        data = _fetch(url, row["bytes"] + 1)
         verify(data, row)
         with tempfile.NamedTemporaryFile(dir=cache, delete=False) as stream:
             temporary = Path(stream.name)
@@ -99,3 +102,29 @@ def materialize(source: dict, row: dict, target: Path, cache: Path) -> None:
         finally:
             temporary.unlink(missing_ok=True)
     target.write_bytes(data)
+
+
+def _transient(error: BaseException) -> bool:
+    if isinstance(error, urllib.error.HTTPError):
+        return error.code in {408, 429, 500, 502, 503, 504}
+    if isinstance(error, urllib.error.URLError):
+        error = error.reason
+    if isinstance(error, (ConnectionError, TimeoutError, http.client.IncompleteRead)):
+        return True
+    return isinstance(error, OSError) and (
+        error.errno in {errno.ECONNRESET, errno.ECONNABORTED, errno.ECONNREFUSED, errno.ETIMEDOUT}
+        or getattr(error, "winerror", None) in {10053, 10054, 10060, 10061}
+    )
+
+
+def _fetch(url: str, limit: int) -> bytes:
+    # Only retry transport failures; content verification remains outside this loop.
+    for attempt in range(3):
+        try:
+            with urllib.request.urlopen(url, timeout=60) as response:
+                return response.read(limit)
+        except (OSError, http.client.IncompleteRead) as error:
+            if attempt == 2 or not _transient(error):
+                raise
+            time.sleep(0.5 * (2 ** attempt))
+    raise AssertionError("unreachable")
