@@ -20,6 +20,12 @@ BOX_TRACE = dict(command="solid.box", params=BOX_PARAMS)
 SPHERE_TRACE = dict(command="solid.sphere", params=SPHERE_PARAMS)
 MEASURE_TRACE = dict(command="inspect.measure", params={})
 MOVED_SPHERE_TRACE = dict(command="solid.sphere", params=dict(SPHERE_PARAMS, center=[80,-3,7]))
+LENGTH_DECL = dict(command="parameters.add", params=dict(name="size_mm", expression=5, unit="mm"))
+LENGTH_BOX = dict(command="solid.box", params=dict(length="size_mm", width=40, height=10,
+                 center=[0,0,0], body_name="FixtureBody", operation="new"))
+LENGTH_SPHERE = dict(command="solid.sphere", params=dict(radius="size_mm", center=[80,-3,7],
+                    body_name="RoundBody", operation="new"))
+LENGTH_TRACE = [LENGTH_DECL, LENGTH_BOX, LENGTH_SPHERE, MEASURE_TRACE]
 NAMED_CASES = {
     "named-box": (None, 2, 2, [BOX_TRACE, MEASURE_TRACE], ["FixtureBody"], [24000]),
     "named-sphere": (None, 2, 2, [SPHERE_TRACE, MEASURE_TRACE], ["RoundBody"], [4/3*math.pi*125]),
@@ -32,7 +38,15 @@ NAMED_CASES = {
     "named-fresh-recovery": (None, 2, 2, [SPHERE_TRACE, MEASURE_TRACE], ["RoundBody"], [4/3*math.pi*125]),
     "named-mixed": (None, 3, 3, [BOX_TRACE, MOVED_SPHERE_TRACE, MEASURE_TRACE],
                     ["FixtureBody", "RoundBody"], [24000, 4/3*math.pi*125]),
+    "named-length-mixed": (None, 4, 4, LENGTH_TRACE, ["FixtureBody", "RoundBody"], [2000, 4/3*math.pi*125]),
+    "named-length-bad-ack": ("Host", 1, 0, [LENGTH_DECL], None, None),
+    "named-length-unknown": ("Policy", 0, 0, [], None, None),
+    "named-length-expression": ("Policy", 1, 1, [LENGTH_DECL], None, None),
+    "named-length-recovery": (None, 4, 4, LENGTH_TRACE, ["FixtureBody", "RoundBody"], [2000, 4/3*math.pi*125]),
 }
+LENGTH_COUNTS = {"named-length-mixed": 1, "named-length-bad-ack": 0,
+                 "named-length-unknown": 0, "named-length-expression": 1,
+                 "named-length-recovery": 1}
 
 
 def verify_named(proof):
@@ -46,6 +60,8 @@ def verify_named(proof):
         if ((row.get("failure"), row.get("calls"), row.get("delivered"), row.get("trace"))
                 != (failure, calls, delivered, trace)
                 or row.get("finished") is not success or row.get("publication") is not False):
+            return False
+        if row["name"] in LENGTH_COUNTS and row.get("parameter_count") != LENGTH_COUNTS[row["name"]]:
             return False
         guest = row.get("guest", {})
         if guest.get("ok") is not success:
