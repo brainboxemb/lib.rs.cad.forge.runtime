@@ -6,7 +6,7 @@ Current forward roadmap; GitHub issues track work, [changes](changes/README.md) 
 | --- | --- | --- |
 | Native shared contract / pinned sources | Integrated, trusted preview | Locked native parity, diagnostic and host tests; retain until WASM migration |
 | WASM bootstrap, bounded source and validation | Integrated experimental | Zero-import syntax/IR, resource and recovery gates, Linux/Windows worker acceptance |
-| Repository usability (#83) | In progress | Core docs and Step0077 promoted via #85; examples and source inventory integrated in dev; follow-up promotion #88; remaining notice review |
+| Repository usability (#83) | In progress | Core docs, examples and source inventory on main (#88); dependency inventory and UNKNOWN status in dev (#89); remaining notice review |
 | Generic named WASM callback (#73/#79) | Experimental bridge integrated | Version-bound allowlist/schema, ownership, deadlines, malformed reply/ABI negatives; no model-specific production policy |
 | Public host library (#73, Remote #157) | In progress | Separate reusable host/validation from test harness, compare process containment, qualify direct consumer |
 | Real CAD generic execution | Pending | Same ForgeScript path for Box/parameters/holes/sketch/extrude/booleans; independent geometry, rollback and publication gates |
