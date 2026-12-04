@@ -109,6 +109,10 @@ Use mode model for isolated IR/model validation. Linux: pipe the same JSON line 
 - For a consumer checkout, prepare the exact frozen source inventory and verify its lock pins. Do not use a different local Python installation in place of RustPython.
 - CI profiles and platform selectors are defined in ci.yml; build.yml selects one. Use the independent Build workflow only when explicitly requesting platform qualification.
 
+## Build performance
+
+See [CI performance](ci_performance.md) for measured build times, advisory budgets and cache behavior. Keep the default fast profile and inspect the timing summary before broadening a build.
+
 ## Development workflow
 
 Read [AGENTS.md](../AGENTS.md), [plan](plan.md) and [handoff](handoff.md). Open an issue, number its applicable change, work on a short-lived branch, qualify then squash to dev. Promote qualified dev to main with a merge commit; release is a separate decision.

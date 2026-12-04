@@ -38,6 +38,10 @@ def load(path: Path) -> dict:
             raise ValueError("Unexpected secondary profile")
         if not re.fullmatch(r"[a-z0-9-]+", profile["cache"]):
             raise ValueError("Invalid cache lane")
+    budgets = config.get("timing_budgets", {})
+    if (not isinstance(budgets, dict) or any(name not in profiles or type(value) is not int or value <= 0
+                                            for name, value in budgets.items())):
+        raise ValueError("Invalid advisory timing budget")
     return config
 
 
