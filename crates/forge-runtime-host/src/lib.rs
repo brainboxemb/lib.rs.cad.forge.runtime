@@ -1,5 +1,8 @@
 //! Reusable Wasmtime host for the shared Forge runtime.
 #[cfg(feature="staged-abi")]
+#[path="../../../src/staged_contract.rs"]
+mod staged_contract;
+#[cfg(feature="staged-abi")]
 #[path="../../../src/staged_box.rs"]
 pub mod staged_box;
 #[cfg(feature="staged-abi")]
@@ -12,6 +15,8 @@ pub mod staged_holes;
 pub mod staging;
 #[cfg(feature="staged-abi")]
 pub mod named_callback;
+#[cfg(feature="staged-abi")]
+pub mod named_policy;
 
 mod source_input;
 mod validation_service;
