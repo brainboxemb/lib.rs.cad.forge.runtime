@@ -126,3 +126,17 @@ Aggregate wall (plan start to required ci completion): 1119 s cold, 401 s warm (
 ## Change0058 native parity execution
 
 [PR #106 preview 47336074729](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47336074729) passed both platforms. Four disjoint standard Rust test functions cover the same 49 models; 26 total native tests instead of 23. Test execution 37.09 s Linux / 60.12 s Windows, compared with warm prior 69.66 / 117.78 s (46.8% / 49.0% shorter). Cold native Cargo compiles are not comparable with the warm run; the next integrated warm extended run is needed for full wall benefit. No new scheduler or omitted case. Parallel Wasmtime feature remains a separate experiment (#107 / Change0059); no default feature or lock change on dev.
+
+## Integrated native partition warm gate
+
+[Dev 47337626569](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47337626569) after #106 passed both platforms. Identical accepted cache keys and extended profiles to prior warm dev 47336005655. Timings are observed on separate runners, not a controlled CPU experiment.
+
+| Observation | Before partition | After partition |
+| --- | ---: | ---: |
+| Linux native test execution | 69.66 s | 34.42 s |
+| Windows native test execution | 117.78 s | 39.87 s |
+| Linux job wall | 377 s | 321 s |
+| Windows job wall | 274 s | 204 s |
+| Aggregate required wall | 401 s | 334 s |
+
+All 26 tests passed, including every one of the 49 original fresh model evaluations. Main #108 uses the same exact tree (54eb043d) as qualified dev and runs its full required gate independently. The 3-minute extended target remains advisory; no test has been skipped. Remaining warm Linux cost includes sequential guest JIT and multiple distinct ABI/resource/worker qualifications.
