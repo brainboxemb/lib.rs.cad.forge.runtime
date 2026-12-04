@@ -65,6 +65,7 @@ Runtime-local sequential IDs, independent of GitHub issue/PR and Forge DEV step 
 | [0059-wasmtime-parallel-compilation](0059-wasmtime-parallel-compilation.md) | [Issue #90](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/issues/90); [PR #107](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/pull/107) | — |
 | [0060-forge-root-snapshot](0060-forge-root-snapshot.md) | [Issue #111](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/issues/111); [PR #112](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/pull/112) | — |
 | [0061-forge-step0085](0061-forge-step0085.md) | [Issue #111](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/issues/111); [PR #113](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/pull/113) | — |
+| [0062-generic-staged-callback](0062-generic-staged-callback.md) | [Issue #73](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/issues/73) | — |
 
 ## Legacy work without an individual change file
 
