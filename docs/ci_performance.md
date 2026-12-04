@@ -47,3 +47,5 @@ Workspace Change 0050 cold local examples [47321074133](https://github.com/brain
 Change 0051/0052 [extended CI 47323199942](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47323199942) passed Linux/Windows, wall 1027 s, including full legacy regression gate; this was a candidate-branch build with the new manifest identity, not a comparable warm-cache baseline.
 
 Change 0053 [fast CI 47323414690](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47323414690) passed in 61 s. Verify a real narrative-only PR after integration; its required aggregate status must remain present.
+
+Change 0054 [Git consumer 47325333944](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47325333944) passed both platforms. Linux guest compile 158 s, independent host consumer 94 s; cold candidate graph. This is a separate release-candidate smoke test, not part of ordinary fast or extended gates.

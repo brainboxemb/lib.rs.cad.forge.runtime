@@ -36,3 +36,15 @@ Run `python modules/ci/run.py --profile dependency-licenses-platform` on Linux a
 Use immutable Git tags on qualified main as the default Rust source distribution mechanism. Consumers choose a tag or exact commit and commit their own Cargo.lock; this does not distribute precompiled Rust libraries. Do not introduce a dist branch or custom registry unless a demonstrated need arises. Git-tag consumption must be qualified with the actual frozen source preparation and multi-crate layout. Separate a versioned guest artifact from source distribution; no bundled Forge publication while licensing remains UNKNOWN. See [Rust repository standard](rust_standard.md).
 
 The root crate is currently publish=false. Start with GitHub source release and explicit build instructions only after licensing is clear; choose WASM/host artifacts when their reproducibility and distribution terms are qualified. Crates.io publication is a separate decision. Release automation must consume an exact tag/commit and reviewed manifest, not a moving branch or cached qualification report. Never bypass required gates to create a release.
+
+## Ordinary Cargo consumer (qualified scope to be recorded)
+
+Once an approved version exists, a consumer can select its immutable Git tag or full commit revision for the root contract and host library. Example using placeholders, not published tags:
+
+```toml
+[dependencies]
+forge-runtime = { git = "https://github.com/brainboxemb/lib.rs.cad.forge.runtime", rev = "<qualified-commit>", default-features = false }
+forge-wasmtime-probe = { git = "https://github.com/brainboxemb/lib.rs.cad.forge.runtime", rev = "<qualified-commit>", default-features = false }
+```
+
+The host package name is transitional. The trusted guest is a separate build artifact; neither dependency builds it or distributes frozen Forge sources automatically. The temporary native interpreter feature still needs checkout-local source preparation and is outside this direct Git consumer contract. A local Git smoke test is not a published tag, network release or production CAD authorization. Commit the consumer's own Cargo.lock; release qualification must check its actual resolved graph and guest identity.
