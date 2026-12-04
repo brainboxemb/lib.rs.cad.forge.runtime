@@ -2,6 +2,7 @@
 mod execution;
 mod replay;
 mod payload;
+mod import_probe;
 use forge_runtime::Request;
 use forge_wasmtime_probe::SourceValidator;
 use std::{fs::File, io::Read};
@@ -35,6 +36,7 @@ fn main() -> Result<(), String> {
     if model.result["ok"] != true || !model.result["ir"].is_object() {
         return Err("Model validation failed".into());
     }
+    import_probe::qualify(&mut validator,&model.result["ir"])?;
     println!("Independent Git consumer passed three public validation API cases");
     let execution_guest=std::env::args_os().nth(2).ok_or("Expected the execution guest")?;
     let identity=std::env::args_os().nth(3).ok_or("Expected execution identity manifest")?;

@@ -47,7 +47,7 @@ def main():
         with tempfile.TemporaryDirectory(prefix="forge-consumer-") as directory:
             consumer = Path(directory)
             (consumer / "src").mkdir()
-            for file in ("main.rs", "execution.rs", "replay.rs", "payload.rs"):
+            for file in ("main.rs", "execution.rs", "replay.rs", "payload.rs", "import_probe.rs"):
                 shutil.copyfile(ROOT / "examples/git_consumer" / file, consumer / "src" / file)
             (consumer / "Cargo.toml").write_text(_manifest(ROOT.as_uri(), revision), encoding="utf-8")
             consumer_lock = consumer / "Cargo.lock"

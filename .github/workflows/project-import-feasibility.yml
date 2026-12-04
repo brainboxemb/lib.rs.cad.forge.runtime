@@ -1,0 +1,22 @@
+name: Branch-only project import feasibility
+on:
+  push:
+    branches: [issue/125-import-feasibility]
+permissions:
+  contents: read
+jobs:
+  qualify:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/build
+        with:
+          profile: git-consumer
+          target: ${{ matrix.os }}
