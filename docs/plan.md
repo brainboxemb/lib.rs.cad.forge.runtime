@@ -4,7 +4,7 @@ Leading development roadmap lives on dev (or an explicitly identified active tra
 
 | Milestone | Status | Acceptance / dependencies |
 | --- | --- | --- |
-| Rust standard and architecture consolidation (#95) | Crate relocation integrated; one workspace qualified with actual local examples | Host harness/shared metadata and narrative-only CI (#98/#99) integrated; independent Git consumer (#100) qualified; validate actual docs-only PR, measure warm builds and promote, warm cache measurements, direct consumer qualification and main promotion |
+| Rust standard and architecture consolidation (#95) | Standard workspace, host library, Git consumer and narrative CI on main #102; current default guest on dev #103 | Finish shared cache policy qualification, artifact footprint #105 and next qualified promotion; preserve actual independent consumer gates |
 | Native shared contract / pinned sources | Integrated, trusted preview | Locked native parity, diagnostic and host tests; retain until WASM migration |
 | WASM bootstrap, bounded source and validation | Integrated experimental | Zero-import syntax/IR, resource and recovery gates, Linux/Windows worker acceptance |
 | Repository usability (#83) | In progress | Core docs, examples, source/dependency inventory and UNKNOWN status on main (#92); remaining notice review |
@@ -12,7 +12,7 @@ Leading development roadmap lives on dev (or an explicitly identified active tra
 | Public host library (#73, Remote #157) | In progress | Separate reusable host/validation from test harness, compare process containment, qualify direct consumer |
 | Real CAD generic execution | Pending | Same ForgeScript path for Box/parameters/holes/sketch/extrude/booleans; independent geometry, rollback and publication gates |
 | Plugin migration | Pending | Current WIT version, command grants, resource and rollback acceptance |
-| CI performance (#90) | Measured baseline, shared source cache, local target reuse integrated; further custom optimization subordinate to #95 | Preserve all gates, investigate cold main promotions and exact evidence reuse |
+| CI performance (#90) | Standard cache and independent narrative scheduling integrated on dev #104; actual proof pending | Measure warm dev, native parity and Wasmtime JIT; preserve all gates; review exact-tree promotion evidence before any reuse |
 | Versioned releases (#83) | Source and dependency metadata inventory qualified; publication blocked | Qualified scope on main, SemVer/tag, compatibility and source/guest identities, notices, reproducible artifacts; explicit release authorization; upstream Forge license UNKNOWN ([#359](https://github.com/brainboxemb/lib.py.cad.forge.DEV/issues/359)) |
 
 Use focused fast CI for documentation/core work, targeted runtime and extended gates for integration and promotion. Linux/Windows scope and exact evidence must be recorded; do not infer general security or production support from fixture success.

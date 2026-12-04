@@ -15,3 +15,6 @@ A narrative-only dev push must not cancel an in-flight full qualification. Keep 
 - Coordinate shared action/workflow bytes with Remote; no merge until matching accepted policy.
 - Observe actual narrative-only dev event while full dev qualification runs; prove it does not cancel the latter. Verify cancellation/failure no longer saves Rust cache.
 - Measure subsequent successful full dev cache and warm compilation. No claim that all existing partial caches are repaired; narrow profiles may still leave a subset, inspect before any further cache policy.
+
+## Integration and real event evidence
+#104 integrated at dev 96e72dc2 after fast run 47331947402 and exact shared workflow/action parity with Remote dev. Extended dev run 47332821415 started both Linux and Windows. Narrative-only #101 merged as 749682aa while those jobs were active. Its actual dev run 47333201049 passed plan-only, with 84 Python tests and no Rust or secondary platform, in 50 s. Both earlier extended jobs were still in progress at completion; neither was cancelled. This establishes the real concurrent narrative event behavior. Full heavy result and warm cache measurement remain pending at recording.
