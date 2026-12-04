@@ -4,7 +4,7 @@ Leading development roadmap lives on dev (or an explicitly identified active tra
 
 | Milestone | Status | Acceptance / dependencies |
 | --- | --- | --- |
-| Rust standard and architecture consolidation (#95) | Approved, first migration underway | Retire obsolete bootstrap, migrate reusable crates, consolidate locks/profiles without upgrades, move harnesses to tests, simplify shared CI, measure cold/warm, qualify consumers before repinning |
+| Rust standard and architecture consolidation (#95) | Crate relocation integrated; one workspace qualified with actual local examples | Host harness/shared metadata (#98) extended green; integrate and complete narrative-only CI (#99), independent Git consumer (#100), warm cache measurements, direct consumer qualification and main promotion |
 | Native shared contract / pinned sources | Integrated, trusted preview | Locked native parity, diagnostic and host tests; retain until WASM migration |
 | WASM bootstrap, bounded source and validation | Integrated experimental | Zero-import syntax/IR, resource and recovery gates, Linux/Windows worker acceptance |
 | Repository usability (#83) | In progress | Core docs, examples, source/dependency inventory and UNKNOWN status on main (#92); remaining notice review |
