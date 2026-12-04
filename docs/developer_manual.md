@@ -74,7 +74,7 @@ The experimental validation worker receives JSON lines. After building it, run i
 '{"request_id":1,"mode":"syntax","source":"from forge import Box\nmodel = Box(20,10,5)\n"}' | .\build\validation-worker\forge-validation-worker.exe
 ```
 
-Use mode model for isolated IR/model validation. Linux: pipe the same JSON line with printf '%s\\n' into ./build/validation-worker/forge-validation-worker. Expect an identity handshake and a result with syntax_valid or model_valid respectively. The worker does not create actual geometry. Generic actual CAD execution, direct library linking and plugin migration have independent acceptance gates. See [design](design.md).
+Use mode model for isolated IR/model validation. Linux: pipe the same JSON line with printf '%s\n' into ./build/validation-worker/forge-validation-worker. Expect an identity handshake and a result with syntax_valid or model_valid respectively. The worker does not create actual geometry. Generic actual CAD execution, direct library linking and plugin migration have independent acceptance gates. See [design](design.md).
 
 ## Troubleshooting
 

@@ -27,4 +27,4 @@ For WASM validation use the development profile `validation-worker-platform`. Se
 - [Historical log](docs/log.md)
 - [Changelog](CHANGELOG.md)
 
-Project-owned source: [MIT](LICENSE). Third-party source and dependencies retain their original terms. A complete distribution notices audit is tracked in #83.
+Project-owned source: [MIT](LICENSE). Third-party source and dependencies retain their original terms. See [third-party notices and release audit](LICENSES/README.md). A complete distribution notices audit is tracked in #83.

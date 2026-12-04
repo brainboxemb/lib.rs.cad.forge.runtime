@@ -15,4 +15,4 @@ Separate handoff, plan, history, architecture and developer instructions. Number
 - Fast tests and required promotion gates; no consumer repin or production execution grant.
 
 ## Verification
-Pending CI and promotion. Remaining items tracked in #83.
+Pending CI and promotion. Upstream RustPython MIT notice recorded; complete third-party distribution audit, including explicit licensing of the frozen Forge DEV source, remains a release blocker. Remaining items tracked in #83.
