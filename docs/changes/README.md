@@ -46,3 +46,4 @@ Runtime-local sequential IDs, independent of GitHub issue/PR and Forge DEV step 
 | [0040-repository-cleanup](0040-repository-cleanup.md) | Issue #83 | — |
 | [0041-local-examples-release-policy](0041-local-examples-release-policy.md) | Issue #83 | — |
 | [0042-release-inventory](0042-release-inventory.md) | Issue #83 | — |
+| [0043-dependency-license-inventory](0043-dependency-license-inventory.md) | Issue #83 | — |
