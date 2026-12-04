@@ -19,7 +19,9 @@ def sync_tree(source: Path, destination: Path) -> bool:
         if _tree(destination) == expected:
             return False
         shutil.rmtree(destination)
-    shutil.copytree(source, destination)
+    # A content change must invalidate Cargo even when the source has an
+    # old/restored mtime. Fresh copies deliberately do not preserve file mtimes.
+    shutil.copytree(source, destination, copy_function=shutil.copy)
     return True
 
 

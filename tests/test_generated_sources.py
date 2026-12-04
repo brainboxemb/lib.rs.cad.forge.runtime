@@ -27,6 +27,7 @@ class GeneratedTreeTests(unittest.TestCase):
             os.utime(source / "module.py", (1000000000, 1000000000))
             self.assertTrue(sync_tree(source, dest))
             self.assertEqual(old.read_bytes(), b"x = 2\n")
+            self.assertNotEqual(old.stat().st_mtime_ns, before)
             (dest / "stale.py").write_bytes(b"pass\n")
             self.assertTrue(sync_tree(source, dest))
             self.assertFalse((dest / "stale.py").exists())
