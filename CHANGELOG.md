@@ -10,6 +10,7 @@ All notable changes to the shared Forge runtime are recorded here. No published 
 - Add reproducible source/lock inventory and target/feature dependency license review reports (#83).
 
 ### Added
+- Qualify ordinary Cargo Git/rev consumption of the root contract and reusable host library with a separate trusted guest, independent lock and three actual validation cases on Linux/Windows (#95). No compatibility worker required for this isolated validation route.
 - Standalone local native compile and direct isolated WASM validation examples; no CAD dependency (#83).
 - Experimental top-hole mode for literal rectangular plates: up to eight separated through holes or 90-degree countersinks, with analytic measurement and no publication (#71).
 - Explicit experimental staged length-parameter callback mode; typed declarations and Box references, with publication still denied (#64).
@@ -24,6 +25,8 @@ All notable changes to the shared Forge runtime are recorded here. No published 
 - Isolated fixed-source WASM bootstrap and 32-case Forge Step0056 IR parity experiment (#22, #24). Separate locks and explicit profiles; no production sandbox or arbitrary source execution.
 
 ### Changed
+- Consolidate the regular guest/host and root contract into one Cargo workspace and lock, inherit package versions and direct dependency declarations, and separate qualification harnesses from the reusable library surface (#95).
+- Make the current zero-import source-input guest the default Cargo guest build; historical fixed-fixture mode is explicit and mutually exclusive (#95).
 - Retire the obsolete standalone WASM bootstrap and relocate active guest/host crates under crates/ without changing their package names, ABI or retained locks (#95).
 - Freeze Forge DEV Step0077, retaining existing fixture blobs and adding eight qualified upstream models; experimental native/WASM gates passed, consumer migration remains separate (#54).
 - Experimental zero-import WASM syntax-only check: compile authored Python without executing it, report compiler diagnostics separately from Forge model evaluation (#55).
