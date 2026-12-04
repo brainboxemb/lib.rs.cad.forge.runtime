@@ -43,7 +43,7 @@ class _ProjectFinder:
                           origin=filename, is_package=kind != "module")
 
 
-def run_project(canonical):
+def run_project(canonical, execute_model):
     bundle = json.loads(canonical)
     records = bundle["modules"]
     roots = {record["name"].split(".")[0] for record in records}
@@ -58,7 +58,7 @@ def run_project(canonical):
     sys.meta_path.insert(0, finder)
     try:
         entry = bundle["entry"]
-        return run(entry["source"], "document://project/" + entry["path"], False)
+        return run(entry["source"], "document://project/" + entry["path"], execute_model)
     finally:
         if finder in sys.meta_path:
             sys.meta_path.remove(finder)
