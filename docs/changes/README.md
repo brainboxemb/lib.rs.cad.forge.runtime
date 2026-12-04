@@ -53,6 +53,7 @@ Runtime-local sequential IDs, independent of GitHub issue/PR and Forge DEV step 
 | [0047-preserve-frozen-source-mtimes](0047-preserve-frozen-source-mtimes.md) | [Issue #90](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/issues/90); [PR #94](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/pull/94) | — |
 | [0048-rust-repository-standard](0048-rust-repository-standard.md) | [Issue #95](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/issues/95); [PR #96](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/pull/96) | — |
 | [0049-regular-runtime-crates](0049-regular-runtime-crates.md) | [Issue #95](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/issues/95); [PR #96](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/pull/96) | — |
+| [0050-cargo-workspace](0050-cargo-workspace.md) | [Issue #95](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/issues/95) | — |
 
 ## Legacy work without an individual change file
 

@@ -1,0 +1,13 @@
+# Change 0050 — One Cargo workspace and locked dependency graph
+
+Issue [#95](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/issues/95). Candidate, not yet qualified. Depends on Change 0049.
+
+## Design
+Keep the public root package and add the guest and host as workspace members, resolver 3, default member root for compatibility. Keep standard Cargo target/ as the one local build directory; retain separate codegen profiles only where required by existing qualified behavior (native dev/test, guest opt-level 1/panic abort, host opt-level 2). Target-specific WASM flags remain restricted to the WASM target. Use standard `cargo build/test -p ... --profile ...` for direct use, and keep only source preparation, ABI processing and qualification in Python. Never cache or distribute a second workspace merely to avoid normal Cargo dependency resolution.
+
+Seed the root lock from the exact union of the three active accepted lock identities: 346 packages, no additions/upgrades. Eight shared entries differ in feature-selected dependency edges; normalize those edges and let actual Cargo --locked metadata/test determine whether the candidate is valid. If Cargo requires resolution changes, stop and inspect the delta; do not silently regenerate or upgrade locks. Remove old per-crate lock files and obsolete bootstrap-only lock profiles. Update inventories and guest manifests to describe the single lock and explicitly version their contract as needed. Current Remote pin remains unchanged until #179 and actual consumer acceptance.
+
+## Acceptance
+- Cargo metadata --locked succeeds with one workspace/lock; verify package identities/checksums equal the prior union, source pins unchanged.
+- Standard native core tests and cross-platform actual guest/host builds, local examples and source/dependency inventories pass. Extended qualification preserves existing ABI, resource and CAD-policy fixture checks.
+- Measure cold/warm builds; do not claim speed or release until measured and approved.
