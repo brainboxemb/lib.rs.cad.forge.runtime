@@ -91,7 +91,7 @@ impl ParameterTable {
         Ok(())
     }
 
-    fn resolve(&self, v: &Value) -> Result<(Length, f64), Failure> {
+    pub(crate) fn resolve(&self, v: &Value) -> Result<(Length, f64), Failure> {
         if let Some(n) = v.as_f64().filter(|n| valid_dim(*n)) {
             return Ok((Length::Literal(n), n));
         }
