@@ -1,6 +1,6 @@
 # Consumer API contract — version 1
 
-Approved direction 2026-12-04, #73. This document leads the implementation. Candidate in PR #118; qualification and stable integration status are recorded in Change 0064. The supported deliverable is a normal Rust Cargo dependency and a matching trusted source-execution WASM guest. No worker process, separate CAD library, or shape-specific runtime API is required. The exact guest hash, ABI, runtime revision and frozen Forge revision are qualified together. Do not load arbitrary guest modules as trusted product guests.
+Approved direction 2026-12-04, #73. This document leads the implementation. Implemented and independently qualified in PR #118, integrated on dev and promoted to main in #119. Stable promotion and exact revision/guest qualification status are recorded in Change 0064. The supported deliverable is a normal Rust Cargo dependency and a matching trusted source-execution WASM guest. No worker process, separate CAD library, or shape-specific runtime API is required. The exact guest hash, ABI, runtime revision and frozen Forge revision are qualified together. Do not load arbitrary guest modules as trusted product guests.
 
 ## Responsibility
 
@@ -59,3 +59,20 @@ RunStatus: Completed, InvalidRequest, InvalidTransport, LimitExceeded, Denied, H
 RuntimeInfo reports package version, guest manifest identity, effective configurable and fixed limits, and load_duration. Source ABI version is SOURCE_ABI=1. The packaging action builds forge_staged_source.wasm with execution-guest.json (schema 1, exact guest hash, frozen Forge and checkout revision, lock hash). The trusted consumer must verify provenance and use the exact qualified host/guest pair. The existing zero-import validation guest is a different ABI; passing it to Runtime::load is not supported. Use SourceValidator for that mode.
 
 See [working independent consumer](../examples/git_consumer/execution.rs) for actual usage and [observability](observability.md) for event details. No bundled release or production CAD authorization.
+
+## Consumer build and exact pairing
+
+The transitional Cargo package name is `forge-wasmtime-probe` (Rust import `forge_wasmtime_probe`). Depend on the accepted immutable revision, not a branch or the legacy staging feature:
+
+```toml
+[dependencies]
+forge-wasmtime-probe = { git = "https://github.com/brainboxemb/lib.rs.cad.forge.runtime.git", rev = "<qualified-full-runtime-revision>", default-features = false, features = ["execution"] }
+```
+
+Current stable source baseline: `158663d2463f5bc8f5b597e17be2974516d465dc` (#119); exact final-revision guest/consumer qualification [47369474681](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47369474681) passed Linux and Windows. The two build-platform guest hashes differ; use each actual trusted paired manifest and guest, not an assumed byte-identical cross-platform build. See Change 0064 for evidence. In a trusted checkout of the selected exact revision, install the prerequisites from the [developer manual](developer_manual.md) and build the execution guest using the existing controller:
+
+```sh
+python modules/ci/run.py --profile fast --action execution-guest-build
+```
+
+The resulting `build/forge_staged_source.wasm` and `build/execution-guest.json` are a pair. The manifest contains the actual checkout revision, frozen Forge revision, guest SHA-256, ABI and lock SHA-256. A PR's CI checkout can be a synthetic merge commit: never relabel its manifest with the final squash or main commit merely because the source tree is identical. Build and independently qualify the exact selected permanent-lane checkout (`python modules/ci/run.py --profile git-consumer-platform`, on Linux and Windows, or CI profile `git-consumer`). Inspect the actual `build/git-consumer.json` and `build/execution-consumer.json` evidence. The first is a local Git dependency smoke gate, not a production distribution or actual CAD acceptance. The consumer must audit its own resolved lock, artifact provenance and actual native transaction path before migration; no consumer pin is implicitly approved by a source merge.

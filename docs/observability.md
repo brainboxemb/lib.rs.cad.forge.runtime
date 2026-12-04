@@ -1,6 +1,6 @@
 # Observability contract — version 1
 
-Candidate contract for Change 0064 / PR #118. Host events describe what the runtime actually observes. They are not agent reasoning or claims about external operations. Remote correlates its agent/tool events using its supplied request ID.
+Implemented contract for Change 0064 / PR #118, promoted to main in #119. Host events describe what the runtime actually observes. They are not agent reasoning or claims about external operations. Remote correlates its agent/tool events using its supplied request ID.
 
 ## Event envelope
 
