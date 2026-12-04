@@ -61,7 +61,8 @@ def prepare():
 
 def verify(report, identity):
     expected = ["v1-rejects-project", "v2-single-source", "project-ir", "explicit-package", "syntax-no-execution",
-                "helper-syntax-location", "missing-module", "helper-runtime-diagnostic", "fresh-store", "recovery"]
+                "helper-syntax-location", "missing-module", "helper-runtime-diagnostic", "fresh-store", "recovery",
+                "circular-import", "fresh-helper-content", "multiple-syntax-errors"]
     if (report["scope"] != "branch-only project validation; no CAD"
             or report["guest_sha256"] != identity["guest_sha256"]
             or report["runtime_revision"] != identity["runtime_revision"]
