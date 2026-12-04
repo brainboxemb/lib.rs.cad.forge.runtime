@@ -1,0 +1,19 @@
+# Release policy
+
+Status: proposed process for review under #83. No release is published by this document.
+
+## Scope and versions
+Use SemVer for the runtime, independent of Forge DEV steps and change IDs. Pre-1.0 releases can be experimental; communicate incompatible API/ABI changes and distinguish qualified native-only, validation-only and generic CAD execution capabilities. A prerelease such as v0.1.0-alpha.1 is an example, not a reserved tag. Do not call a prerelease a production sandbox.
+
+## Gates
+1. Freeze a candidate on qualified main via a dev-to-main merge-commit PR. Run the exact required Linux/Windows runtime, WASM and consumer gates for the stated scope; record commit and evidence URLs.
+2. Confirm project and third-party rights, notices and redistribution terms (see [LICENSES](../LICENSES/README.md)). No binary or bundled source release until resolved. Forge DEV source licensing is tracked in [Forge DEV #359](https://github.com/brainboxemb/lib.py.cad.forge.DEV/issues/359).
+3. Review compatibility and select the release version explicitly. Change Cargo package version and corresponding lock package identities together where required; preserve dependency/source pins unless separately approved.
+4. Move relevant Unreleased entries to a dated CHANGELOG section, verify exact tag target and artifact checksums. Create an immutable version tag and GitHub release only after maintainer approval. Do not republish altered artifacts under the same tag.
+5. Consumers update their version and immutable commit/guest pin deliberately, then independently qualify the actual pair.
+
+## Release metadata
+Record runtime version and commit; Forge DEV step and commit; RustPython version and revision; Rust toolchain; Wasmtime version; source and patch inventory; lock SHA-256 values for each build target; guest checksum and ABI/version; supported platforms and validated operations; known restrictions; qualification links; artifact filenames and SHA-256; included notices. A separate consumer build can continue pinning an exact commit corresponding to the published version.
+
+## Distribution
+The root crate is currently publish=false. Start with GitHub source release and explicit build instructions only after licensing is clear; choose WASM/host artifacts when their reproducibility and distribution terms are qualified. Crates.io publication is a separate decision. Release automation must consume an exact tag/commit and reviewed manifest, not a moving branch or cached qualification report. Never bypass required gates to create a release.
