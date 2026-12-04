@@ -14,6 +14,9 @@ class ReleaseInventoryTests(unittest.TestCase):
                       "package_version": "0.1.0", "files": [{}]},
             "stdlib": {"repo": "example/python", "commit": "b"*40, "files": [{}]},
         }).encode()
+        data["LICENSES/source-status.json"] = json.dumps({"forge_dev": {
+            "license": "UNKNOWN", "revision": "a"*40, "redistribution_approved": False,
+        }}).encode()
         data["rust-toolchain.toml"] = b'[toolchain]\nchannel="1.99.1"\n'
         for i, path in enumerate(MANIFESTS):
             data[path] = f'[package]\nname="crate{i}"\nversion="0.1.0"\nlicense="MIT"\n'.encode()
@@ -35,6 +38,8 @@ class ReleaseInventoryTests(unittest.TestCase):
         self.assertEqual(len(first["workspaces"]), 4)
         self.assertEqual(first["wasmtime"]["version"], "48.0.10")
         self.assertEqual(first["rustpython"]["rustpython-vm"]["version"], "0.6.1")
+        self.assertEqual(first["forge_license_status"]["license"], "UNKNOWN")
+        self.assertFalse(first["forge_license_status"]["redistribution_approved"])
         self.assertNotIn("result", first)
         self.assertNotIn("qualified", first)
         self.assertIn("not a linked-binary SBOM", " ".join(first["limitations"]))
@@ -52,6 +57,12 @@ class ReleaseInventoryTests(unittest.TestCase):
         data = self.fixture()
         data["Cargo.lock"] = data["Cargo.lock"].replace(b"b"*40, b"d"*40)
         with self.assertRaisesRegex(ValueError, "frozen stdlib revision"):
+            describe("c"*40, data.__getitem__)
+
+    def test_reject_stale_forge_license_status(self):
+        data = self.fixture()
+        data["LICENSES/source-status.json"] = data["LICENSES/source-status.json"].replace(b"a"*40, b"e"*40)
+        with self.assertRaisesRegex(ValueError, "license status"):
             describe("c"*40, data.__getitem__)
 
     def test_require_immutable_revision(self):

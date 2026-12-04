@@ -11,6 +11,6 @@ Current forward roadmap; GitHub issues track work, [changes](changes/README.md) 
 | Public host library (#73, Remote #157) | In progress | Separate reusable host/validation from test harness, compare process containment, qualify direct consumer |
 | Real CAD generic execution | Pending | Same ForgeScript path for Box/parameters/holes/sketch/extrude/booleans; independent geometry, rollback and publication gates |
 | Plugin migration | Pending | Current WIT version, command grants, resource and rollback acceptance |
-| Versioned releases (#83) | Source and dependency metadata inventory qualified; publication blocked | Qualified scope on main, SemVer/tag, compatibility and source/guest identities, notices, reproducible artifacts; explicit release authorization; upstream Forge license ([#359](https://github.com/brainboxemb/lib.py.cad.forge.DEV/issues/359)) |
+| Versioned releases (#83) | Source and dependency metadata inventory qualified; publication blocked | Qualified scope on main, SemVer/tag, compatibility and source/guest identities, notices, reproducible artifacts; explicit release authorization; upstream Forge license UNKNOWN ([#359](https://github.com/brainboxemb/lib.py.cad.forge.DEV/issues/359)) |
 
 Use focused fast CI for documentation/core work, targeted runtime and extended gates for integration and promotion. Linux/Windows scope and exact evidence must be recorded; do not infer general security or production support from fixture success.
