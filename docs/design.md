@@ -26,7 +26,7 @@ A single Cargo workspace owns the root contract, guest and host. Native dev/test
 | python/_forge_runtime | Forge model runner and bounded output |
 | runtime/sources.json | Immutable Forge/stdlib source inventory |
 | crates/forge-runtime-guest | Reusable WASM guest and transitional qualification harness |
-| crates/forge-runtime-host | Reusable Wasmtime host, validation and transitional staging/worker harnesses |
+| crates/forge-runtime-host | Reusable Wasmtime host, validation and opt-in compatibility worker; qualification targets in tests/qualification |
 | src/staged_*.rs | Experimental fixture-shaped policy; not target geometry implementation |
 
 Syntax checking compiles without executing authored code. IR validation evaluates model source in a bounded zero-import guest; it does not call CAD. CAD execution additionally requires explicit host command capabilities and transaction authorization. Guest/host transport validates memory, encoding, size and errors; policy validates command scope, arguments, references and side effects. Consumer owns session, rollback and publication. Native execution is not a sandbox.

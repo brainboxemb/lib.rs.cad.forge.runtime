@@ -1,4 +1,4 @@
-//! Experimental reusable Wasmtime host for the shared Forge runtime.
+//! Reusable Wasmtime host for the shared Forge runtime.
 #[cfg(feature="staged-abi")]
 #[path="../../../src/staged_box.rs"]
 pub mod staged_box;
@@ -19,9 +19,11 @@ pub use validation_service::{ValidationMode,validate_source};
 #[doc(hidden)]
 pub mod policy;
 pub use source_input::{SourceValidator,ValidationError,ValidationResult};
+#[cfg(feature="qualification")]
 #[doc(hidden)]
 pub use source_input::run as qualify_source_input;
 
+#[cfg(feature="qualification")]
 #[doc(hidden)]
 pub fn checkpoint(path:&std::path::Path,evidence:&serde_json::Value)->Result<(),String>{
     // Retain the last complete report even if the outer process deadline kills the host.

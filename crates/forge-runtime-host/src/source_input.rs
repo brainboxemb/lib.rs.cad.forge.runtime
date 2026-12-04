@@ -4,7 +4,10 @@ use serde_json::Value;
 use std::{thread,time::Instant};
 use wasmtime::{Config,Engine,ExternType,Instance,Module,Store,StoreLimits,Trap,ValType};
 
+#[cfg(feature="qualification")]
+#[path = "../tests/qualification/source_input.rs"]
 mod qualification;
+#[cfg(feature="qualification")]
 #[doc(hidden)]
 pub use qualification::run;
 

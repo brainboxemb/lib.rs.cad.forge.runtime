@@ -5,19 +5,26 @@ version = "0.1.0"
 edition = "2024"
 rust-version = "1.99"
 publish = false
+autobins = false
 
 [features]
 staged-abi = []
 validation-worker = []
+qualification = []
+
+[[bin]]
+name = "forge-wasmtime-probe"
+path = "tests/qualification/fixed_guest.rs"
+required-features = ["qualification"]
 
 [[bin]]
 name = "staged-abi"
-path = "src/bin/staged_abi.rs"
+path = "tests/qualification/staged_abi.rs"
 required-features = ["staged-abi"]
 
 [[bin]]
 name = "staged-source"
-path = "src/bin/staged_source.rs"
+path = "tests/qualification/staged_source.rs"
 required-features = ["staged-abi"]
 
 [[bin]]
