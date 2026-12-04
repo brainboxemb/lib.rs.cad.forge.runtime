@@ -1,7 +1,6 @@
 """Exercise actual local example programs with no CAD installation."""
 import hashlib
 import json
-import os
 from pathlib import Path
 import subprocess
 import tempfile
@@ -18,9 +17,8 @@ def main():
     native = ["cargo", "run", "--quiet", "--locked", "--features", "interpreter",
               "--example", "compile", "--", "--trusted-local"]
     wasm = ["cargo", "run", "--quiet", "--locked", "--manifest-path", str(HOST / "Cargo.toml"),
-            "--example", "validate", "--", "--trusted-guest", str(guest)]
+            "--target-dir", str(HOST_TARGET), "--example", "validate", "--", "--trusted-guest", str(guest)]
     model = ROOT / "examples/box.py"
-    host_env = dict(os.environ, CARGO_TARGET_DIR=str(HOST_TARGET))
     rows = []
     with tempfile.TemporaryDirectory() as directory:
         invalid = Path(directory) / "invalid.py"
@@ -28,9 +26,9 @@ def main():
         for name, command, source, env, expected, ir in [
             ("native-model", native, model, None, True, True),
             ("native-invalid", native, invalid, None, False, False),
-            ("wasm-syntax", wasm + ["--syntax"], model, host_env, True, False),
-            ("wasm-model", wasm + ["--model"], model, host_env, True, True),
-            ("wasm-invalid", wasm + ["--syntax"], invalid, host_env, False, False),
+            ("wasm-syntax", wasm + ["--syntax"], model, None, True, False),
+            ("wasm-model", wasm + ["--model"], model, None, True, True),
+            ("wasm-invalid", wasm + ["--syntax"], invalid, None, False, False),
         ]:
             result = _run(command + [str(source)], env, expected)
             if (isinstance(result.get("ir"), dict)) != ir:
