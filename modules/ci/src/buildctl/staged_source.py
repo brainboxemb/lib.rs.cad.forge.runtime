@@ -1,6 +1,7 @@
 """Qualify dynamic ForgeScript source with the existing checked staged host."""
 import hashlib
 import json
+import math
 import os
 from .generated import sync_tree
 import subprocess
@@ -8,6 +9,49 @@ import subprocess
 from .staged_python import ROOT, OUT, TARGET, GUEST, HOST, GUEST_TARGET, HOST_TARGET
 from .guest_build import forge_guest_environment
 from .wasm_exports import SOURCE_ABI, restrict_exports
+
+
+# Independent expectations for actual named callbacks. No CAD or publication.
+BOX_PARAMS = dict(length=60, width=40, height=10, corner=[-30,-20,-5],
+                  body_name="FixtureBody", operation="new")
+SPHERE_PARAMS = dict(radius=5, center=[12,-3,7], body_name="RoundBody", operation="new")
+BOX_TRACE = dict(command="solid.box", params=BOX_PARAMS)
+SPHERE_TRACE = dict(command="solid.sphere", params=SPHERE_PARAMS)
+MEASURE_TRACE = dict(command="inspect.measure", params={})
+NAMED_CASES = {
+    "named-box": (None, 2, 2, [BOX_TRACE, MEASURE_TRACE], "FixtureBody", 24000),
+    "named-sphere": (None, 2, 2, [SPHERE_TRACE, MEASURE_TRACE], "RoundBody", 4/3*math.pi*125),
+    "named-denied": ("Policy", 0, 0, [], None, None),
+    "named-duplicate": ("Policy", 0, 0, [], None, None),
+    "named-foreign-body": ("Host", 1, 0, [BOX_TRACE], None, None),
+    "named-malformed-reply": ("Host", 1, 0, [SPHERE_TRACE], None, None),
+    "named-foreign-measure": ("Host", 2, 1, [SPHERE_TRACE, MEASURE_TRACE], None, None),
+    "named-host-failure": ("Host", 1, 0, [BOX_TRACE], None, None),
+    "named-fresh-recovery": (None, 2, 2, [SPHERE_TRACE, MEASURE_TRACE], "RoundBody", 4/3*math.pi*125),
+}
+
+
+def verify_named(proof):
+    if proof.get("named_backend_mismatch_denied") is not True:
+        return False
+    rows = proof.get("named_cases")
+    if not isinstance(rows, list) or [r.get("name") for r in rows] != list(NAMED_CASES):
+        return False
+    for row, (failure, calls, delivered, trace, body, volume) in zip(rows, NAMED_CASES.values(), strict=True):
+        success = failure is None
+        if ((row.get("failure"), row.get("calls"), row.get("delivered"), row.get("trace"))
+                != (failure, calls, delivered, trace)
+                or row.get("finished") is not success or row.get("publication") is not False):
+            return False
+        guest = row.get("guest", {})
+        if guest.get("ok") is not success:
+            return False
+        if success:
+            volumes = guest.get("volumes_mm3", [])
+            if (guest.get("bodies") != [body] or guest.get("native_calls") != 1
+                    or len(volumes) != 1 or not math.isclose(volumes[0], volume, abs_tol=1e-8, rel_tol=0)):
+                return False
+    return True
 
 
 def main():
@@ -33,6 +77,9 @@ def main():
         subprocess.run(["cargo", "build", "--locked", "--manifest-path", str(HOST / "Cargo.toml"), "--profile", "host",
                         "--features", "staged-abi", "--bin", "staged-source"],
                        env=dict(os.environ, CARGO_TARGET_DIR=str(HOST_TARGET)), check=True, timeout=1500)
+        subprocess.run(["cargo", "test", "--locked", "--manifest-path", str(HOST / "Cargo.toml"), "--profile", "host",
+                        "--features", "staged-abi", "--lib", "named_policy::tests"],
+                       env=dict(os.environ, CARGO_TARGET_DIR=str(HOST_TARGET)), check=True, timeout=300)
         binary = HOST_TARGET / "host/staged-source"
         subprocess.run([str(binary), str(module), str(report)], check=True, timeout=180)
         proof = json.loads(report.read_text())
@@ -62,7 +109,10 @@ def main():
                 or [r["failure"] for r in hole_cases] != [None, None, "Policy", "Policy", "Policy", None]
                 or any(r["publication"] is not False for r in hole_cases)):
             raise ValueError("Incomplete staged top-hole qualification")
+        if not verify_named(proof):
+            raise ValueError("Incomplete generic named callback qualification")
         verification.write_text(json.dumps({"result": "passed", "cases": expected,
+            "named_cases": list(NAMED_CASES), "named_backend_mismatch_denied": True,
             "hole_cases": expected_holes,
             "parameter_cases": expected_parameters,
             "guest_sha256": hashlib.sha256(restricted).hexdigest(), "raw_exports": inventory,
