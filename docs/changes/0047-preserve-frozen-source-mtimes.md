@@ -1,6 +1,6 @@
 # Change 0047 — Preserve verified generated source timestamps
 
-Issue [#90](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/issues/90). Status: candidate, not qualified.
+Issue [#90](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/issues/90). Status: fast unit gate passed; actual example qualification pending.
 
 ## Motivation
 Every source preparation currently deletes and copies the generated frozen directory even when all inputs have identical bytes. Repeated local preparation can invalidate Cargo's freshness checks; guest profiles also recopy the same tree. Avoid this I/O without trusting a timestamp or weakening source verification.
@@ -12,3 +12,6 @@ Compare actual regular-file bytes and relative directory names against the alrea
 - Unit tests prove unchanged mtimes, changed same-size bytes, stale-file cleanup, invalid links/overlap and repeated verified source preparation.
 - Run actual local-examples qualification on Linux/Windows and extended gate before promotion.
 - Measure subsequent warm build behavior; no unmeasured speedup claim.
+
+## Verification
+[PR #94](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/pull/94), [fast run 47313524509](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47313524509) passed. The next targeted Linux/Windows local-examples gate exercises actual source preparation and guest building; the full gate remains required before main promotion.
