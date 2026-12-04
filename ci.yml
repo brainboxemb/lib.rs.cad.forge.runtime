@@ -93,9 +93,15 @@ actions:
   validation-guest-build:
     needs: [prepare-forge]
     command: [python, -m, buildctl.validation_worker, --guest-only]
+  local-examples-build:
+    needs: [validation-guest-build]
+    command: [python, -m, buildctl.local_examples]
   validation-worker-build:
     needs: [prepare-forge]
     command: [python, -m, buildctl.validation_worker]
+  release-inventory:
+    needs: [validate]
+    command: [python, -m, buildctl.release_inventory]
   diagnostics:
     needs: [validate]
     command: [python, -m, buildctl.diagnostics]
@@ -119,16 +125,19 @@ profiles:
   wasmtime-source-input: {actions: [wasmtime-source-input-build], platforms: [linux], cache: wasmtime-probe}
   wasmtime-qualify: {actions: [wasmtime-resource-build, wasmtime-source-input-build, wasmtime-staged-python-build, wasmtime-staged-source-build], platforms: [linux], cache: wasmtime-probe}
   extended: {actions: [runtime, wasmtime-resource-build, wasmtime-source-input-build, wasmtime-staged-python-build, wasmtime-staged-source-build, validation-worker-build], platforms: [linux, windows], secondary_profile: validation-worker-extended-platform, cache: wasmtime-probe}
+  local-examples: {actions: [local-examples-build], platforms: [linux, windows], secondary_profile: local-examples-platform, cache: wasmtime-probe}
+  local-examples-platform: {actions: [local-examples-build], platforms: [linux], cache: wasmtime-probe}
   validation-guest: {actions: [validation-guest-build], platforms: [linux], cache: wasmtime-probe}
   validation-worker: {actions: [validation-worker-build], platforms: [linux, windows], secondary_profile: validation-worker-platform, cache: wasmtime-probe}
   validation-worker-platform: {actions: [validation-worker-build], platforms: [linux], cache: wasmtime-probe}
   validation-worker-extended-platform: {actions: [runtime, validation-worker-build], platforms: [linux], cache: wasmtime-probe}
+  release-inventory: {actions: [release-inventory], platforms: [linux], cache: plan}
   diagnostics: {actions: [diagnostics], platforms: [linux], cache: diagnostics}
   preview: {actions: [runtime], platforms: [linux, windows], secondary_profile: runtime, cache: runtime}
   qualify: {actions: [runtime], platforms: [linux, windows, macos], secondary_profile: runtime, cache: runtime}
 
 runner:
-  rust_actions: [dependencies, unit, runtime, wasm-lock, wasm-build, wasm-forge-lock, wasm-forge-build, wasmtime-lock, wasmtime-build, wasmtime-capability-build, wasmtime-resource-build, wasmtime-staged-abi-build, wasmtime-staged-python-build, wasmtime-source-input-build, wasmtime-staged-source-build, validation-guest-build, validation-worker-build]
+  rust_actions: [local-examples-build, dependencies, unit, runtime, wasm-lock, wasm-build, wasm-forge-lock, wasm-forge-build, wasmtime-lock, wasmtime-build, wasmtime-capability-build, wasmtime-resource-build, wasmtime-staged-abi-build, wasmtime-staged-python-build, wasmtime-source-input-build, wasmtime-staged-source-build, validation-guest-build, validation-worker-build]
   cache_inputs: [ci.yml, runtime/sources.json, patches/rustpython/portable.json]
   input_caches:
     - actions: [prepare-forge]
@@ -140,6 +149,6 @@ runner:
       paths: ["experiments/wasm-bootstrap -> ../../.cache/wasm-bootstrap-target"]
     - actions: [wasm-forge-lock, wasm-forge-build, wasmtime-build, wasmtime-capability-build, wasmtime-resource-build, wasmtime-staged-python-build, wasmtime-source-input-build, wasmtime-staged-source-build, validation-guest-build, validation-worker-build]
       paths: ["experiments/wasm-forge-fixtures -> ../../.cache/wasm-forge-target"]
-    - actions: [wasmtime-lock, wasmtime-build, wasmtime-capability-build, wasmtime-resource-build, wasmtime-staged-abi-build, wasmtime-staged-python-build, wasmtime-source-input-build, wasmtime-staged-source-build, validation-worker-build]
+    - actions: [wasmtime-lock, wasmtime-build, wasmtime-capability-build, wasmtime-resource-build, wasmtime-staged-abi-build, wasmtime-staged-python-build, wasmtime-source-input-build, wasmtime-staged-source-build, validation-worker-build, local-examples-build]
       paths: ["experiments/wasmtime-probe -> ../../.cache/wasmtime-probe-target"]
   evidence_paths: [build/]

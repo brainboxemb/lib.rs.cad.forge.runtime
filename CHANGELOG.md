@@ -9,6 +9,7 @@ All notable changes to the shared Forge runtime are recorded here. No published 
 - Add MIT licensing for project-owned source; upstream notices and release packaging audit remain separate.
 
 ### Added
+- Standalone local native compile and direct isolated WASM validation examples; no CAD dependency (#83).
 - Experimental top-hole mode for literal rectangular plates: up to eight separated through holes or 90-degree countersinks, with analytic measurement and no publication (#71).
 - Explicit experimental staged length-parameter callback mode; typed declarations and Box references, with publication still denied (#64).
 - Experimental typed literal length declarations and direct-reference Box decoding; no additional CAD callback authority yet (#64).
@@ -22,7 +23,7 @@ All notable changes to the shared Forge runtime are recorded here. No published 
 - Isolated fixed-source WASM bootstrap and 32-case Forge Step0056 IR parity experiment (#22, #24). Separate locks and explicit profiles; no production sandbox or arbitrary source execution.
 
 ### Changed
-- Candidate Step0077 inventory: preserve all existing fixture blobs and add eight qualified upstream models; native and WASM gates required before consumer migration (#54).
+- Freeze Forge DEV Step0077, retaining existing fixture blobs and adding eight qualified upstream models; experimental native/WASM gates passed, consumer migration remains separate (#54).
 - Experimental zero-import WASM syntax-only check: compile authored Python without executing it, report compiler diagnostics separately from Forge model evaluation (#55).
 - Extract the zero-import source validator as a reusable serial Wasmtime host interface (#55).
 - Freeze Forge DEV Step0063 Enum/IntEnum component inputs; native Linux/Windows and fixed WASM resource gates qualified (#45).
@@ -31,7 +32,7 @@ All notable changes to the shared Forge runtime are recorded here. No published 
 - Upgrade frozen Forge DEV to Step0056, including nullable embedded feature diagnostics, Hole and named-edge changes (#20).
 - Upgrade frozen Forge DEV to Step0052 with native Hole and deferred face-reference fixes (#16).
 
-- Frozen Forge DEV snapshot updated to Step0050, including curved and straight slots, new primitives and parameter publication; exact qualification pending (#13).
+- Frozen Forge DEV snapshot updated to Step0050, including curved and straight slots, new primitives and parameter publication (#13).
 
 ### Fixed
 - Retry transient pinned-source transport failures with bounded backoff, without retrying content mismatches or changing exact source verification (#67).

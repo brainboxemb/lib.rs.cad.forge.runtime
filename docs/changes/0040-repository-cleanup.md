@@ -1,6 +1,6 @@
 # Change 0040 — Repository cleanup
 
-Issue: [#83](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/issues/83). Status: implementation and qualification pending.
+Issue: [#83](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/issues/83). Status: integrated in dev.
 
 ## Motivation
 Make the runtime an independent, understandable and testable library.
@@ -15,4 +15,4 @@ Separate handoff, plan, history, architecture and developer instructions. Number
 - Fast tests and required promotion gates; no consumer repin or production execution grant.
 
 ## Verification
-Pending CI and promotion. Upstream RustPython MIT notice recorded; complete third-party distribution audit, including explicit licensing of the frozen Forge DEV source, remains a release blocker. Remaining items tracked in #83.
+[PR #84](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/pull/84) merged at `a3c0578eb435f9f1b459f7b6eaa3589e8f735899`; [fast CI 47305923839](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47305923839) passed. Main promotion is tracked by PR #85. Upstream RustPython MIT notice recorded; complete third-party distribution audit, including explicit licensing of the frozen Forge DEV source, remains a release blocker. Remaining items tracked in #83.

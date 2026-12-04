@@ -31,9 +31,34 @@ The local launcher runs on the current PC, not all CI matrix platforms. No CAD i
 
 For a lightweight core test directly: `cargo test --locked --no-default-features --lib`. For interpreter work first prepare frozen sources and references using the controller's runtime profile. To prepare only sources: `python modules/ci/run.py --profile fast --action prepare-forge`.
 
+## Run the standalone examples
+
+From the repository root, with dependencies installed:
+
+```sh
+python modules/ci/run.py --profile local-examples-platform
+```
+
+This builds and tests both examples. The native example explicitly accepts only trusted local scripts:
+
+```sh
+python modules/ci/run.py --profile fast --action prepare-forge
+cargo run --locked --features interpreter --example compile -- --trusted-local examples/box.py
+```
+
+For direct isolated WASM syntax or model/IR validation, first prepare the locally trusted guest:
+
+```sh
+python modules/ci/run.py --profile validation-guest
+cargo run --locked --manifest-path experiments/wasmtime-probe/Cargo.toml --example validate -- --trusted-guest build/forge_source_input.wasm --syntax examples/box.py
+cargo run --locked --manifest-path experiments/wasmtime-probe/Cargo.toml --example validate -- --trusted-guest build/forge_source_input.wasm --model examples/box.py
+```
+
+The Rust example calls SourceValidator directly; no validation worker process or CAD is needed. Use only a guest built from the intended trusted checkout; the smoke gate checks its SHA-256 against build/validation-guest.json. Both examples print JSON; 0 means success, 1 means model/syntax invalid, 2 means input or runtime boundary failure. Replace examples/box.py with a local model. Native is not safe for untrusted scripts; use isolated WASM for authored-source validation. The WASM example links the current experimental library, not the future production host surface. See build/local-examples.json for smoke evidence.
+
 ## Native library example (trusted source only)
 
-`compile` evaluates model-definition Python; it is not a syntax-only check or security sandbox. The following is an illustrative consumer call, not yet a checked-in Cargo example.
+`compile` evaluates model-definition Python; it is not a syntax-only check or security sandbox. The following is a minimal illustrative consumer call. The actual file-input example is examples/compile.rs.
 
 Example compile-only call (the native consumer owns the worker stack and lifecycle):
 
