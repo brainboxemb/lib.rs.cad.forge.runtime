@@ -8,11 +8,13 @@ Use SemVer for the runtime, independent of Forge DEV steps and change IDs. Pre-1
 ## Gates
 1. Freeze a candidate on qualified main via a dev-to-main merge-commit PR. Run the exact required Linux/Windows runtime, WASM and consumer gates for the stated scope; record commit and evidence URLs.
 2. Confirm project and third-party rights, notices and redistribution terms (see [LICENSES](../LICENSES/README.md)). No binary or bundled source release until resolved. Forge DEV licensing is explicitly UNKNOWN for now. This does not block ordinary development, internal inventories or branch promotion; it does block claiming redistribution rights for bundled Forge. Forge DEV source licensing is tracked in [Forge DEV #359](https://github.com/brainboxemb/lib.py.cad.forge.DEV/issues/359).
-3. Review compatibility and select the release version explicitly. Change Cargo package version and corresponding lock package identities together where required; preserve dependency/source pins unless separately approved.
+3. Review compatibility and select the release version explicitly. Change the single root Cargo.toml workspace.package.version and corresponding local package identities in Cargo.lock together. Member manifests inherit the version; preserve dependency/source pins unless separately approved. The Git tag must match the common version.
 4. Move relevant Unreleased entries to a dated CHANGELOG section, verify exact tag target and artifact checksums. Create an immutable version tag and GitHub release only after maintainer approval. Do not republish altered artifacts under the same tag.
 5. Consumers update their version and immutable commit/guest pin deliberately, then independently qualify the actual pair.
 
 ## Release metadata
+
+Root Cargo.toml workspace.package is the one runtime release version and common package metadata. workspace.dependencies contains the direct exact dependency declarations; member manifests select their own features. No separate version files or dist branch.
 Record runtime version and commit; Forge DEV step and commit; RustPython version and revision; Rust toolchain; Wasmtime version; source and patch inventory; lock SHA-256 values for each build target; guest checksum and ABI/version; supported platforms and validated operations; known restrictions; qualification links; artifact filenames and SHA-256; included notices. A separate consumer build can continue pinning an exact commit corresponding to the published version.
 
 ## Generate the source inventory

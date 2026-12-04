@@ -45,6 +45,19 @@ class ReleaseInventoryTests(unittest.TestCase):
         second = describe("c"*40, data.__getitem__)
         self.assertNotEqual(first["workspace"]["lock_sha256"], second["workspace"]["lock_sha256"])
 
+    def test_workspace_package_inheritance(self):
+        data = self.fixture()
+        for i, path in enumerate(MANIFESTS):
+            data[path] = (f'[package]\nname="crate{i}"\nversion.workspace=true\n'
+                          'license.workspace=true\n').encode()
+        data["Cargo.toml"] += b'\n[workspace.package]\nversion="0.1.0"\nlicense="MIT"\n'
+        result = describe("c"*40, data.__getitem__)
+        self.assertEqual(result["runtime"]["version"], "0.1.0")
+        self.assertEqual([m["package"]["license"] for m in result["workspace"]["members"]], ["MIT"]*3)
+        data["Cargo.toml"] = data["Cargo.toml"].replace(b'0.1.0', b'0.2.0')
+        with self.assertRaisesRegex(ValueError, "Package identity"):
+            describe("c"*40, data.__getitem__)
+
     def test_reject_inconsistent_lock(self):
         data = self.fixture()
         data["Cargo.lock"] = data["Cargo.lock"].replace(b'0.1.0', b'0.2.0')

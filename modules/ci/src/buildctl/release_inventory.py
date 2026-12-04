@@ -52,10 +52,11 @@ def describe(revision: str, read) -> dict:
     packages = [{key: row[key] for key in ("name", "version", "source", "checksum")
                  if key in row} for row in rows]
     packages.sort(key=lambda row: (row["name"], row["version"], row.get("source", "")))
+    common = tomllib.loads(read("Cargo.toml").decode()).get("workspace", {}).get("package", {})
     members = []
     for path in MANIFESTS:
         content = read(path)
-        package = tomllib.loads(content.decode())["package"]
+        package = _package_metadata(tomllib.loads(content.decode())["package"], common)
         if sum(row["name"] == package["name"] and row["version"] == package["version"]
                and "source" not in row for row in rows) != 1:
             raise ValueError(f"Package identity not present in Cargo.lock: {path}")
@@ -103,6 +104,20 @@ def main():
     temporary.write_bytes((json.dumps(result, indent=2, sort_keys=True) + "\n").encode())
     temporary.replace(out)
     print(f"Recorded one workspace lock, {len(result['workspace']['members'])} members for {revision}; not release evidence")
+
+
+def _package_metadata(package: dict, common: dict) -> dict:
+    values = {}
+    for key in ("name", "version", "license"):
+        value = package[key]
+        if isinstance(value, dict):
+            if value != {"workspace": True} or key not in common:
+                raise ValueError(f"Unresolved workspace package metadata: {key}")
+            value = common[key]
+        if not isinstance(value, str) or not value:
+            raise ValueError(f"Invalid package metadata: {key}")
+        values[key] = value
+    return values
 
 
 def _git(root: Path, *args: str) -> bytes:

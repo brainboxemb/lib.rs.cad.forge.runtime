@@ -31,6 +31,20 @@ The local launcher runs on the current PC, not all CI matrix platforms. No CAD i
 
 For a lightweight core test directly: `cargo test --locked --no-default-features --lib`. For interpreter work first prepare frozen sources and references using the controller's runtime profile. To prepare only sources: `python modules/ci/run.py --profile fast --action prepare-forge`.
 
+## Standard Cargo commands
+
+Use the root workspace's default member for the lightweight Rust contract. Build the target-specific guest via source preparation; do not run a blanket native `cargo test --workspace` because the guest is intentionally WASM-only.
+
+| Command | Scope |
+| --- | --- |
+| `cargo test --locked -p forge-runtime --lib --no-default-features` | Core contract tests |
+| `cargo test --locked -p forge-wasmtime-probe --profile host --lib` | Reusable host tests |
+| `cargo build --locked -p forge-wasmtime-probe --profile host --lib` | Host library only |
+| `python modules/ci/run.py --profile validation-guest` | Verify sources, build and restrict guest ABI |
+| `python modules/ci/run.py --profile fast` | Fast controller and Rust tests (same as CI) |
+
+Use Cargo's normal target/ reuse. Guest and host retain distinct named codegen profiles; no standalone nested Cargo target directories. Version/dependency pins are centralized in root Cargo.toml and Cargo.lock.
+
 ## Run the standalone examples
 
 From the repository root, with dependencies installed:

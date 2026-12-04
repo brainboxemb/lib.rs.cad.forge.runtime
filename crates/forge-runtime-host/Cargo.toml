@@ -1,10 +1,10 @@
 [package]
-license = "MIT"
+license.workspace = true
 name = "forge-wasmtime-probe"
-version = "0.1.0"
-edition = "2024"
-rust-version = "1.99"
-publish = false
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
 autobins = false
 
 [features]
@@ -37,9 +37,9 @@ name = "validate"
 path = "../../examples/wasm/validate.rs"
 
 [dependencies]
-wasmtime = { version = "=48.0.10", default-features = false, features = ["cranelift", "runtime", "std", "wat"] }
-serde_json = "=1.0.154"
-getrandom = "=0.4.3"
+wasmtime = { workspace = true }
+serde_json = { workspace = true }
+getrandom = { workspace = true }
 
 [lints.rust]
 unsafe_code = "forbid"

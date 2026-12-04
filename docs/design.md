@@ -17,7 +17,7 @@ ForgeScript (human or Assistant)
 
 ## Current implementation
 
-A single Cargo workspace owns the root contract, guest and host. Native dev/test, guest and host profiles retain their previously qualified codegen settings; all use the standard target/ directory and one committed lock. Package names remain transitional until consumer migration.
+A single Cargo workspace owns the root contract, guest and host. Native dev/test, guest and host profiles retain their previously qualified codegen settings; all use the standard target/ directory and one committed lock. Root workspace.package and workspace.dependencies own common version and dependency metadata. Package names remain transitional until consumer migration.
 
 | Module | Responsibility |
 | --- | --- |
