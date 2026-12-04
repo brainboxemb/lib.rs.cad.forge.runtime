@@ -1,0 +1,127 @@
+{
+  "schema": 1,
+  "repo": "brainboxemb/lib.py.cad.forge.DEV",
+  "commit": "c3458f1360f5f3eaba64eef70535c8489f975e6c",
+  "cases": [
+    {
+      "name": "absolute_box",
+      "files": [
+        {
+          "path": "examples/absolute_box/model.py",
+          "blob": "14f5f7b29790150e32b655e4994b45f9e3f4465d",
+          "bytes": 96
+        },
+        {
+          "path": "examples/absolute_box/connector-fixture.json",
+          "blob": "9358a4c92a73c3f138faeb2a32fb36c4767ecccf",
+          "bytes": 1319
+        }
+      ]
+    },
+    {
+      "name": "parameter_box",
+      "files": [
+        {
+          "path": "examples/parameter_box/model.py",
+          "blob": "6948d9055b9eaae0cab83d35ec4341db5aa11404",
+          "bytes": 310
+        },
+        {
+          "path": "examples/parameter_box/connector-fixture.json",
+          "blob": "c617e69dd9b9223b490c1f2c55ab6b69b68f7eb3",
+          "bytes": 4482
+        }
+      ]
+    },
+    {
+      "name": "join",
+      "files": [
+        {
+          "path": "examples/join/model.py",
+          "blob": "88408c0a33355e77512c78c4b1f7690e869ddb47",
+          "bytes": 103
+        },
+        {
+          "path": "examples/join/connector-fixture.json",
+          "blob": "ccb011338b6191216034654f25fbb6eab66b300d",
+          "bytes": 2151
+        }
+      ]
+    },
+    {
+      "name": "round_boss",
+      "files": [
+        {
+          "path": "examples/round_boss/model.py",
+          "blob": "c7ca3411e63bea679d287f44ce9823a195787d3a",
+          "bytes": 91
+        },
+        {
+          "path": "examples/round_boss/connector-fixture.json",
+          "blob": "5a2ca16bf12af9348368a5045a99182179f3fefb",
+          "bytes": 2152
+        }
+      ]
+    },
+    {
+      "name": "round_through_hole",
+      "files": [
+        {
+          "path": "examples/round_through_hole/model.py",
+          "blob": "63a499b8fc73850de0a40f7da9d1008faa87f9f7",
+          "bytes": 80
+        },
+        {
+          "path": "examples/round_through_hole/connector-fixture.json",
+          "blob": "ca9aee249a2d4fd14ebadb3cfe441a796ac3acb7",
+          "bytes": 2153
+        }
+      ]
+    },
+    {
+      "name": "path_mixed",
+      "files": [
+        {
+          "path": "examples/path_mixed/model.py",
+          "blob": "28b4366b85356b986396cbf3cb780d50a58a5294",
+          "bytes": 381
+        },
+        {
+          "path": "examples/path_mixed/connector-fixture.json",
+          "blob": "b67058783fd238297c26c49cb1ea8746966de06e",
+          "bytes": 6510
+        }
+      ]
+    },
+    {
+      "name": "face_through",
+      "files": [
+        {
+          "path": "examples/face_through/model.py",
+          "blob": "a10a9ab7f1056f1da366dcdbb8b42931dc81ec1e",
+          "bytes": 208
+        },
+        {
+          "path": "examples/face_through/connector-fixture.json",
+          "blob": "baeb3c3d7c30c441a936dd32b04b307cb3f0dc1e",
+          "bytes": 5143
+        }
+      ]
+    },
+    {
+      "name": "sketch_plate",
+      "files": [
+        {
+          "path": "examples/sketch_plate/model.py",
+          "blob": "502508307070197d1bcfd2c21b436b3b07c24f85",
+          "bytes": 208
+        },
+        {
+          "path": "examples/sketch_plate/connector-fixture.json",
+          "blob": "219e569b9c204f19ec0aa548012deb8c8aad5ccb",
+          "bytes": 3362
+        }
+      ]
+    }
+  ]
+}
