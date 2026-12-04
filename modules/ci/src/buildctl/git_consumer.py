@@ -50,7 +50,12 @@ def main():
             (consumer / "src").mkdir()
             for file in ("main.rs", "execution.rs", "replay.rs", "payload.rs", "project.rs"):
                 shutil.copyfile(ROOT / "examples/git_consumer" / file, consumer / "src" / file)
-            (consumer / "Cargo.toml").write_text(_manifest(ROOT.as_uri(), revision), encoding="utf-8")
+            manifest_text = _manifest(ROOT.as_uri(), revision)
+            if args.project_candidate:
+                # Downstream feature unification must not change canonical wire.
+                manifest_text = manifest_text.replace("[dependencies]\n",
+                    '[dependencies]\nserde_json = { version = "=1.0.154", features = ["preserve_order"] }\n', 1)
+            (consumer / "Cargo.toml").write_text(manifest_text, encoding="utf-8")
             consumer_lock = consumer / "Cargo.lock"
             consumer_lock.write_bytes(original)
             # This one resolution is confined to the independent consumer.
@@ -64,6 +69,12 @@ def main():
             resolved = consumer_lock.read_bytes()
             rows = tomllib.loads(resolved.decode())["package"]
             count = verify_lock(workspace, rows, revision)
+            if args.project_candidate:
+                json_ids = {row["id"] for row in metadata["packages"] if row["name"] == "serde_json"}
+                nodes = [node for node in metadata["resolve"]["nodes"] if node["id"] in json_ids]
+                if len(nodes) != 1 or "preserve_order" not in nodes[0]["features"]:
+                    raise ValueError("Independent consumer did not enable preserve_order")
+                print("Independent consumer serde_json/preserve_order verified; workspace guest unchanged")
             if subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip() != revision:
                 raise RuntimeError("Runtime revision changed during consumer resolution")
             messages = subprocess.check_output(
