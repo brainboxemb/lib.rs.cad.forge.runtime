@@ -59,6 +59,7 @@ rustpython-ruff_source_file = { version = "=0.16.10", default-features = false }
 rustpython-ruff_text_size = { version = "=0.16.10", default-features = false }
 wasmtime = { version = "=48.0.10", default-features = false, features = ["cranelift", "runtime", "std", "wat", "parallel-compilation"] }
 getrandom = "=0.4.3"
+sha2 = "=0.10.9"
 
 [profile.guest]
 inherits = "dev"

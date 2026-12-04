@@ -14,7 +14,7 @@
 ## Module boundaries and independent tests
 
 - Prefer a reusable library and ordinary modules. Keep runtime contract, guest/ABI handling, validation, capability policy and qualification fixtures independently testable; do not make a separate executable merely to avoid a consumer lock change. A native process boundary requires a concrete containment rationale.
-- Forge DEV owns modeling semantics. Keep CAD commands transport-neutral and version-bound; do not add a new model-shaped transaction state machine merely to support another existing Forge operation. Explicit operation capabilities and safety checks remain mandatory, with geometry-specific expected values in qualification fixtures.
+- Forge DEV owns modeling and backend translation. Runtime owns only generic execution, transport, limits and observability. **Do not implement, mirror or validate individual CAD command schemas, CAD geometry, parameter semantics, body ownership or CAD transaction effects in Runtime.** Consumer owns authorization, private CAD session, rollback and publication; native tool validates command content. A consumer must explicitly supply a trusted handler; generic transport does not grant access. Public [API](docs/api.md) and [observability](docs/observability.md) contracts lead implementation. New Forge modeling features must not require Rust command-specific changes. Put geometry-specific expected values in qualification only.
 - Preserve independent contract/ABI/resource/diagnostic tests and all required consumer geometry/rollback gates. No general execution or publication authorization before its actual qualification.
 
 ## Autonomous continuation

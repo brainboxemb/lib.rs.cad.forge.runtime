@@ -4,13 +4,13 @@ Leading development roadmap lives on dev (or an explicitly identified active tra
 
 | Milestone | Status | Acceptance / dependencies |
 | --- | --- | --- |
-| Rust standard and architecture consolidation (#95) | Standard workspace, host library, Git consumer and narrative CI on main #102; current default guest on dev #103 | Shared cache policy and footprint #105 qualified; next qualified promotion and bounded performance work; preserve independent consumer gates |
+| Rust standard and architecture consolidation (#95) | Standard workspace, host library, Git consumer and narrative CI on main #102; current default guest on dev #103 | Shared cache policy and footprint #105 qualified; preserve standard infrastructure; no speculative performance work; preserve independent consumer gates |
 | Native shared contract / pinned sources | Root snapshot #112 and S85 #113 integrated; dev extended passed | 53 independent references; native trusted preview only until WASM migration |
 | WASM bootstrap, bounded source and validation | Integrated experimental | Zero-import syntax/IR, resource and recovery gates, Linux/Windows worker acceptance |
 | Repository usability (#83) | In progress | Core docs, examples, source/dependency inventory and UNKNOWN status on main (#92); remaining notice review |
-| Generic named WASM callback (#73/#79) | Change0062 on main #116; Change0063 qualified in #115 | Shared named callback, version-bound Box/Sphere/measure and confirmed length declaration/reference grants; actual source/synthetic mixed-root execution. Next owned-body mutation and real adapter/rollback/reopen; no publication grant |
-| Public host library (#73, Remote #157) | In progress | Separate reusable host/validation from test harness, compare process containment, qualify direct consumer |
-| Real CAD generic execution | Pending | Same ForgeScript path for Box/parameters/holes/sketch/extrude/booleans; independent geometry, rollback and publication gates |
+| P0 Consumer contract (#73, Remote #123/#157) | Approved direction; implementation not yet qualified | [API](api.md), [observability](observability.md): one generic host interface, no CAD registry or effect types; independent Cargo consumer, exact guest pairing, real event/trace/probe evidence on Linux/Windows; promote and hand off immediately |
+| P1 Legacy removal | Pending consumer migration | Remove CAD-specific policies and old modes from regular library; preserve useful qualification cases in tests/history; no feature-by-feature runtime work |
+| Real CAD generic execution | Pending | Consumer-owned generic handler; existing Forge examples are qualification only; real CAD, rollback and publication gates in consumer |
 | Plugin migration | Pending | Current WIT version, command grants, resource and rollback acceptance |
 | CI performance (#90) | Standard cache, narrative scheduling and native partitions qualified; warm extended 334 s | Main #108 qualified; #107 dev and main cache warm passed; #109 comparison completed and closed without merge. Prioritize functionality; preserve all gates |
 | Versioned releases (#83) | Source and dependency metadata inventory qualified; publication blocked | Qualified scope on main, SemVer/tag, compatibility and source/guest identities, notices, reproducible artifacts; explicit release authorization; upstream Forge license UNKNOWN ([#359](https://github.com/brainboxemb/lib.py.cad.forge.DEV/issues/359)) |
