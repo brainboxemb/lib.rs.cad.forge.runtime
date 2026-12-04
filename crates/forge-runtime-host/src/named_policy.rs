@@ -1,8 +1,8 @@
 //! Experimental named policy for a private, initially empty staged document.
 //! No geometry implementation, native I/O, or publication authority.
 use crate::named_callback::{INPUT_MAX,NAME_MAX,OUTPUT_MAX};
-use crate::staged_contract::{strict_object,Failure};
-use crate::staged_parameters::{LengthDeclaration,ParameterTable,MAX_PARAMETERS};
+use crate::staged_contract::{strict_object,Failure,MAX_DIM,MAX_COORD};
+use crate::staged_length::{LengthDeclaration,ParameterTable,MAX_PARAMETERS};
 use serde_json::{Map,Value};
 use std::{collections::BTreeSet,time::{Duration,Instant}};
 
@@ -15,8 +15,6 @@ const MAX_CALLS:usize=MAX_PARAMETERS+MAX_BODIES+1;
 const MAX_TOTAL:usize=128*1024;
 const MAX_CALL:Duration=Duration::from_secs(5);
 const MAX_RUN:Duration=Duration::from_secs(15);
-const MAX_DIM:f64=1000.0;
-const MAX_COORD:f64=10000.0;
 
 /// The trusted adapter provides this from its checked backend, not guest data.
 #[derive(Clone,Debug,PartialEq,Eq)]

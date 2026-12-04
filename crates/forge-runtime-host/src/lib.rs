@@ -3,6 +3,9 @@
 #[path="../../../src/staged_contract.rs"]
 mod staged_contract;
 #[cfg(feature="staged-abi")]
+#[path="../../../src/staged_length.rs"]
+mod staged_length;
+#[cfg(feature="staged-abi")]
 #[path="../../../src/staged_box.rs"]
 pub mod staged_box;
 #[cfg(feature="staged-abi")]
