@@ -28,3 +28,5 @@ Independent public Cargo consumer and payload-audit [47388131155](https://github
 | Aggregate quota | 4097 | 16384 | aggregate_quota | 4097/0 | 0/0 |
 
 Both platforms identical. Oversize reply size known only from test fixture, not runtime metadata. Continue full extended regression including new WAT unit tests, then restore fast. Change 0067 promotion #132 completed at 24351490284465c5debe08dcd7ea4c0eaf1f14c3; exact new stable consumer gate separate. No pin change.
+
+Retained extended gate [47389774589](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47389774589) passed Linux/Windows on implementation-equivalent head `10f8fb512b977d01069dc225ce7076e9a3dd9549`. Linux explicitly passed actual generic WAT metadata test (eight cases, including first-failure and unchanged output buffers) within all 34 host library tests. Windows configured secondary extended profile retains native/validation coverage; actual public guest payload tests passed separately on Windows above. Restore fast selector before integration. No change to statuses, authorization or resource quotas.
