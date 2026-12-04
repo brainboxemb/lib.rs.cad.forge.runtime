@@ -25,6 +25,7 @@ All notable changes to the shared Forge runtime are recorded here. No published 
 - Isolated fixed-source WASM bootstrap and 32-case Forge Step0056 IR parity experiment (#22, #24). Separate locks and explicit profiles; no production sandbox or arbitrary source execution.
 
 ### Changed
+- Enable standard Wasmtime parallel module compilation using explicitly reviewed Rayon/Crossbeam lock additions; existing Wasmtime, RustPython and all prior dependency identities remain unchanged (#90). Preserve guest execution limits and ABI.
 - Consolidate the regular guest/host and root contract into one Cargo workspace and lock, inherit package versions and direct dependency declarations, and separate qualification harnesses from the reusable library surface (#95).
 - Make the current zero-import source-input guest the default Cargo guest build; historical fixed-fixture mode is explicit and mutually exclusive (#95).
 - Retire the obsolete standalone WASM bootstrap and relocate active guest/host crates under crates/ without changing their package names, ABI or retained locks (#95).

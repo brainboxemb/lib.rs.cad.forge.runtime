@@ -1,7 +1,7 @@
 //! Dynamic caller bytes via the same checked staged host; synthetic CAD only.
 use forge_wasmtime_probe::{staging::{SourcePythonHost,StagePeer},staged_box::{BoxSpec,DesktopBinding,Failure,ReopenedBox,StageCommand}};
 use serde_json::{Value,json};
-use std::{collections::BTreeMap,fs,path::Path,time::Duration};
+use std::{collections::BTreeMap,fs,path::Path,time::{Duration,Instant}};
 use forge_wasmtime_probe::{staged_parameters::Length,staged_holes::TopHole};
 
 #[derive(Default)]
@@ -68,7 +68,9 @@ fn main(){
 }
 fn qualify(module:&Path,report:&mut Value)->Result<(),String>{
     let bytes=fs::read(module).map_err(|e|e.to_string())?;
+    let started=Instant::now();
     let mut host=SourcePythonHost::new(&bytes)?;
+    report["host_initialization_ms"]=json!(started.elapsed().as_millis());
     report["exports"]=json!(host.exports());
     report["imports"]=json!(["forge_stage.call"]);
     let binding=DesktopBinding{document_id:"staged-source-original".into(),revision:7};

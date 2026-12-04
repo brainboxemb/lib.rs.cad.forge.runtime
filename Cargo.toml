@@ -57,7 +57,7 @@ rustpython-ruff_python_parser = { version = "=0.16.10", default-features = false
 rustpython-ruff_python_trivia = { version = "=0.16.10", default-features = false }
 rustpython-ruff_source_file = { version = "=0.16.10", default-features = false }
 rustpython-ruff_text_size = { version = "=0.16.10", default-features = false }
-wasmtime = { version = "=48.0.10", default-features = false, features = ["cranelift", "runtime", "std", "wat"] }
+wasmtime = { version = "=48.0.10", default-features = false, features = ["cranelift", "runtime", "std", "wat", "parallel-compilation"] }
 getrandom = "=0.4.3"
 
 [profile.guest]
