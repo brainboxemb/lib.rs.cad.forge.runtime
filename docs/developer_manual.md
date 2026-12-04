@@ -50,11 +50,11 @@ For direct isolated WASM syntax or model/IR validation, prepare the locally trus
 
 ```sh
 python modules/ci/run.py --profile validation-guest
-cargo run --locked --manifest-path crates/forge-runtime-host/Cargo.toml --target-dir .cache/wasmtime-probe-target --example validate -- --trusted-guest build/forge_source_input.wasm --syntax examples/box.py
-cargo run --locked --manifest-path crates/forge-runtime-host/Cargo.toml --target-dir .cache/wasmtime-probe-target --example validate -- --trusted-guest build/forge_source_input.wasm --model examples/box.py
+cargo run --locked -p forge-wasmtime-probe --profile host --example validate -- --trusted-guest build/forge_source_input.wasm --syntax examples/box.py
+cargo run --locked -p forge-wasmtime-probe --profile host --example validate -- --trusted-guest build/forge_source_input.wasm --model examples/box.py
 ```
 
-The explicit target directory is the same one used by the build controller and example qualification; omitting it would start a separate Wasmtime dependency build under the experimental crate. On subsequent model edits reuse the existing trusted guest and run only the desired Cargo example. Do not delete the Cargo target or verified source cache as routine development practice.
+The workspace uses one standard target/ directory. The explicit host profile matches the build controller and example qualification; use it for consistent codegen and dependency reuse. On subsequent model edits reuse the existing trusted guest and run only the desired Cargo example. Do not delete the Cargo target or verified source cache as routine development practice.
 
 The Rust example calls SourceValidator directly; no validation worker process or CAD is needed. Use only a guest built from the intended trusted checkout; the smoke gate checks its SHA-256 against build/validation-guest.json. Both examples print JSON; 0 means success, 1 means model/syntax invalid, 2 means input or runtime boundary failure. Replace examples/box.py with a local model. Native is not safe for untrusted scripts; use isolated WASM for authored-source validation. The WASM example links the current reusable host crate (transitional public package name), not the future production host surface. See build/local-examples.json for smoke evidence.
 

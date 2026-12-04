@@ -24,8 +24,7 @@ class ValidationGuestTests(unittest.TestCase):
             out = root / "build"
             for p in (guest, host, out, root / "runtime"):
                 p.mkdir()
-            for p in (root, guest, host):
-                (p / "Cargo.lock").write_bytes(b"lock")
+            (root / "Cargo.lock").write_bytes(b"lock")
             (root / "runtime/sources.json").write_text(json.dumps({
                 "forge": {"step": "step0077", "commit": "b" * 40}
             }), encoding="utf-8")
@@ -44,9 +43,9 @@ class ValidationGuestTests(unittest.TestCase):
                 native.assert_not_called()
             observed = json.loads(manifest.read_text(encoding="utf-8"))
             self.assertEqual(observed, {
-                "schema": 1, "guest": module.name, "identity": {
+                "schema": 2, "guest": module.name, "identity": {
                     "runtime_revision": "a" * 40, "forge_step": "step0077",
                     "forge_revision": "b" * 40, "guest_sha256": hashlib.sha256(b"guest").hexdigest()
-                }, "lock_sha256": [hashlib.sha256(b"lock").hexdigest()] * 3,
+                }, "lock_sha256": [hashlib.sha256(b"lock").hexdigest()],
             })
             self.assertFalse((out / "validation-worker").exists())

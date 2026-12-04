@@ -36,3 +36,18 @@ debug = 0
 
 [profile.test]
 debug = 0
+
+[workspace]
+resolver = "3"
+members = ["crates/forge-runtime-guest", "crates/forge-runtime-host"]
+default-members = ["."]
+
+[profile.guest]
+inherits = "dev"
+opt-level = 1
+panic = "abort"
+
+[profile.host]
+inherits = "dev"
+# Cranelift needs optimization when compiling the large guest.
+opt-level = 2

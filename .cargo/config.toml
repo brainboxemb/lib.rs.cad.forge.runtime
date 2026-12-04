@@ -1,0 +1,6 @@
+[target.wasm32-unknown-unknown]
+rustflags = [
+    '--cfg=getrandom_backend="unsupported"',
+    "-Clink-arg=--max-memory=268435456",
+    "-Clink-arg=-zstack-size=16777216",
+]

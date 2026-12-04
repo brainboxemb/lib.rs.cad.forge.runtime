@@ -20,7 +20,7 @@ GRAPHS = (
 MAX_NOTICE_BYTES = 1024 * 1024
 
 
-def summarize_graph(metadata: dict, locked: list[dict]) -> list[dict]:
+def summarize_graph(metadata: dict, locked: list[dict], member: str | None = None) -> list[dict]:
     """Resolve package identities against a single immutable lock inventory."""
     def identity(row):
         return row["name"], row["version"], row.get("source") or ""
@@ -29,7 +29,14 @@ def summarize_graph(metadata: dict, locked: list[dict]) -> list[dict]:
     packages = {row["id"]: row for row in metadata["packages"]}
     graph = metadata["resolve"]
     nodes = {row["id"]: row for row in graph["nodes"]}
-    pending = [graph["root"]]
+    if member is None:
+        root = graph["root"]
+    else:
+        candidates = [p for p in metadata["workspace_members"] if packages[p]["name"] == member]
+        if len(candidates) != 1:
+            raise ValueError(f"Expected exactly one workspace member: {member}")
+        root = candidates[0]
+    pending = [root]
     seen = set()
     rows = []
     while pending:
@@ -60,13 +67,13 @@ def main():
     source = inventory(ROOT, revision)
     # Cargo reads the worktree, so make sure its manifests and locks are the
     # exact committed bytes before and after the metadata invocations.
-    files = {path: workspace[field + "_sha256"]
-             for workspace in source["workspaces"]
-             for field in ("manifest", "lock") for path in (workspace[field],)}
+    workspace = source["workspace"]
+    files = {member["manifest"]: member["manifest_sha256"] for member in workspace["members"]}
+    files["Cargo.lock"] = workspace["lock_sha256"]
     _verify_inputs(files)
     host = next(line.split(": ", 1)[1] for line in
                 _command(["rustc", "-vV"]).decode().splitlines() if line.startswith("host: "))
-    workspaces = {row["manifest"]: row for row in source["workspaces"]}
+    members = {row["manifest"]: row["package"]["name"] for row in workspace["members"]}
     graphs = []
     try:
         for name, manifest, features, platform in GRAPHS:
@@ -77,7 +84,7 @@ def main():
             if features:
                 command += ["--features", ",".join(features)]
             metadata = json.loads(_command(command))
-            rows = summarize_graph(metadata, workspaces[manifest]["locked_packages"])
+            rows = summarize_graph(metadata, workspace["locked_packages"], members[manifest])
             review = [{"name": row["name"], "version": row["version"],
                        "source": row.get("source")}
                       for row in rows
@@ -88,11 +95,11 @@ def main():
             print(f"{name}: {len(rows)} resolved packages; {len(review)} lack declared licensing metadata")
     finally:
         _verify_inputs(files)
-    output = {"schema": 1, "kind": "dependency-license-inventory",
+    output = {"schema": 2, "kind": "dependency-license-inventory",
               "runtime_revision": revision, "host_target": host, "graphs": graphs,
               "limitations": [
                   "Declared metadata and top-level notice file hashes only; not a legal review.",
-                  "Build and dev dependencies may be included; not a linked-binary SBOM.",
+                  "Build and dev dependencies and workspace-unified features may be included; not a linked-binary SBOM.",
                   "Individual file notices and frozen Python/Forge source rights require separate review.",
                   "No package is automatically authorized for redistribution.",
               ]}

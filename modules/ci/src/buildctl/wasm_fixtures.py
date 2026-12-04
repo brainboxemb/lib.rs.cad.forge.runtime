@@ -6,37 +6,34 @@ import resource
 from .generated import sync_tree
 import subprocess
 
-from .guest_build import ROOT, OUT, TARGET, bootstrap_lock, metadata, forge_guest_environment
+from .guest_build import ROOT, OUT, TARGET, metadata, forge_guest_environment
 from .wasm_exports import restrict_exports
 from .wasm_diagnostics import cases as diagnostic_cases
 
 PROBE = ROOT / "crates" / "forge-runtime-guest"
 PREFIX = "wasm-forge"
-TARGET_DIR = ROOT / ".cache" / "wasm-forge-target"
+TARGET_DIR = ROOT / "target"
 
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("action", choices=("lock", "build"))
-    action = parser.parse_args().action
+    parser.add_argument("action", choices=("build",))
+    parser.parse_args()
     OUT.mkdir(exist_ok=True)
     original = (ROOT / "Cargo.lock").read_bytes()
     try:
-        if action == "lock":
-            bootstrap_lock(original, probe=PROBE, prefix=PREFIX)
-        else:
-            build()
+        build()
     finally:
         if (ROOT / "Cargo.lock").read_bytes() != original:
             raise RuntimeError("Probe changed the production lock")
 
 
 def build(*, capability_fixture: dict | None = None, resources: bool = False) -> None:
-    lock = PROBE / "Cargo.lock"
+    lock = ROOT / "Cargo.lock"
     if not lock.is_file():
-        raise RuntimeError("Commit isolated probe lock first")
+        raise RuntimeError("Commit the workspace lock first")
     before = lock.read_bytes()
-    metadata(locked=True, probe=PROBE, prefix=PREFIX)
+    metadata(probe=PROBE, prefix=PREFIX)
     references = OUT / "ir-references.json"
     cases = json.loads(references.read_text(encoding="utf-8"))["cases"]
     if len(cases) != 49:
@@ -63,11 +60,11 @@ def build(*, capability_fixture: dict | None = None, resources: bool = False) ->
     sync_tree(ROOT / "src/frozen", frozen)
     subprocess.run(["rustup", "target", "add", TARGET], check=True, timeout=300)
     env = forge_guest_environment(TARGET_DIR)
-    subprocess.run(["cargo", "build", "--locked", "--manifest-path", str(PROBE / "Cargo.toml"),
+    subprocess.run(["cargo", "build", "--locked", "--manifest-path", str(PROBE / "Cargo.toml"), "--profile", "guest",
                     "--target", TARGET], env=env, check=True, timeout=1500)
     if lock.read_bytes() != before:
         raise RuntimeError("Locked probe build changed its lock")
-    wasm = TARGET_DIR / TARGET / "debug" / "forge_wasm_fixtures.wasm"
+    wasm = TARGET_DIR / TARGET / "guest" / "forge_wasm_fixtures.wasm"
     raw = wasm.read_bytes()
     restricted, inventory = restrict_exports(raw)
     published = OUT / wasm.name

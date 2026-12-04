@@ -17,7 +17,7 @@ MANIFESTS = (
 )
 INPUTS = (
     "runtime/sources.json", "patches/rustpython/portable.json",
-    "rust-toolchain.toml", "ci.yml", "LICENSE",
+    "rust-toolchain.toml", "ci.yml", ".cargo/config.toml", "LICENSE",
     "LICENSES/RustPython-MIT.txt", "LICENSES/Python-PSF.txt",
     "LICENSES/README.md", "LICENSES/source-status.json",
     "modules/ci/src/buildctl/wasm_exports.py",
@@ -47,37 +47,32 @@ def describe(revision: str, read) -> dict:
     if forge_license["revision"] != sources["forge"]["commit"]:
         raise ValueError("Forge source license status must match the pinned revision")
     toolchain = tomllib.loads(data["rust-toolchain.toml"].decode())["toolchain"]["channel"]
-    workspaces = []
-    for manifest_path in MANIFESTS:
-        lock_path = manifest_path.removesuffix("Cargo.toml") + "Cargo.lock"
-        manifest_bytes = read(manifest_path)
-        lock_bytes = read(lock_path)
-        package = tomllib.loads(manifest_bytes.decode())["package"]
-        rows = tomllib.loads(lock_bytes.decode())["package"]
+    lock_bytes = read("Cargo.lock")
+    rows = tomllib.loads(lock_bytes.decode())["package"]
+    packages = [{key: row[key] for key in ("name", "version", "source", "checksum")
+                 if key in row} for row in rows]
+    packages.sort(key=lambda row: (row["name"], row["version"], row.get("source", "")))
+    members = []
+    for path in MANIFESTS:
+        content = read(path)
+        package = tomllib.loads(content.decode())["package"]
         if sum(row["name"] == package["name"] and row["version"] == package["version"]
                and "source" not in row for row in rows) != 1:
-            raise ValueError(f"Package identity not present in {lock_path}")
-        packages = [{key: row[key] for key in ("name", "version", "source", "checksum")
-                     if key in row} for row in rows]
-        packages.sort(key=lambda row: (row["name"], row["version"], row.get("source", "")))
-        workspaces.append({
-            "manifest": manifest_path, "manifest_sha256": _sha(manifest_bytes),
-            "lock": lock_path, "lock_sha256": _sha(lock_bytes),
-            "package": {key: package[key] for key in ("name", "version", "license")},
-            "locked_packages": packages,
-        })
-    wasmtime = [row for row in workspaces[-1]["locked_packages"] if row["name"] == "wasmtime"]
+            raise ValueError(f"Package identity not present in Cargo.lock: {path}")
+        members.append({"manifest": path, "manifest_sha256": _sha(content),
+                        "package": {key: package[key] for key in ("name", "version", "license")}})
+    wasmtime = [row for row in packages if row["name"] == "wasmtime"]
     if len(wasmtime) != 1:
         raise ValueError("Expected exactly one locked Wasmtime package")
     rustpython = {}
     for name in ("rustpython-vm", "rustpython-stdlib"):
-        identities = [row for row in workspaces[0]["locked_packages"] if row["name"] == name]
+        identities = [row for row in packages if row["name"] == name]
         if len(identities) != 1 or not identities[0].get("source", "").endswith("#" + sources["stdlib"]["commit"]):
             raise ValueError(f"{name} lock does not match frozen stdlib revision")
         rustpython[name] = identities[0]
     return {
-        "schema": 1, "kind": "source-inventory",
-        "runtime_revision": revision, "runtime": workspaces[0]["package"],
+        "schema": 2, "kind": "source-inventory",
+        "runtime_revision": revision, "runtime": members[0]["package"],
         "rust_toolchain": toolchain, "rustpython": rustpython, "wasmtime": wasmtime[0],
         "forge": {key: sources["forge"][key] for key in ("repo", "step", "commit", "package_version")},
         "stdlib": {key: sources["stdlib"][key] for key in ("repo", "commit")},
@@ -86,7 +81,8 @@ def describe(revision: str, read) -> dict:
         "input_sha256": {path: _sha(content) for path, content in sorted(data.items())},
         "validation_guest_contract": {"format": "core-wasm", "expected_imports": [],
                                       "expected_exports": sorted(SOURCE_CHECK_ABI)},
-        "workspaces": workspaces,
+        "workspace": {"lock": "Cargo.lock", "lock_sha256": _sha(lock_bytes),
+                      "locked_packages": packages, "members": members},
         "limitations": [
             "Source and lock identity only; not an artifact, build or qualification report.",
             "Locked packages include optional and other-platform dependencies; not a linked-binary SBOM.",
@@ -106,7 +102,7 @@ def main():
     temporary = out.with_suffix(".tmp")
     temporary.write_bytes((json.dumps(result, indent=2, sort_keys=True) + "\n").encode())
     temporary.replace(out)
-    print(f"Recorded {len(result['workspaces'])} lock inventories for {revision}; not release evidence")
+    print(f"Recorded one workspace lock, {len(result['workspace']['members'])} members for {revision}; not release evidence")
 
 
 def _git(root: Path, *args: str) -> bytes:

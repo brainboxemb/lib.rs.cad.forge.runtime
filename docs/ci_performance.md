@@ -26,7 +26,7 @@ The main PR missed the reusable Rust cache while the dev push restored about 1 G
 - build.yml defaults to fast. Select heavier profiles explicitly for meaningful acceptance.
 - ci.yml defines advisory controller action budgets. The existing per-job summary shows the measured sum and whether it exceeds the budget. This excludes scheduling, toolchain/cache setup and upload time; check GitHub job wall time as well.
 - The raw source blob cache uses a profile-independent key bound to the exact source inventory. Every blob is still verified before use. Metadata-only Cargo review uses an independent cache lane; no runtime build is required for the release source inventory.
-- Direct local Wasmtime examples must use the same .cache/wasmtime-probe-target directory as the controller; otherwise a developer can accidentally compile the host dependency graph twice. Reuse the prepared guest on model-only edits.
+- Direct local Wasmtime examples use the workspace target/ directory and host profile, just like the controller. Reuse the prepared guest on model-only edits.
 - Candidate Change 0047 preserves unchanged generated source trees after actual byte comparison, to avoid unnecessary Cargo freshness invalidation. Do not claim a warm build improvement until measured.
 - Read build/report.json, build/runner-setup.json and the job summary first. Inspect Cargo compile, cache restore and post-job timestamps before changing build code.
 
@@ -40,4 +40,6 @@ The proposed `Warm default branch cache` workflow runs only on trusted main afte
 
 ## Runtime layout migration
 
-Change 0049 [local examples](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47320289045) passed both platforms. Linux restored 1060 MiB and built the guest in 3.55 s; the crate move alone has not reduced the archive. Compare actual workspace #97 cache and compilation after that gate qualifies.
+Change 0049 [local examples](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47320289045) passed both platforms. Linux restored 1060 MiB and built the guest in 3.55 s; the crate move alone has not reduced the archive. Workspace #97 locked metadata passed on both platforms; compare actual build/cache time only after qualification.
+
+Workspace Change 0050 cold local examples [47321074133](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47321074133): 985 s end to end; Linux 556 s, Windows 969 s. Linux guest compile 190 s. Both platforms passed all five actual local example invocations. Compare a warm repeat with identical profile/target before declaring an improvement.
