@@ -8,6 +8,12 @@
 - Follow the Forge/CAD library pattern: root ci.yml is durable configuration (branches, roots, actions, profiles, runner prerequisites, cache and evidence). Root build.yml only selects the desired profile. Do not select by PR title. Workflow dispatch may explicitly override selection. Default build.yml is fast; Linux first and qualify other platforms only at meaningful checkpoints.
 - Keep .github/workflows/ci.yml and .github/actions/build/action.yml identical between Runtime and Remote. Generic workflow supports configured Linux-first CI and independent explicitly selected runners; action resolves/setup/cache/run/publish only. Project-specific implementation belongs under modules/ci/src/buildctl, not inline shell. Run python modules/ci/run.py --dry-run or --profile fast. Keep public functions first, private helpers below.
 
+## Module boundaries and independent tests
+
+- Prefer a reusable library and ordinary modules. Keep runtime contract, guest/ABI handling, validation, capability policy and qualification fixtures independently testable; do not make a separate executable merely to avoid a consumer lock change. A native process boundary requires a concrete containment rationale.
+- Forge DEV owns modeling semantics. Keep CAD commands transport-neutral and version-bound; do not add a new model-shaped transaction state machine merely to support another existing Forge operation. Explicit operation capabilities and safety checks remain mandatory, with geometry-specific expected values in qualification fixtures.
+- Preserve independent contract/ABI/resource/diagnostic tests and all required consumer geometry/rollback gates. No general execution or publication authorization before its actual qualification.
+
 ## Autonomous continuation
 
 - Continue through as many approved steps as possible in each work session. Do not stop just to report progress or request approval already granted. Inspect CI, diagnose and repair failures, run risk-appropriate gates, update evidence and proceed when qualified.
