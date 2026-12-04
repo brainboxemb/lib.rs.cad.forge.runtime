@@ -2,7 +2,7 @@
 import hashlib
 import json
 import os
-import shutil
+from .generated import sync_tree
 import subprocess
 
 from .staged_python import ROOT, OUT, TARGET, GUEST, HOST, GUEST_TARGET, HOST_TARGET
@@ -20,9 +20,7 @@ def main():
         path.unlink(missing_ok=True)
     try:
         frozen = GUEST / "src/frozen"
-        if frozen.exists():
-            shutil.rmtree(frozen)
-        shutil.copytree(ROOT / "src/frozen", frozen)
+        sync_tree(ROOT / "src/frozen", frozen)
         subprocess.run(["rustup", "target", "add", TARGET], check=True, timeout=300)
         env = forge_guest_environment(GUEST_TARGET)
         subprocess.run(["cargo", "build", "--locked", "--manifest-path", str(GUEST / "Cargo.toml"),
