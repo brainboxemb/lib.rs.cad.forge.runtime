@@ -575,6 +575,90 @@ mod tests{
         assert!(bounded_json(&json!("12345678"),t.payload_bytes).is_err());
     }
     #[test]
+    fn actual_wat_declared_lengths_and_rejections(){
+        use crate::host_core::{State,mediate};
+        use wasmtime::{Engine,Linker,Module,Store,StoreLimitsBuilder};
+
+        #[derive(Clone)]
+        struct Capture(Arc<Mutex<Vec<RuntimeEvent>>>);
+        impl EventSink for Capture{
+            fn on_event(&mut self,event:&RuntimeEvent){self.0.lock().unwrap().push(event.clone());}
+        }
+        struct Echo(usize);
+        impl CommandHandler for Echo{
+            fn call(&mut self,_:CommandRequest,_:CallContext)->Result<Value,HandlerError>{
+                Ok(if self.0==0{json!({})}else{Value::String("x".repeat(self.0))})
+            }
+        }
+        type TestState=State<HandlerPeer<Echo,Capture>,Boundary<Capture>>;
+        let engine=Engine::default();
+        let mut linker=Linker::<TestState>::new(&engine);
+        linker.func_wrap("forge_stage","call",mediate::<HandlerPeer<Echo,Capture>,Boundary<Capture>>).unwrap();
+        // Raw callback parameters, not CAD commands: name ptr/len, request ptr/len, output ptr/cap.
+        let cases=[
+            ("quota",(0,14,64,4097,8192,4096),false,0,Some("boundary_quota"),RunStatus::LimitExceeded,0,0),
+            ("range",(0,14,65535,2,8192,4096),false,0,Some("boundary_range"),RunStatus::InvalidTransport,0,0),
+            ("overlap",(0,14,8192,2,8192,4096),false,0,Some("boundary_range"),RunStatus::InvalidTransport,0,0),
+            ("name-utf8",(32,1,64,2,8192,4096),false,0,Some("boundary_name"),RunStatus::InvalidTransport,0,0),
+            ("json",(0,14,128,1,8192,4096),false,0,Some("request_json"),RunStatus::InvalidTransport,1,0),
+            ("latched",(0,14,64,4097,8192,4096),true,0,Some("boundary_quota"),RunStatus::LimitExceeded,0,0),
+            ("reply-capacity",(0,14,64,2,8192,4096),false,5000,Some("reply_capacity"),RunStatus::LimitExceeded,2,1),
+            ("fresh",(0,14,64,2,8192,4096),false,0,None,RunStatus::Completed,2,1),
+        ];
+        for (name,args,repeat,reply_size,reason,status,charged,dispatched) in cases{
+            let (n,nlen,p,len,out,cap)=args;
+            let first=format!("i32.const {n} i32.const {nlen} i32.const {p} i32.const {len} i32.const {out} i32.const {cap} call $call");
+            let program=if repeat{format!("{first} drop i32.const 0 i32.const 14 i32.const 64 i32.const 2 i32.const 8192 i32.const 4096 call $call")}else{first};
+            let module=Module::new(&engine,format!(r#"(module
+                (import "forge_stage" "call" (func $call (param i32 i32 i32 i32 i32 i32) (result i32)))
+                (memory (export "memory") 1 1)
+                (data (i32.const 0) "future.payload")
+                (data (i32.const 32) "\ff")
+                (data (i32.const 64) "{{}}")
+                (data (i32.const 128) "{{")
+                (func (export "run") (result i32) {program}))"#)).unwrap();
+            let events=Capture(Arc::new(Mutex::new(Vec::new())));
+            let trace=Arc::new(Mutex::new(Trace::new(Some(name.into()),RunLimits::default(),0,events.clone())));
+            let policy=Boundary{trace:trace.clone(),failure:None,request_limit:4096};
+            let peer=HandlerPeer{handler:Echo(reply_size),trace:trace.clone()};
+            let mut store=Store::new(&engine,State::new(policy,peer,StoreLimitsBuilder::new().memory_size(65536).build()));
+            store.limiter(|s|&mut s.limits);
+            let instance=linker.instantiate(&mut store,&module).unwrap();
+            let run=instance.get_typed_func::<(),i32>(&mut store,"run").unwrap();
+            let result=run.call(&mut store,()).unwrap();
+            let delivered=usize::from(status==RunStatus::Completed);
+            assert_eq!(result,if delivered==1{2}else{-1},"{name}");
+            assert_eq!(store.data().peer_calls,dispatched,"{name}");
+            assert_eq!(store.data().delivered,delivered,"{name}");
+            let memory=instance.get_memory(&mut store,"memory").unwrap();
+            let bytes=&memory.data(&store)[8192..12288];
+            if delivered==1{assert_eq!(&bytes[..2],b"{}");assert!(bytes[2..].iter().all(|b|*b==0));}
+            else{assert!(bytes.iter().all(|b|*b==0),"{name}: rejection modified output");}
+            let report=trace.lock().unwrap().finish(None);
+            assert_eq!(report.status,status,"{name}");
+            assert_eq!(report.metrics.request_bytes,charged,"{name}");
+            assert_eq!(report.metrics.response_bytes,delivered*2,"{name}");
+            assert_eq!(report.metrics.dispatched,dispatched,"{name}");
+            assert_eq!(report.metrics.attempted,if repeat{2}else{1},"{name}");
+            let observed=events.0.lock().unwrap();
+            assert_eq!(observed[0].kind,EventKind::CommandAttempt);
+            assert_eq!(observed[0].details,json!({
+                "declared_name_bytes":nlen,"declared_request_bytes":len,
+                "declared_reply_capacity_bytes":cap,"request_limit_bytes":4096}));
+            let terminal=observed.iter().find(|e|e.call_id==Some(1)&&matches!(e.kind,
+                EventKind::CommandError|EventKind::CommandResponse)).unwrap();
+            assert_eq!(terminal.details["rejection"].as_str(),reason,"{name}");
+            if repeat{
+                let blocked=observed.iter().find(|e|e.call_id==Some(2)&&e.kind==EventKind::CommandError).unwrap();
+                assert_eq!(blocked.details["rejection"],"prior_failure");
+                assert_eq!(blocked.details["request_bytes"],0);
+                assert_eq!(report.error.as_deref(),Some("Callback boundary rejected exchange"));
+            }
+            assert!(observed.iter().all(|e|e.payload.is_none()),"{name}");
+        }
+    }
+
+    #[test]
     fn sink_panic_reported_without_reentering(){
         let mut t=Trace::new(None,RunLimits::default(),0,|_:&RuntimeEvent|panic!("test sink"));
         t.emit(EventKind::RunStarted,json!({}),None,true);
