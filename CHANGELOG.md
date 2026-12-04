@@ -6,7 +6,8 @@ All notable changes to the shared Forge runtime are recorded here. No published 
 
 ### Documentation
 - Establish a numbered change index, separate agent handoff, roadmap, design and developer manual (#83).
-- Add MIT licensing for project-owned source; upstream notices and release packaging audit remain separate.
+- Add MIT licensing for project-owned source; retain pinned RustPython and PSF notices. Upstream Forge rights and release packaging audit remain separate.
+- Add reproducible source/lock inventory and target/feature dependency license review reports (#83).
 
 ### Added
 - Standalone local native compile and direct isolated WASM validation examples; no CAD dependency (#83).

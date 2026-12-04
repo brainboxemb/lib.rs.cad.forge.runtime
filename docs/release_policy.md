@@ -7,7 +7,7 @@ Use SemVer for the runtime, independent of Forge DEV steps and change IDs. Pre-1
 
 ## Gates
 1. Freeze a candidate on qualified main via a dev-to-main merge-commit PR. Run the exact required Linux/Windows runtime, WASM and consumer gates for the stated scope; record commit and evidence URLs.
-2. Confirm project and third-party rights, notices and redistribution terms (see [LICENSES](../LICENSES/README.md)). No binary or bundled source release until resolved. Forge DEV source licensing is tracked in [Forge DEV #359](https://github.com/brainboxemb/lib.py.cad.forge.DEV/issues/359).
+2. Confirm project and third-party rights, notices and redistribution terms (see [LICENSES](../LICENSES/README.md)). No binary or bundled source release until resolved. Forge DEV licensing is explicitly UNKNOWN for now. This does not block ordinary development, internal inventories or branch promotion; it does block claiming redistribution rights for bundled Forge. Forge DEV source licensing is tracked in [Forge DEV #359](https://github.com/brainboxemb/lib.py.cad.forge.DEV/issues/359).
 3. Review compatibility and select the release version explicitly. Change Cargo package version and corresponding lock package identities together where required; preserve dependency/source pins unless separately approved.
 4. Move relevant Unreleased entries to a dated CHANGELOG section, verify exact tag target and artifact checksums. Create an immutable version tag and GitHub release only after maintainer approval. Do not republish altered artifacts under the same tag.
 5. Consumers update their version and immutable commit/guest pin deliberately, then independently qualify the actual pair.
@@ -25,6 +25,10 @@ python modules/ci/run.py --profile release-inventory
 ```
 
 This produces build/release-inventory.json, with exact Git revision, source and license input hashes, four lock hashes, package identities and expected validation export names. It reads immutable Git objects and does not build, authorize, package or release anything. The locked package list includes optional and platform-specific dependencies. The release still needs a reviewed license/SBOM inventory for the actual targets, actual guest and artifact hashes, and independently qualified evidence bound to the release revision.
+
+## Dependency license review
+
+Run `python modules/ci/run.py --profile dependency-licenses-platform` on Linux and Windows. This produces build/dependency-licenses.json for seven selected feature/target graphs using locked Cargo metadata. Check actual notice texts and license compatibility separately; the report includes build/dev dependencies and does not determine the contents of a linked binary.
 
 ## Distribution
 The root crate is currently publish=false. Start with GitHub source release and explicit build instructions only after licensing is clear; choose WASM/host artifacts when their reproducibility and distribution terms are qualified. Crates.io publication is a separate decision. Release automation must consume an exact tag/commit and reviewed manifest, not a moving branch or cached qualification report. Never bypass required gates to create a release.

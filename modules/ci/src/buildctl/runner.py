@@ -8,6 +8,7 @@ import sys
 import time
 
 from . import lock, sources
+from .config import resolve
 from .console import echo
 
 
@@ -21,6 +22,9 @@ class Runner:
         self.report = {"profile": plan["profile"], "platform": system[platform.system()],
                        "toolchain": config["toolchain"], "plan": plan,
                        "actions": [], "result": "failed"}
+        budget = config.get("timing_budgets", {}).get(plan["profile"])
+        if budget is not None and plan["actions"] == resolve(config["actions"], config["profiles"][plan["profile"]]["actions"]):
+            self.report["action_budget_seconds"] = budget
 
     def run(self) -> int:
         try:

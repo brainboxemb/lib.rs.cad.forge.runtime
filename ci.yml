@@ -3,6 +3,13 @@ branches: {stable: main, development: dev}
 roots: {modules: modules, output: build}
 default_profile: fast
 extended_profile: extended
+# Advisory sum of measured controller actions (not runner/queue/cache wall time).
+timing_budgets:
+  fast: 60
+  plan: 5
+  release-inventory: 5
+  dependency-licenses: 120
+  dependency-licenses-platform: 120
 toolchain:
   rust: "1.99.1"
   python: "3.12"
@@ -99,6 +106,9 @@ actions:
   validation-worker-build:
     needs: [prepare-forge]
     command: [python, -m, buildctl.validation_worker]
+  dependency-licenses:
+    needs: [validate]
+    command: [python, -m, buildctl.dependency_licenses]
   release-inventory:
     needs: [validate]
     command: [python, -m, buildctl.release_inventory]
@@ -131,24 +141,30 @@ profiles:
   validation-worker: {actions: [validation-worker-build], platforms: [linux, windows], secondary_profile: validation-worker-platform, cache: wasmtime-probe}
   validation-worker-platform: {actions: [validation-worker-build], platforms: [linux], cache: wasmtime-probe}
   validation-worker-extended-platform: {actions: [runtime, validation-worker-build], platforms: [linux], cache: wasmtime-probe}
+  dependency-licenses: {actions: [dependency-licenses], platforms: [linux, windows], secondary_profile: dependency-licenses-platform, cache: dependency-metadata}
+  dependency-licenses-platform: {actions: [dependency-licenses], platforms: [linux], cache: dependency-metadata}
   release-inventory: {actions: [release-inventory], platforms: [linux], cache: plan}
   diagnostics: {actions: [diagnostics], platforms: [linux], cache: diagnostics}
   preview: {actions: [runtime], platforms: [linux, windows], secondary_profile: runtime, cache: runtime}
   qualify: {actions: [runtime], platforms: [linux, windows, macos], secondary_profile: runtime, cache: runtime}
 
 runner:
-  rust_actions: [local-examples-build, dependencies, unit, runtime, wasm-lock, wasm-build, wasm-forge-lock, wasm-forge-build, wasmtime-lock, wasmtime-build, wasmtime-capability-build, wasmtime-resource-build, wasmtime-staged-abi-build, wasmtime-staged-python-build, wasmtime-source-input-build, wasmtime-staged-source-build, validation-guest-build, validation-worker-build]
+  rust_actions: [dependency-licenses, local-examples-build, dependencies, unit, runtime, wasm-lock, wasm-build, wasm-forge-lock, wasm-forge-build, wasmtime-lock, wasmtime-build, wasmtime-capability-build, wasmtime-resource-build, wasmtime-staged-abi-build, wasmtime-staged-python-build, wasmtime-source-input-build, wasmtime-staged-source-build, validation-guest-build, validation-worker-build]
   cache_inputs: [ci.yml, runtime/sources.json, patches/rustpython/portable.json]
+  shared_input_cache:
+    name: verified-python-blobs-v1
+    actions: [prepare-forge]
+    paths: [.cache/python-sources]
+    identity: [toolchain.rustpython_commit]
+    identity_files: [runtime/sources.json]
   input_caches:
-    - actions: [prepare-forge]
-      paths: [.cache/python-sources]
     - actions: [diagnostics]
       paths: [.cache/diagnostics]
   rust_workspaces:
-    - actions: [wasm-build, wasm-lock]
+    - actions: [wasm-build, wasm-lock, dependency-licenses]
       paths: ["experiments/wasm-bootstrap -> ../../.cache/wasm-bootstrap-target"]
-    - actions: [wasm-forge-lock, wasm-forge-build, wasmtime-build, wasmtime-capability-build, wasmtime-resource-build, wasmtime-staged-python-build, wasmtime-source-input-build, wasmtime-staged-source-build, validation-guest-build, validation-worker-build]
+    - actions: [wasm-forge-lock, wasm-forge-build, wasmtime-build, wasmtime-capability-build, wasmtime-resource-build, wasmtime-staged-python-build, wasmtime-source-input-build, wasmtime-staged-source-build, validation-guest-build, validation-worker-build, dependency-licenses]
       paths: ["experiments/wasm-forge-fixtures -> ../../.cache/wasm-forge-target"]
-    - actions: [wasmtime-lock, wasmtime-build, wasmtime-capability-build, wasmtime-resource-build, wasmtime-staged-abi-build, wasmtime-staged-python-build, wasmtime-source-input-build, wasmtime-staged-source-build, validation-worker-build, local-examples-build]
+    - actions: [wasmtime-lock, wasmtime-build, wasmtime-capability-build, wasmtime-resource-build, wasmtime-staged-abi-build, wasmtime-staged-python-build, wasmtime-source-input-build, wasmtime-staged-source-build, validation-worker-build, local-examples-build, dependency-licenses]
       paths: ["experiments/wasmtime-probe -> ../../.cache/wasmtime-probe-target"]
   evidence_paths: [build/]
