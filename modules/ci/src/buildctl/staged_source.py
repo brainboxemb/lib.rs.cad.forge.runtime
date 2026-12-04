@@ -24,7 +24,7 @@ def main():
         subprocess.run(["rustup", "target", "add", TARGET], check=True, timeout=300)
         env = forge_guest_environment(GUEST_TARGET)
         subprocess.run(["cargo", "build", "--locked", "--manifest-path", str(GUEST / "Cargo.toml"), "--profile", "guest",
-                        "--target", TARGET, "--features", "source-input,staged-callback"],
+                        "--target", TARGET, "--no-default-features", "--features", "source-input,staged-callback"],
                        env=env, check=True, timeout=1500)
         raw = (GUEST_TARGET / TARGET / "guest/forge_wasm_fixtures.wasm").read_bytes()
         restricted, inventory = restrict_exports(raw, source_input=True)

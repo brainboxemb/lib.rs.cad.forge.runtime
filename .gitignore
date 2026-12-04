@@ -7,3 +7,4 @@ __pycache__/
 /crates/forge-runtime-guest/src/frozen/
 /crates/forge-runtime-guest/src/fixtures/
 /crates/*/target/
+/crates/forge-runtime-guest/tests/qualification/fixtures/
