@@ -1,4 +1,5 @@
 """Qualify a conventional Cargo git/rev dependency, not a custom package format."""
+import argparse
 import hashlib
 import json
 import os
@@ -15,6 +16,9 @@ MEMBERS = {"forge-runtime", "forge-wasmtime-probe"}
 
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--replay", action="store_true")
+    args = parser.parse_args()
     revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     lock = ROOT / "Cargo.lock"
     original = lock.read_bytes()
@@ -41,7 +45,7 @@ def main():
         with tempfile.TemporaryDirectory(prefix="forge-consumer-") as directory:
             consumer = Path(directory)
             (consumer / "src").mkdir()
-            for file in ("main.rs", "execution.rs"):
+            for file in ("main.rs", "execution.rs", "replay.rs"):
                 shutil.copyfile(ROOT / "examples/git_consumer" / file, consumer / "src" / file)
             (consumer / "Cargo.toml").write_text(_manifest(ROOT.as_uri(), revision), encoding="utf-8")
             consumer_lock = consumer / "Cargo.lock"
@@ -65,9 +69,16 @@ def main():
                 cwd=consumer, env=env, encoding="utf-8", timeout=1500)
             executable, footprint = measure_artifacts(
                 metadata, [json.loads(line) for line in messages.splitlines() if line.strip()])
-            subprocess.run([str(executable), str(guest), str(execution_guest),
-                            str(execution_manifest), str(execution_report)], cwd=consumer, env=env,
-                           check=True, timeout=300)
+            command = [str(executable), str(guest), str(execution_guest),
+                       str(execution_manifest), str(execution_report)]
+            if args.replay:
+                from .execution_replay import prepare
+                fixture_input = consumer / "replay-input.json"
+                replay_report = OUT / "execution-replay.json"
+                replay_report.unlink(missing_ok=True)
+                prepare(ROOT, fixture_input)
+                command.extend((str(fixture_input), str(replay_report)))
+            subprocess.run(command, cwd=consumer, env=env, check=True, timeout=300 if not args.replay else 600)
             verify_execution(json.loads(execution_report.read_text(encoding="utf-8")), execution["identity"]["sha256"])
             if consumer_lock.read_bytes() != resolved:
                 raise RuntimeError("Locked consumer build modified its own lock")

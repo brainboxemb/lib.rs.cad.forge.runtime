@@ -1,5 +1,6 @@
 //! Independent consumer of the public contract and host library.
 mod execution;
+mod replay;
 use forge_runtime::Request;
 use forge_wasmtime_probe::SourceValidator;
 use std::{fs::File, io::Read};
@@ -37,7 +38,16 @@ fn main() -> Result<(), String> {
     let execution_guest=std::env::args_os().nth(2).ok_or("Expected the execution guest")?;
     let identity=std::env::args_os().nth(3).ok_or("Expected execution identity manifest")?;
     let report=std::env::args_os().nth(4).ok_or("Expected execution evidence path")?;
+    let replay_input = std::env::args_os().nth(5);
+    let replay_output = std::env::args_os().nth(6);
     std::thread::Builder::new().stack_size(32*1024*1024)
-        .spawn(move||execution::qualify(execution_guest.into(),identity.into(),report.into()))
+        .spawn(move || {
+            execution::qualify(execution_guest.clone().into(), identity.clone().into(), report.into())?;
+            match (replay_input, replay_output) {
+                (Some(input), Some(output)) => replay::qualify(execution_guest.into(), identity.into(), input.into(), output.into()),
+                (None, None) => Ok(()),
+                _ => Err("Replay requires input and evidence paths".into()),
+            }
+        })
         .map_err(|e|e.to_string())?.join().map_err(|_|"Consumer execution thread panicked".to_owned())?
 }
