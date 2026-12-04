@@ -1,6 +1,6 @@
 //! Shared isolated VM lifecycle and bounded named ABI. No CAD command semantics.
 use crate::staged_contract::Failure;
-use crate::named_callback::{read_call,BoundaryError,OUTPUT_MAX};
+use crate::named_callback::{read_call_with_limit,BoundaryError,INPUT_MAX,OUTPUT_MAX};
 use serde_json::Value;
 use std::{sync::mpsc,thread,time::Duration};
 use wasmtime::{Caller,Config,Engine,ExternType,Linker,Module,Store,StoreLimits,StoreLimitsBuilder,ValType};
@@ -25,6 +25,7 @@ pub(crate) trait Transaction:'static{
     fn complete(&mut self,raw:Result<&[u8],Failure>)->Result<(),Failure>;
     fn engine_finished(&mut self,successful:bool)->Result<(),Failure>;
     fn abort(&mut self,reason:Failure);
+    fn request_limit(&self)->u32{INPUT_MAX}
     fn attempt(&mut self){}
     fn blocked(&mut self){}
     fn delivered(&mut self,_bytes:usize){}
@@ -56,7 +57,8 @@ where T:Transaction,P:Peer<T::Command>{
     state.policy.attempt();
     if state.policy.failure().is_some(){state.policy.blocked();return -1;}
     let Some(mem)=caller.get_export("memory").and_then(|e|e.into_memory())else{return deny(&mut caller,Failure::Policy);};
-    let (name,bytes,output)=match read_call(mem.data(&caller),name,name_len,ptr,len,out,cap){
+    let limit=caller.data().policy.request_limit();
+    let (name,bytes,output)=match read_call_with_limit(mem.data(&caller),name,name_len,ptr,len,out,cap,limit){
         Ok(request)=>(request.name.to_owned(),request.args.to_vec(),request.output),
         Err(BoundaryError::Quota)=>return deny(&mut caller,Failure::Quota),
         Err(_)=>return deny(&mut caller,Failure::Policy),

@@ -48,3 +48,5 @@ Change 0063 adds a shared `staged_length` contract independent of Box geometry, 
 ## Leading consumer contract
 
 The public runtime interface is backend-neutral. Forge's existing Python backend selection is a guest concern (currently only SolidCraft execution guest is supported); no CAD tool names, schema mirror or geometry types enter the regular Rust callback API. Existing policies and fixture modes are compatibility-only, removed after consumer migration. See [Change 0064](changes/0064-consumer-contract.md), [API](api.md) and [observability](observability.md).
+
+Change 0067 adds a trusted consumer-selected request ceiling of 4096–16384 bytes through the additive Runtime loader. The existing wire signature, guest source, default/legacy cap, reply and aggregate quotas, deadlines and consumer-owned authorization remain unchanged. See [Change 0067](changes/0067-request-limit.md).
