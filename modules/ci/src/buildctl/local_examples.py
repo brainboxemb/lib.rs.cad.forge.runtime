@@ -16,7 +16,7 @@ def main():
         raise ValueError("Local guest does not match prepared identity")
     native = ["cargo", "run", "--quiet", "--locked", "--features", "interpreter",
               "--example", "compile", "--", "--trusted-local"]
-    wasm = ["cargo", "run", "--quiet", "--locked", "--manifest-path", str(HOST / "Cargo.toml"),
+    wasm = ["cargo", "run", "--quiet", "--locked", "--manifest-path", str(HOST / "Cargo.toml"), "--profile", "host",
             "--target-dir", str(HOST_TARGET), "--example", "validate", "--", "--trusted-guest", str(guest)]
     model = ROOT / "examples/box.py"
     rows = []

@@ -11,8 +11,8 @@ from .staged_abi import CASES as WAT_CASES, verify as verify_wat
 
 GUEST=ROOT/"crates/forge-runtime-guest"
 HOST=ROOT/"crates/forge-runtime-host"
-GUEST_TARGET=ROOT/".cache/wasm-forge-target"
-HOST_TARGET=ROOT/".cache/wasmtime-probe-target"
+GUEST_TARGET=ROOT/"target"
+HOST_TARGET=ROOT/"target"
 BOX="from forge import Box\nmodel = Box(60,40,10,name='FixtureBody')\n"
 RAW_BOX=json.dumps(dict(length=60,width=40,height=10,corner=[-30,-20,-5],
                         body_name="FixtureBody",operation="new"))
@@ -84,7 +84,7 @@ def verify(report):
 
 def main():
     OUT.mkdir(exist_ok=True)
-    locks=[ROOT/"Cargo.lock",GUEST/"Cargo.lock",HOST/"Cargo.lock"]
+    locks=[ROOT/"Cargo.lock"]
     before=[p.read_bytes() for p in locks]
     report=OUT/"staged-python-results.json"
     wat=OUT/"staged-python-wat-regression.json"
@@ -98,19 +98,19 @@ def main():
         source.write_text(json.dumps(fixtures()),encoding="utf-8")
         subprocess.run(["rustup","target","add",TARGET],check=True,timeout=300)
         env = forge_guest_environment(GUEST_TARGET)
-        subprocess.run(["cargo","build","--locked","--manifest-path",str(GUEST/"Cargo.toml"),
+        subprocess.run(["cargo","build","--locked","--manifest-path",str(GUEST/"Cargo.toml"), "--profile", "guest",
                         "--target",TARGET,"--features","staged-callback"],env=env,check=True,timeout=1500)
-        raw=(GUEST_TARGET/TARGET/"debug/forge_wasm_fixtures.wasm").read_bytes()
+        raw=(GUEST_TARGET/TARGET/"guest/forge_wasm_fixtures.wasm").read_bytes()
         restricted,inventory=restrict_exports(raw)
         module=OUT/"forge_staged_python.wasm"
         module.write_bytes(restricted)
-        subprocess.run(["cargo","build","--locked","--manifest-path",str(HOST/"Cargo.toml"),
+        subprocess.run(["cargo","build","--locked","--manifest-path",str(HOST/"Cargo.toml"), "--profile", "host",
                         "--features","staged-abi","--bin","staged-abi"],
                        env=dict(os.environ,CARGO_TARGET_DIR=str(HOST_TARGET)),check=True,timeout=1500)
-        subprocess.run(["cargo","test","--locked","--manifest-path",str(HOST/"Cargo.toml"),
+        subprocess.run(["cargo","test","--locked","--manifest-path",str(HOST/"Cargo.toml"), "--profile", "host",
                         "--features","staged-abi","--lib","named_callback::tests"],
                        env=dict(os.environ,CARGO_TARGET_DIR=str(HOST_TARGET)),check=True,timeout=300)
-        binary=HOST_TARGET/"debug/staged-abi"
+        binary=HOST_TARGET/"host/staged-abi"
         subprocess.run([str(binary),str(wat)],check=True,timeout=60)
         if not verify_wat(json.loads(wat.read_text())):
             raise RuntimeError("Fixed WAT regression failed")

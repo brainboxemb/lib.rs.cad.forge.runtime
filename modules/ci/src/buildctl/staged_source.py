@@ -12,7 +12,7 @@ from .wasm_exports import SOURCE_ABI, restrict_exports
 
 def main():
     OUT.mkdir(exist_ok=True)
-    locks = [ROOT / "Cargo.lock", GUEST / "Cargo.lock", HOST / "Cargo.lock"]
+    locks = [ROOT / "Cargo.lock"]
     before = [p.read_bytes() for p in locks]
     report = OUT / "staged-source-results.json"
     verification = OUT / "staged-source-verification.json"
@@ -23,17 +23,17 @@ def main():
         sync_tree(ROOT / "src/frozen", frozen)
         subprocess.run(["rustup", "target", "add", TARGET], check=True, timeout=300)
         env = forge_guest_environment(GUEST_TARGET)
-        subprocess.run(["cargo", "build", "--locked", "--manifest-path", str(GUEST / "Cargo.toml"),
+        subprocess.run(["cargo", "build", "--locked", "--manifest-path", str(GUEST / "Cargo.toml"), "--profile", "guest",
                         "--target", TARGET, "--features", "source-input,staged-callback"],
                        env=env, check=True, timeout=1500)
-        raw = (GUEST_TARGET / TARGET / "debug/forge_wasm_fixtures.wasm").read_bytes()
+        raw = (GUEST_TARGET / TARGET / "guest/forge_wasm_fixtures.wasm").read_bytes()
         restricted, inventory = restrict_exports(raw, source_input=True)
         module = OUT / "forge_staged_source.wasm"
         module.write_bytes(restricted)
-        subprocess.run(["cargo", "build", "--locked", "--manifest-path", str(HOST / "Cargo.toml"),
+        subprocess.run(["cargo", "build", "--locked", "--manifest-path", str(HOST / "Cargo.toml"), "--profile", "host",
                         "--features", "staged-abi", "--bin", "staged-source"],
                        env=dict(os.environ, CARGO_TARGET_DIR=str(HOST_TARGET)), check=True, timeout=1500)
-        binary = HOST_TARGET / "debug/staged-source"
+        binary = HOST_TARGET / "host/staged-source"
         subprocess.run([str(binary), str(module), str(report)], check=True, timeout=180)
         proof = json.loads(report.read_text())
         rows = proof["cases"]

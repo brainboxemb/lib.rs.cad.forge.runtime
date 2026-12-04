@@ -1,7 +1,4 @@
 """Shared Cargo configuration and locked guest metadata helpers."""
-import base64
-import hashlib
-import json
 import os
 from pathlib import Path
 import subprocess
@@ -21,41 +18,15 @@ def forge_guest_environment(target_dir: Path) -> dict[str, str]:
     used the default opt-level=0, forcing a second full dependency build.
     """
     return dict(os.environ, CARGO_TARGET_DIR=str(target_dir),
-                CARGO_PROFILE_DEV_OPT_LEVEL="1",
+                CARGO_PROFILE_GUEST_OPT_LEVEL="1",
                 CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUSTFLAGS=
                 '--cfg=getrandom_backend="unsupported" -Clink-arg=--max-memory=268435456 -Clink-arg=-zstack-size=16777216')
 
 
-def bootstrap_lock(original: bytes, *, probe: Path = PROBE,
-                   prefix: str = "forge-runtime-guest") -> None:
-    lock = probe / "Cargo.lock"
-    if lock.exists():
-        raise RuntimeError("Probe lock already exists; use locked build")
-    # Seed with the qualified native resolution; Cargo may prune unrelated packages.
-    lock.write_bytes(original)
-    metadata(locked=False, probe=probe, prefix=prefix)
-    metadata(locked=True, probe=probe, prefix=prefix)
-    data = lock.read_bytes()
-    (OUT / f"{prefix}-Cargo.lock").write_bytes(data)
-    before = packages(original)
-    after = packages(data)
-    report = {"sha256": hashlib.sha256(data).hexdigest(),
-              "packages": len(after), "added": sorted(after - before),
-              "removed": sorted(before - after)}
-    (OUT / f"{prefix}-lock.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
-    print("PROBE_LOCK_BASE64_BEGIN")
-    encoded = base64.b64encode(data).decode("ascii")
-    for start in range(0, len(encoded), 120):
-        print(encoded[start:start + 120])
-    print("PROBE_LOCK_BASE64_END")
-
-
-def metadata(*, locked: bool, probe: Path = PROBE,
+def metadata(*, probe: Path = PROBE,
              prefix: str = "forge-runtime-guest") -> None:
-    command = ["cargo", "metadata", "--format-version", "1",
+    command = ["cargo", "metadata", "--locked", "--format-version", "1",
                "--filter-platform", TARGET, "--manifest-path", str(probe / "Cargo.toml")]
-    if locked:
-        command.append("--locked")
     with (OUT / f"{prefix}-metadata.json").open("w", encoding="utf-8") as stream:
         subprocess.run(command, stdout=stream, check=True, timeout=300)
 
