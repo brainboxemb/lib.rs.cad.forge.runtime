@@ -1,4 +1,6 @@
-# Fixed Python resource exhaustion (#33)
+# Change 0012 — Fixed Python resource exhaustion (#33)
+
+Historical record: #33 / PR #34. Original path: `docs/changes/0012-python-resource-canaries.md`.
 
 Refs #8 and #31. Linux experimental fixed-fixture-only gate. Retain all 40 baseline references, seven Python host capability denials and five engine-level canaries. No arbitrary Python, host imports, CAD, native/consumer pins or locks.
 

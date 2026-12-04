@@ -1,4 +1,5 @@
-# Isolated Wasmtime fixed-fixture engine (#28)
+# Change 0010 — Isolated Wasmtime fixed-fixture engine (#28)
+
 
 Exact experimental pin 48.0.10, same major as SolidCraft 0.53 and includes fixes published Nov 16/19 (RUSTSEC-2026-0567/-0570); no WASI, no component or host callbacks, no production dependency selection. Separate host lock and build profile; the existing 40-case Node gate prepares the exact guest and independent references. Wasmtime loads the restricted module, verifies zero imports/four exports, uses a fresh store, host entropy and bounded result decoding. Initial ceilings: 256 MiB memory, 16 MiB Wasm stack, 32 MiB native thread, 10 billion fuel, 15s independent per-fixture epoch watchdog; these are feasibility limits, not tuned production values. Fixed WAT canaries check fuel, epoch, stack, memory and imports; actual Python resource/capability canaries and host CAD transaction remain separate. No untrusted source or consumer pin change.
 

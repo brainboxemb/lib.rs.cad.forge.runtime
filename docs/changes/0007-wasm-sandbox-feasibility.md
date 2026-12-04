@@ -1,4 +1,5 @@
-# Capability-isolated Forge sandbox: feasibility gate (#8)
+# Change 0007 — Capability-isolated Forge sandbox: feasibility gate (#8)
+
 
 Status: design investigation only; updated to the qualified Step0056 baseline. No untrusted source is authorized by this document. Current Remote pin and trusted native contract remain unchanged.
 

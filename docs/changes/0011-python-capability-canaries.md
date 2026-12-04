@@ -1,4 +1,6 @@
-# Fixed Python capability canaries (#31)
+# Change 0011 — Fixed Python capability canaries (#31)
+
+Historical record: #31 / PR #32. Original path: `docs/changes/0011-python-capability-canaries.md`.
 
 Status: scoped Linux fixed-fixture capability gate qualified; see final evidence below. Depends on the exact Wasmtime fixed-fixture qualification (#28/#29). No interpreter or lock changes, no arbitrary Python input, no host callbacks, and no new consumer pin.
 

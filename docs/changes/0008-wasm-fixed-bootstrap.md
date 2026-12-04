@@ -1,4 +1,5 @@
-# Fixed-source WASM bootstrap (#22)
+# Change 0008 — Fixed-source WASM bootstrap (#22)
+
 
 Design #15 accepted; this is the first bounded feasibility experiment, not a sandbox. Use the same RustPython VM and compiler pins, in a separate crate and Cargo.lock. Start with VM-only fixed arithmetic, dictionary, exception and frozen module code. No source argument or host callbacks. The host chooses a nonzero seed per fresh instance using OS randomness; unsupported ambient entropy returns an error, never fabricated success. Pinned upstream VM caches its first seed per instance (vm/mod.rs and vm/interpreter.rs), so do not reuse instances. Initial probe memory cap 256 MiB, stack 16 MiB, host process timeout 60s; these are feasibility bounds, not an untrusted resource-policy qualification.
 
