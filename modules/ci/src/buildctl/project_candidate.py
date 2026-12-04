@@ -1,6 +1,7 @@
 """Branch-only v2 project validation candidate, built with the existing guest profile."""
 import hashlib
 import json
+import os
 import subprocess
 
 from .generated import sync_tree
@@ -43,6 +44,13 @@ def prepare():
         identity["execution_manifest"] = execution_manifest.name
         identity["execution_sha256"] = execution_identity["sha256"]
         manifest.write_text(json.dumps(identity, indent=2), encoding="utf-8")
+        subprocess.run(["cargo", "test", "--locked", "--manifest-path",
+                        str(ROOT / "crates/forge-runtime-host/Cargo.toml"), "--profile", "host",
+                        "--features", "qualification", "--test", "project_candidate", "--", "--nocapture"],
+                       env=dict(os.environ, CARGO_TARGET_DIR=str(ROOT / "target"),
+                                FORGE_PROJECT_VALIDATION_GUEST=str(module),
+                                FORGE_PROJECT_EXECUTION_GUEST=str(executable_guest)),
+                       check=True, timeout=600)
         return manifest, identity
     finally:
         if (ROOT / "Cargo.lock").read_bytes() != lock:
