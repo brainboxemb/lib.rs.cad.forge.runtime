@@ -219,13 +219,40 @@ result = json.dumps({"ok":True})
         }).unwrap().join().unwrap();
     }
 
+    // The standard libtest harness schedules these independent partitions.
+    // Every model still receives a fresh interpreter and an exact IR comparison.
+    const PARITY_PARTITIONS: usize = 4;
+    const PARITY_MODELS: usize = 49;
+
     #[test]
-    fn all_pinned_forge_models_match_independent_cpython() {
+    fn pinned_forge_models_match_independent_cpython_0() {
+        verify_pinned_forge_models(0);
+    }
+
+    #[test]
+    fn pinned_forge_models_match_independent_cpython_1() {
+        verify_pinned_forge_models(1);
+    }
+
+    #[test]
+    fn pinned_forge_models_match_independent_cpython_2() {
+        verify_pinned_forge_models(2);
+    }
+
+    #[test]
+    fn pinned_forge_models_match_independent_cpython_3() {
+        verify_pinned_forge_models(3);
+    }
+
+    fn verify_pinned_forge_models(partition: usize) {
+        assert!(partition < PARITY_PARTITIONS);
         let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("build/ir-references.json");
         let text = std::fs::read_to_string(path).expect("Run the references action before runtime tests");
         let data: Value = serde_json::from_str(&text).unwrap();
-        let cases = data["cases"].as_array().unwrap().clone();
-        assert_eq!(cases.len(), 49);
+        let cases = data["cases"].as_array().unwrap();
+        assert_eq!(cases.len(), PARITY_MODELS);
+        let cases: Vec<_> = cases.iter().skip(partition).step_by(PARITY_PARTITIONS).cloned().collect();
+        assert_eq!(cases.len(), (PARITY_MODELS + PARITY_PARTITIONS - 1 - partition) / PARITY_PARTITIONS);
         let failures = std::thread::Builder::new().stack_size(32 * 1024 * 1024).spawn(move || {
             let mut failures = Vec::new();
             for case in cases {
@@ -242,7 +269,7 @@ result = json.dumps({"ok":True})
             }
             failures
         }).unwrap().join().unwrap();
-        assert!(failures.is_empty(), "Independent Forge IR parity: {failures:#?}");
+        assert!(failures.is_empty(), "Independent Forge IR parity partition {partition}: {failures:#?}");
     }
 
     #[test]
