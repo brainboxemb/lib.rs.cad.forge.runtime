@@ -3,6 +3,7 @@
 //! Trusted adapters own deadline enforcement, staging cleanup and measurements.
 use serde_json::{Value,Map};
 use crate::staged_parameters::{LengthDeclaration, ParameterTable, ParametricBox, MAX_PARAMETERS};
+use crate::staged_holes::{HoleTable, TopHole, MAX_HOLES};
 use std::time::{Duration,Instant};
 
 pub(crate) const MAX_REQUEST:usize=4096;
@@ -23,13 +24,13 @@ pub struct BoxSpec {
 }
 
 #[derive(Clone,Debug,PartialEq)]
-pub enum StageCommand {Box(BoxSpec),Measure,AddLength(LengthDeclaration),ParametricBox(ParametricBox)}
+pub enum StageCommand {Box(BoxSpec),Measure,AddLength(LengthDeclaration),ParametricBox(ParametricBox),Hole(TopHole)}
 
 #[derive(Clone,Copy,Debug,PartialEq,Eq)]
 pub enum Failure {Policy,Quota,Timeout,Sequence,Host,Guest,Measurement,Stale}
 
 #[derive(Clone,Copy,Debug,PartialEq,Eq)]
-enum Phase {Ready,ParameterPending,BoxPending,BoxDone,MeasurePending,Measured,GuestDone,Authorized,Failed(Failure)}
+enum Phase {Ready,ParameterPending,BoxPending,BoxDone,HolePending,MeasurePending,Measured,GuestDone,Authorized,Failed(Failure)}
 
 /// Trusted adapter supplies this from a fresh reopening of its own staged file.
 /// Guest output must never be converted into this evidence.
@@ -54,6 +55,9 @@ pub struct BoxTransaction {
     spec:Option<BoxSpec>,
     parameters:Option<ParameterTable>,
     pending_length:Option<LengthDeclaration>,
+    top_holes:bool,
+    holes:Option<HoleTable>,
+    pending_hole:Option<TopHole>,
     bytes:usize,
     calls:usize,
 }
@@ -61,7 +65,7 @@ pub struct BoxTransaction {
 impl BoxTransaction {
     pub fn new(binding:DesktopBinding)->Self {
         Self{binding,started:Instant::now(),call_started:None,phase:Phase::Ready,spec:None,
-            parameters:None,pending_length:None,bytes:0,calls:0}
+            parameters:None,pending_length:None,top_holes:false,holes:None,pending_hole:None,bytes:0,calls:0}
     }
 
     /// Experimental declaration/Box/measure gate. Never permits publication.
@@ -69,6 +73,13 @@ impl BoxTransaction {
         let mut transaction=Self::new(binding);
         transaction.parameters=Some(ParameterTable::default());
         transaction
+    }
+
+    /// Explicit experimental top-hole mode; no publication.
+    pub fn with_top_holes(binding:DesktopBinding)->Self{
+        let mut t=Self::new(binding);
+        t.top_holes=true;
+        t
     }
 
     pub fn failure(&self)->Option<Failure>{
@@ -84,7 +95,7 @@ impl BoxTransaction {
         self.check_time()?;
         if raw.len()>MAX_REQUEST || name.len()>64{return self.fail(Failure::Quota);}
         self.charge(raw.len()+name.len())?;
-        let max_calls=if self.parameters.is_some(){MAX_PARAMETERS+2}else{2};
+        let max_calls=if self.parameters.is_some(){MAX_PARAMETERS+2}else if self.top_holes{MAX_HOLES+2}else{2};
         if self.calls>=max_calls{return self.fail(Failure::Quota);}
         let params=match strict_object(raw){Some(value)=>value,None=>return self.fail(Failure::Policy)};
         let command=match (self.phase,name){
@@ -109,7 +120,17 @@ impl BoxTransaction {
                 self.phase=Phase::BoxPending;
                 command
             }
+            (Phase::BoxDone,"solid.hole") if self.top_holes=>{
+                let Some(table)=self.holes.as_ref() else{return self.fail(Failure::Sequence);};
+                let hole=match table.prepare(raw){Ok(h)=>h,Err(f)=>return self.fail(f)};
+                self.pending_hole=Some(hole.clone());
+                self.phase=Phase::HolePending;
+                StageCommand::Hole(hole)
+            }
             (Phase::BoxDone,"inspect.measure") if params.is_empty()=>{
+                if self.top_holes&&self.holes.as_ref().is_none_or(HoleTable::is_empty){
+                    return self.fail(Failure::Sequence);
+                }
                 self.phase=Phase::MeasurePending;
                 StageCommand::Measure
             }
@@ -127,6 +148,7 @@ impl BoxTransaction {
         let next=match self.phase{
             Phase::ParameterPending=>Phase::Ready,
             Phase::BoxPending=>Phase::BoxDone,
+            Phase::HolePending=>Phase::BoxDone,
             Phase::MeasurePending=>Phase::Measured,
             _=>return self.fail(Failure::Sequence),
         };
@@ -141,14 +163,25 @@ impl BoxTransaction {
             self.phase=next;
             return Ok(());
         }
+        if self.phase==Phase::HolePending{
+            let Some(hole)=self.pending_hole.take() else{return self.fail(Failure::Sequence);};
+            let Some(table)=self.holes.as_mut() else{return self.fail(Failure::Sequence);};
+            if let Err(f)=table.confirm(hole,raw){return self.fail(f);}
+            self.call_started=None;
+            self.phase=next;
+            return Ok(());
+        }
         let Some(reply)=strict_object(raw) else{return self.fail(Failure::Host)};
         let spec=self.spec.as_ref().expect("pending fixture");
         let valid=match self.phase{
             Phase::BoxPending=>body_reply(&reply,spec),
-            Phase::MeasurePending=>measurement_reply(&reply,spec),
+            Phase::MeasurePending=>measurement_reply(&reply,spec,self.holes.as_ref()),
             _=>false,
         };
         if !valid{return self.fail(Failure::Host);}
+        if self.phase==Phase::BoxPending&&self.top_holes{
+            self.holes=Some(HoleTable::new(spec.clone()));
+        }
         self.call_started=None;
         self.phase=next;
         Ok(())
@@ -169,7 +202,7 @@ impl BoxTransaction {
         self.check_time()?;
         if self.phase!=Phase::GuestDone{return self.fail(Failure::Sequence);}
         // Numeric geometry alone is insufficient to prove associative parameters.
-        if self.parameters.is_some(){return self.fail(Failure::Policy);}
+        if self.parameters.is_some()||self.top_holes{return self.fail(Failure::Policy);}
         if current!=&self.binding{return self.fail(Failure::Stale);}
         if !matches_box(self.spec.as_ref().expect("measured fixture"),reopened){
             return self.fail(Failure::Measurement);
@@ -274,7 +307,7 @@ fn body_reply(p:&Map<String,Value>,s:&BoxSpec)->bool{
         && p.get("removed_bodies")==Some(&serde_json::json!([]))
 }
 
-fn measurement_reply(p:&Map<String,Value>,s:&BoxSpec)->bool{
+fn measurement_reply(p:&Map<String,Value>,s:&BoxSpec,holes:Option<&HoleTable>)->bool{
     // Strict top-level and nested shape. Adapter must supply normalized trusted
     // measurements, not directly forward arbitrary native or guest metadata.
     let Some(rows)=p.get("bodies").and_then(Value::as_array) else{return false};
@@ -286,7 +319,8 @@ fn measurement_reply(p:&Map<String,Value>,s:&BoxSpec)->bool{
         row.get("name").and_then(Value::as_str),row.get("closed").and_then(Value::as_bool),
         row.get("volume_mm3").and_then(Value::as_f64),bbox.get("min").and_then(triple),bbox.get("max").and_then(triple)
     )else{return false;};
-    matches_box(s,&ReopenedBox{body_count:1,closed,body_name:name.into(),volume_mm3:volume,min,max})
+    let measured=ReopenedBox{body_count:1,closed,body_name:name.into(),volume_mm3:volume,min,max};
+    if let Some(table)=holes{table.matches(&measured)}else{matches_box(s,&measured)}
 }
 
 fn matches_box(s:&BoxSpec,m:&ReopenedBox)->bool{
