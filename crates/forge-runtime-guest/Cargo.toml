@@ -10,6 +10,8 @@ publish.workspace = true
 crate-type = ["cdylib"]
 
 [features]
+default = ["source-input"]
+fixed-fixtures = []
 staged-callback = []
 source-input = []
 

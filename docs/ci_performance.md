@@ -49,3 +49,5 @@ Change 0051/0052 [extended CI 47323199942](https://github.com/brainboxemb/lib.rs
 Change 0053 [fast CI 47323414690](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47323414690) passed in 61 s. Verify a real narrative-only PR after integration; its required aggregate status must remain present.
 
 Change 0054 [Git consumer 47325333944](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47325333944) passed both platforms. Linux guest compile 158 s, independent host consumer 94 s; cold candidate graph. This is a separate release-candidate smoke test, not part of ordinary fast or extended gates.
+
+Narrative-only [PR #101, run 47327094797](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47327094797) selected plan with rust_enabled=false and no secondary platform. Required aggregate ci passed in 27 s (11 s primary job, 82 Python tests). No Cargo/Rust build or dependency restore. Hold docs integration while exact dev/main extended qualification is active; current workflow-level concurrency would otherwise cancel dev. See #90 and Remote #179.

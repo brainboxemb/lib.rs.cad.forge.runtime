@@ -53,7 +53,7 @@ def build(*, capability_fixture: dict | None = None, resources: bool = False) ->
     bundled = data["cases"] + data.get("capability_cases", []) + data.get("resource_cases", [])
     references = OUT / "wasm-forge-references.json"
     references.write_text(json.dumps(data, indent=2), encoding="utf-8")
-    fixtures = PROBE / "src/fixtures"
+    fixtures = PROBE / "tests/qualification/fixtures"
     fixtures.mkdir(exist_ok=True)
     (fixtures / "sources.json").write_text(json.dumps([{"source":c["source"], "ast":c.get("kind") in ("ast","resource"), "resource":c.get("kind") == "resource"} for c in bundled]), encoding="utf-8")
     frozen = PROBE / "src/frozen"
@@ -61,7 +61,7 @@ def build(*, capability_fixture: dict | None = None, resources: bool = False) ->
     subprocess.run(["rustup", "target", "add", TARGET], check=True, timeout=300)
     env = forge_guest_environment(TARGET_DIR)
     subprocess.run(["cargo", "build", "--locked", "--manifest-path", str(PROBE / "Cargo.toml"), "--profile", "guest",
-                    "--target", TARGET], env=env, check=True, timeout=1500)
+                    "--target", TARGET, "--no-default-features", "--features", "fixed-fixtures"], env=env, check=True, timeout=1500)
     if lock.read_bytes() != before:
         raise RuntimeError("Locked probe build changed its lock")
     wasm = TARGET_DIR / TARGET / "guest" / "forge_wasm_fixtures.wasm"
@@ -86,7 +86,7 @@ def build(*, capability_fixture: dict | None = None, resources: bool = False) ->
         if hard != resource.RLIM_INFINITY and hard < requested:
             raise RuntimeError("Host hard stack limit is below the fixture runner requirement")
         resource.setrlimit(resource.RLIMIT_STACK, (requested, hard))
-    subprocess.run(["node", "--stack-size=8192", str(PROBE / "run.mjs"), str(published), str(references),
+    subprocess.run(["node", "--stack-size=8192", str(PROBE / "tests/qualification/fixed_guest.mjs"), str(published), str(references),
                     str(OUT / "wasm-forge-engine.json")], check=True, timeout=300)
 
 
