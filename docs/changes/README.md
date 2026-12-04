@@ -59,6 +59,7 @@ Runtime-local sequential IDs, independent of GitHub issue/PR and Forge DEV step 
 | [0053-narrative-only-ci](0053-narrative-only-ci.md) | [Issue #95](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/issues/95); [PR #99](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/pull/99) | — |
 | [0054-git-source-consumer](0054-git-source-consumer.md) | [Issue #95](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/issues/95); [PR #100](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/pull/100) | — |
 | [0055-guest-default-api](0055-guest-default-api.md) | [Issue #95](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/issues/95); [PR #103](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/pull/103) | — |
+| [0057-cargo-consumer-footprint](0057-cargo-consumer-footprint.md) | [Issue #90](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/issues/90) | — |
 
 ## Legacy work without an individual change file
 
