@@ -26,6 +26,29 @@ LENGTH_BOX = dict(command="solid.box", params=dict(length="size_mm", width=40, h
 LENGTH_SPHERE = dict(command="solid.sphere", params=dict(radius="size_mm", center=[80,-3,7],
                     body_name="RoundBody", operation="new"))
 LENGTH_TRACE = [LENGTH_DECL, LENGTH_BOX, LENGTH_SPHERE, MEASURE_TRACE]
+def box_trace(length, corner, name=None, operation="new", target=None):
+    params = dict(length=length, width=10, height=10, corner=corner, operation=operation)
+    if name is not None:
+        params["body_name"] = name
+    else:
+        params["targets"] = [target]
+    return dict(command="solid.box", params=params)
+
+
+BOOLEAN_START = box_trace(20, [-10,-5,-5], name="Plate")
+BOOLEAN_JOIN = box_trace(10, [5,-5,-5], operation="join", target="Plate")
+BOOLEAN_CUT = box_trace(10, [5,-5,-5], operation="cut", target="Plate")
+BOOLEAN_INTERSECT = box_trace(10, [5,-5,-5], operation="intersect", target="Plate")
+SPHERE_CUT = dict(command="solid.sphere", params=dict(radius=2, center=[0,0,0],
+                  targets=["Plate"], operation="cut"))
+COMPOSITE_TRACE = [
+    box_trace(30, [-15,-5,-5], name="Plate"),
+    box_trace(10, [5,-5,-5], name="Tool"),
+    box_trace(10, [10,-5,-5], operation="join", target="Tool"),
+    dict(command="solid.combine", params=dict(operation="cut", target="Plate",
+                                              tools=["Tool"], keep_tools=False)),
+    MEASURE_TRACE,
+]
 NAMED_CASES = {
     "named-box": (None, 2, 2, [BOX_TRACE, MEASURE_TRACE], ["FixtureBody"], [24000]),
     "named-sphere": (None, 2, 2, [SPHERE_TRACE, MEASURE_TRACE], ["RoundBody"], [4/3*math.pi*125]),
@@ -43,6 +66,14 @@ NAMED_CASES = {
     "named-length-unknown": ("Policy", 0, 0, [], None, None),
     "named-length-expression": ("Policy", 1, 1, [LENGTH_DECL], None, None),
     "named-length-recovery": (None, 4, 4, LENGTH_TRACE, ["FixtureBody", "RoundBody"], [2000, 4/3*math.pi*125]),
+    "named-join": (None, 3, 3, [BOOLEAN_START, BOOLEAN_JOIN, MEASURE_TRACE], ["Plate"], [2500]),
+    "named-cut": (None, 3, 3, [BOOLEAN_START, BOOLEAN_CUT, MEASURE_TRACE], ["Plate"], [1500]),
+    "named-intersect": (None, 3, 3, [BOOLEAN_START, BOOLEAN_INTERSECT, MEASURE_TRACE], ["Plate"], [500]),
+    "named-sphere-cut": (None, 3, 3, [BOOLEAN_START, SPHERE_CUT, MEASURE_TRACE], ["Plate"], [2000-4/3*math.pi*8]),
+    "named-composite-cut": (None, 5, 5, COMPOSITE_TRACE, ["Plate"], [2000]),
+    "named-mutation-foreign": ("Policy", 0, 0, [], None, None),
+    "named-mutation-bad-ack": ("Host", 2, 1, [BOOLEAN_START, BOOLEAN_CUT], None, None),
+    "named-mutation-recovery": (None, 3, 3, [BOOLEAN_START, BOOLEAN_JOIN, MEASURE_TRACE], ["Plate"], [2500]),
 }
 LENGTH_COUNTS = {"named-length-mixed": 1, "named-length-bad-ack": 0,
                  "named-length-unknown": 0, "named-length-expression": 1,
