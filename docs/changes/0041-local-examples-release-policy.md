@@ -1,6 +1,6 @@
 # Change 0041 — Local example applications and release policy
 
-Issue #83. Status: proposed implementation, qualification pending.
+Issue #83. Status: implemented and independently qualified on Linux and Windows; integration pending.
 
 ## Motivation
 A developer should be able to give the runtime a model.py file without Forge CAD Remote, the GUI, or a SolidCraft installation.
@@ -15,3 +15,6 @@ Document SemVer release metadata, gates and remaining licensing blocker. No actu
 - Retain locked dependencies, zero-import guest policy and native trusted-only rule.
 - Manual instructions use real paths and commands; release policy explicitly separates qualified experimental release from production scope.
 - Restore fast profile after targeted qualification.
+
+## Verification
+[PR #86](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/pull/86), exact source revision `73034b66fe10d12f1f696e6cd8e1f9c90729c41e`: [CI 47306553374](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47306553374) passed on both platforms. Each platform passed 59 Python tests and all five actual local example invocations (native valid/invalid, WASM syntax/model/invalid). Final follow-up restores fast and updates documentation; no example, runtime, lock or dependency changes.
