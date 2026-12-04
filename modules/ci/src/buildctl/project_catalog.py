@@ -82,11 +82,36 @@ def verify(report, identity):
             or report["forge_revision"] != FORGE_REVISION
             or report["catalog"] != data["catalog"]):
         raise ValueError("Invalid modular catalog report identity")
+    mismatch=False
     for observed,expected in zip(report["cases"],data["cases"],strict=True):
         if (observed["name"] != expected["name"] or observed["source_bytes"] != expected["source_bytes"]
                 or observed["syntax"]["ok"] is not True or observed["syntax"]["files_checked"] != 2
-                or observed["result"]["ok"] is not True
-                or observed["result"]["ir"] != expected["expected_ir"]):
-            raise ValueError("Modular catalog CPython/WASM IR mismatch: " + observed["name"])
-        print("Exact modular IR parity:",observed["name"],"source",observed["source_bytes"],
-              "wire",observed["wire_bytes"],"fuel",observed["fuel_used"],"ms",observed["milliseconds"])
+                or observed["result"]["ok"] is not True):
+            raise ValueError("Modular catalog validation metadata mismatch: " + observed["name"])
+        if observed["result"]["ir"] != expected["expected_ir"]:
+            mismatch=True
+            differences=list(_differences(expected["expected_ir"],observed["result"]["ir"],"$"))
+            print("Exact modular IR mismatch:",observed["name"],"count",len(differences))
+            for path,a,b in differences[:24]:
+                print("IR difference",path,"CPython",repr(a)[:300],"WASM",repr(b)[:300])
+        else:
+            print("Exact modular IR parity:",observed["name"],"source",observed["source_bytes"],
+                  "wire",observed["wire_bytes"],"fuel",observed["fuel_used"],"ms",observed["milliseconds"])
+    if mismatch:
+        raise ValueError("Modular catalog CPython/WASM IR mismatch; details above")
+
+
+def _differences(a,b,path):
+    if a==b:
+        return
+    if isinstance(a,dict) and isinstance(b,dict):
+        for key in sorted(a.keys() | b.keys()):
+            if key not in a or key not in b:
+                yield path+"."+key,a.get(key,"<absent>"),b.get(key,"<absent>")
+            else:
+                yield from _differences(a[key],b[key],path+"."+key)
+    elif isinstance(a,list) and isinstance(b,list) and len(a)==len(b):
+        for index,(x,y) in enumerate(zip(a,b)):
+            yield from _differences(x,y,path+f"[{index}]")
+    else:
+        yield path,a,b
