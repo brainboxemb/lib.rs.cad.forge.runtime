@@ -2,6 +2,7 @@
 mod execution;
 mod replay;
 mod payload;
+mod artifact;
 use forge_runtime::Request;
 use forge_wasmtime_probe::SourceValidator;
 use std::{fs::File, io::Read};
@@ -48,6 +49,7 @@ fn main() -> Result<(), String> {
             match (mode.as_deref(), input, output) {
                 (Some("replay"), Some(input), Some(output)) => replay::qualify(execution_guest.into(), identity.into(), input.into(), output.into()),
                 (Some("payload"), Some(input), Some(output)) => payload::qualify(execution_guest.into(), identity.into(), input.into(), output.into()),
+                (Some("artifact"), Some(input), Some(output)) => artifact::qualify(execution_guest.into(),identity.into(),input.into(),output.into()),
                 (None, None, None) => Ok(()),
                 _ => Err("Replay requires input and evidence paths".into()),
             }
