@@ -13,7 +13,8 @@ Wall time is measured from the planning job start to aggregate ci completion usi
 | [release inventory](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47308228940) | 23 s | 9 s | — |
 | [dependency metadata](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47309036639) | 114 s | 47 s | 92 s |
 | [extended main promotion #85](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47306190002) | 840 s | 565 s | 830 s |
-| [extended dev push, same source tree](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47306154536) | See Actions timestamps | about 6 min | about 4 min |
+| [extended dev push, same source tree](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47306154536) | about 6 min | 349 s | 304 s |
+| [fast #91](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47311575581) | 44 s | 32 s | — |
 | [extended main promotion #88](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47308694805) | 973 s | 955 s | 880 s |
 
 The main PR missed the reusable Rust cache while the dev push restored about 1 GB per platform. On the main Windows runner the native interpreter compile took 2m36s, the WASM guest 4m04s and the Wasmtime host 3m00s. These are separate compile phases, not the full gate. The default-branch cache scope and PR merge-ref isolation are the primary suspects; source acquisition was only a few seconds. Do not optimize tests away to hide this.
@@ -24,6 +25,10 @@ The main PR missed the reusable Rust cache while the dev push restored about 1 G
 - ci.yml defines advisory controller action budgets. The existing per-job summary shows the measured sum and whether it exceeds the budget. This excludes scheduling, toolchain/cache setup and upload time; check GitHub job wall time as well.
 - The raw source blob cache uses a profile-independent key bound to the exact source inventory. Every blob is still verified before use. Metadata-only Cargo review uses an independent cache lane; no runtime build is required for the release source inventory.
 - Read build/report.json, build/runner-setup.json and the job summary first. Inspect Cargo compile, cache restore and post-job timestamps before changing build code.
+
+## Default-branch cache warming
+
+The proposed `Warm default branch cache` workflow runs only on trusted main after lock, manifest, toolchain or shared action changes (also manual on main). It uses the existing native/validation-worker profile with the same cache lane and workspaces as the full extended gate, avoiding an extra staging qualification solely to seed caches. The initial warm build consumes runner time after the merge; no documentation-only push triggers it. Future main PRs still execute all required tests. Verify actual cache save/restore and wall times before declaring an improvement. Cache eviction may require a new manual warm run.
 
 ## Next optimization
 
