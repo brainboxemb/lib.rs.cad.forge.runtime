@@ -1,6 +1,6 @@
 # Change 0046 — Reuse local example build targets
 
-Issue [#90](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/issues/90). Status: Linux and Windows example qualification passed; final fast gate pending.
+Issue [#90](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/issues/90). Status: integrated in dev via PR #93.
 
 ## Motivation
 The standalone developer manual used Cargo's default target directory for the direct Wasmtime example, while the actual qualification builds the same host in .cache/wasmtime-probe-target. Following both instructions on a local PC could compile the same heavy dependencies twice.
