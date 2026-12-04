@@ -1,0 +1,30 @@
+name: Exact main request-boundary qualification (temporary)
+on:
+  push:
+    branches: [issue/127-exact-main-qualification]
+permissions:
+  contents: read
+jobs:
+  qualify:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 24351490284465c5debe08dcd7ea4c0eaf1f14c3
+          persist-credentials: false
+      - name: Confirm exact main checkout
+        shell: bash
+        run: test "$(git rev-parse HEAD)" = "24351490284465c5debe08dcd7ea4c0eaf1f14c3"
+      - uses: ./.github/actions/build
+        with:
+          profile: payload-audit
+          target: ${{ matrix.os }}
+      - name: Confirm actual exact host and guest evidence
+        shell: bash
+        run: |
+          python -c "import json; from pathlib import Path; p=Path('build'); rev='24351490284465c5debe08dcd7ea4c0eaf1f14c3'; a=json.loads((p/'execution-guest.json').read_text(encoding='utf-8')); b=json.loads((p/'git-consumer.json').read_text(encoding='utf-8')); c=json.loads((p/'execution-consumer.json').read_text(encoding='utf-8')); d=json.loads((p/'payload-boundary.json').read_text(encoding='utf-8')); assert a['identity']['runtime_revision']==b['runtime_revision']==d['runtime_revision']==rev; assert a['identity']['sha256']==c['guest_sha256']==d['guest_sha256']; assert b['result']==c['result']=='passed'; assert len(d['cases'])==11 and len(d['opt_in']['cases'])==15 and d['probe_recovery'] and d['opt_in']['probe_recovery']; print('Exact runtime/guest request opt-in qualification:',rev,a['identity']['sha256'])"
