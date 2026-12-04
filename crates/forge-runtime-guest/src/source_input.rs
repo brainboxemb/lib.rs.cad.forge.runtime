@@ -32,6 +32,8 @@ pub extern "C" fn forge_source_prepare(length:u32)->u32{
 pub extern "C" fn forge_source_run(seed:u32)->u32{
     let source=match take_source(seed){Ok(source)=>source,Err(status)=>return status};
     if source.trim().is_empty(){return 2;}
+    #[cfg(feature="large-payload")]
+    if super::transport_config::capacity().is_none(){return 2;}
     run_source(&source,seed,SCRIPT,false)
 }
 

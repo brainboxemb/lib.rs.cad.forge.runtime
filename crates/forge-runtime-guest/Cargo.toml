@@ -14,6 +14,7 @@ default = ["source-input"]
 fixed-fixtures = []
 staged-callback = []
 source-input = []
+large-payload = ["source-input", "staged-callback"]
 
 [dependencies]
 serde_json = { workspace = true }

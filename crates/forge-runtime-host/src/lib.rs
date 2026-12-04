@@ -19,6 +19,9 @@ pub mod staging;
 #[cfg(feature="execution")]
 pub mod named_callback;
 #[cfg(feature="execution")]
+#[path="../../../src/transport_limits.rs"]
+mod transport_limits;
+#[cfg(feature="execution")]
 mod host_core;
 #[cfg(feature="execution")]
 mod consumer;

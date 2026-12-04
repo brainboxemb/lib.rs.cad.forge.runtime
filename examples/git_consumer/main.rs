@@ -2,6 +2,7 @@
 mod execution;
 mod replay;
 mod payload;
+mod large_payload;
 use forge_runtime::Request;
 use forge_wasmtime_probe::SourceValidator;
 use std::{fs::File, io::Read};
@@ -48,6 +49,12 @@ fn main() -> Result<(), String> {
             match (mode.as_deref(), input, output) {
                 (Some("replay"), Some(input), Some(output)) => replay::qualify(execution_guest.into(), identity.into(), input.into(), output.into()),
                 (Some("payload"), Some(input), Some(output)) => payload::qualify(execution_guest.into(), identity.into(), input.into(), output.into()),
+                (Some("large"), Some(input), Some(output)) => {
+                    let manifest=std::path::PathBuf::from(input);
+                    let dir=manifest.parent().ok_or("Missing candidate directory")?;
+                    payload::qualify(execution_guest.into(),identity.into(),dir.join("catalog-payload-audit.json"),dir.join("payload-boundary.json"))?;
+                    large_payload::qualify(manifest,output.into())
+                },
                 (None, None, None) => Ok(()),
                 _ => Err("Replay requires input and evidence paths".into()),
             }
