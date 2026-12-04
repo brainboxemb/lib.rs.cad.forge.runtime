@@ -1,0 +1,33 @@
+name: Forge S87 inventory review (temporary)
+on:
+  push:
+    branches: [issue/143-forge-s87-inventory-review]
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Prepare controller
+        run: python -m pip install -r requirements-build.txt
+      - name: Review immutable accepted snapshot without replacing active inventory
+        env:
+          PYTHONPATH: modules/ci/src
+        run: |
+          python -m buildctl.refresh_forge --step step0087 --revision e31effb4409eee52eb01abffd5c910985c0e2906 > build-review.log
+          cat build/forge-inventory-review.json
+          git diff --exit-code -- runtime/sources.json Cargo.lock
+      - uses: actions/upload-artifact@v4
+        with:
+          name: forge-s87-candidate-review
+          path: |
+            build/forge-inventory-candidate.json
+            build/forge-inventory-review.json
+          if-no-files-found: error
