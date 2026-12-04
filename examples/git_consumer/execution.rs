@@ -6,7 +6,7 @@ use std::{sync::{Arc,Mutex},fs,path::PathBuf,time::Duration};
 const GOOD:&str=r#"from forge import Box
 from _forge_host import call
 import json
-assert json.loads(call('future.command','{"nested":{"list":[true,1,null]},"unknown":"value","decimal":-14.981562499999999}')) == [1,True,None]
+assert json.loads(call('future.command','{"nested":{"list":[true,1,null]},"unknown":"value","decimal":-14.981562499999999}')) == [1,True,None,-14.981562499999999]
 print("consumer-output-marker")
 model = Box(1,2,3,name='FixtureBody')
 "#;
@@ -64,7 +64,7 @@ impl CommandHandler for Handler{
                 if request.params["decimal"].as_f64().map(f64::to_bits)!=Some(0xc02d_f68f_5c28_f5c2){
                     return Err(HandlerError::Failed("JSON transport changed binary64 value".into()));
                 }
-                parse("[1,true,null]")
+                Ok(Value::Array(vec![Value::from(1), Value::Bool(true), Value::Null, request.params["decimal"].clone()]))
             },
             // Known independent test fixture; these are not runtime implementations.
             "solid.box"=>{
