@@ -10,6 +10,7 @@ import zlib
 from .generated import sync_tree
 from .guest_build import ROOT, OUT, TARGET, PROBE, forge_guest_environment
 from .wasm_exports import restrict_exports, TRANSPORT_ABI
+from .sources import materialize
 
 
 def _png(width, height):
@@ -50,6 +51,25 @@ def prepare():
             fixtures.append({"name":name,"encoding":encoding,"width":size,"height":size,"bytes":len(data),
                              "sha256":digest,"reply_bytes":len(json.dumps(payload,separators=(",",":"),sort_keys=True).encode()),
                              "payload":payload})
+        catalog = {"repo":"brainboxemb/2026-011-02.cad.solidcraft","commit":"549721b3c76899db1c00d655cc6afc6b45490084"}
+        cache = ROOT / ".cache/python-sources"
+        cache.mkdir(parents=True,exist_ok=True)
+        for label,row in [
+            ("catalog-mft",{"path":"dev/models/simple-mft-assembly/model.png","bytes":225138,"blob":"6155fdc1b286f13cac645f3ffeabd9cb9c1b28ab"}),
+            ("catalog-center",{"path":"dev/models/hub75-frame-coupler-center/model.png","bytes":57886,"blob":"7d08ca3846dc10c33b1ac29fcd5dd47376d24dc9"}),
+        ]:
+            path=OUT / (label + ".png")
+            materialize(catalog,row,path,cache)
+            data=path.read_bytes()
+            if data[:8]!=b"\x89PNG\r\n\x1a\n" or data[12:16]!=b"IHDR":
+                raise ValueError("Invalid actual catalog PNG")
+            width,height=struct.unpack(">II",data[16:24])
+            digest=hashlib.sha256(data).hexdigest()
+            for encoding in ("base64","array"):
+                payload={"mime":"image/png","sha256":digest,"bytes":list(data) if encoding=="array" else base64.b64encode(data).decode("ascii")}
+                fixtures.append({"name":label+"-"+encoding,"encoding":encoding,"width":width,"height":height,
+                    "bytes":len(data),"sha256":digest,"reply_bytes":len(json.dumps(payload,separators=(",",":"),sort_keys=True).encode()),
+                    "payload":payload,"catalog":catalog,"blob":row})
         (OUT / "large-payload-fixtures.json").write_text(json.dumps({"cases":fixtures},separators=(",",":")),encoding="utf-8")
         return manifest, identity, fixtures
     finally:
@@ -69,7 +89,7 @@ def verify(report, identity, fixtures):
                 ("aggregate","limit_exceeded",0,0)]
     if [(r["name"],r["status"],r["dispatched"],r["delivered"]) for r in rows[:5]] != expected:
         raise ValueError("Large boundary mismatch")
-    if len(rows) != 8 or not report["recovery"]:
+    if len(rows) != 5+len(fixtures) or not report["recovery"] or report["buffer_reuse"]["delivered"]!=128 or not report["buffer_reuse"]["integrity_verified"]:
         raise ValueError("Missing complete image / recovery results")
     for row, fixture in zip(rows[5:],fixtures,strict=True):
         if row["name"] != fixture["name"] or row["image_bytes"] != fixture["bytes"] or row["image_sha256"] != fixture["sha256"]:

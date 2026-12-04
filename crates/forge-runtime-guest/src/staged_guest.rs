@@ -11,24 +11,27 @@ pub(crate) mod _forge_host {
 
     #[pyfunction]
     fn call(name: String, args: String, vm: &VirtualMachine) -> PyResult<String> {
-        #[cfg(not(feature="large-payload"))]
-        let capacity=65536;
         #[cfg(feature="large-payload")]
-        let capacity=super::super::transport_config::capacity().ok_or_else(||vm.new_runtime_error("Missing trusted transport configuration"))?;
-        let mut output = vec![0u8; capacity];
-        // SAFETY: this is a synchronous wasm32 import. All buffers are live,
-        // disjoint and not moved for the call. The host independently checks
-        // all ranges, lengths, name, command schema, capacity and transaction state.
-        // The guest does not interpret CAD operation names or arguments.
-        let size = unsafe {
-            stage_call(name.as_ptr() as u32, name.len() as u32,
-                       args.as_ptr() as u32, args.len() as u32,
-                       output.as_mut_ptr() as u32, output.len() as u32)
-        };
-        if size < 0 || size as usize > output.len() {
-            return Err(vm.new_runtime_error("Host callback refused or failed"));
+        {
+            return super::super::transport_config::with_reply_buffer(|output|{
+                // One host-configured buffer per fresh store. Copy only the
+                // exact accepted return length into the owned Python string.
+                let size=unsafe{stage_call(name.as_ptr() as u32,name.len() as u32,
+                    args.as_ptr() as u32,args.len() as u32,output.as_mut_ptr() as u32,output.len() as u32)};
+                if size<0||size as usize>output.len(){return Err(vm.new_runtime_error("Host callback refused or failed"));}
+                String::from_utf8(output[..size as usize].to_vec()).map_err(|_|vm.new_runtime_error("Invalid host reply encoding"))
+            }).ok_or_else(||vm.new_runtime_error("Missing trusted transport configuration"))?;
         }
-        output.truncate(size as usize);
-        String::from_utf8(output).map_err(|_| vm.new_runtime_error("Invalid host reply encoding"))
+        #[cfg(not(feature="large-payload"))]
+        {
+            let mut output = vec![0u8; 65536];
+            // Existing v1 route unchanged. All buffers remain live and disjoint
+            // during the synchronous import; host independently verifies them.
+            let size=unsafe{stage_call(name.as_ptr() as u32,name.len() as u32,
+                args.as_ptr() as u32,args.len() as u32,output.as_mut_ptr() as u32,output.len() as u32)};
+            if size<0||size as usize>output.len(){return Err(vm.new_runtime_error("Host callback refused or failed"));}
+            output.truncate(size as usize);
+            String::from_utf8(output).map_err(|_|vm.new_runtime_error("Invalid host reply encoding"))
+        }
     }
 }

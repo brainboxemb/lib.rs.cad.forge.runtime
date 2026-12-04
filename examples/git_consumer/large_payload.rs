@@ -109,6 +109,7 @@ raise RuntimeError('{MARKER}')
         rows.push(run(&mut runtime,&name,&source,2,fixture["payload"].clone(),RunStatus::GuestFailed,1,1,
             name=="png-array-512",Some(fixture))?);
     }
+    let reuse=qualify_reuse(&mut runtime)?;
     let probe=runtime.probe(|_:&RuntimeEvent|{});
     let recovery=probe.denial_observed&&probe.python_forge_roundtrip&&probe.recovery_observed;
     if !recovery{return Err("Fresh probe recovery failed".into());}
@@ -116,6 +117,7 @@ raise RuntimeError('{MARKER}')
         ("scope",Value::from("synthetic complete PNG transport; no native CAD")),
         ("runtime_revision",Value::from(identity.runtime_revision)),("forge_revision",Value::from(identity.forge_revision)),
         ("guest_sha256",Value::from(identity.sha256)),("recovery",Value::from(recovery)),("cases",Value::Array(rows)),
+        ("buffer_reuse",reuse),
     ]);
     fs::write(output,report.to_string()).map_err(string)?;
     Ok(())
@@ -170,3 +172,43 @@ fn object<const N:usize>(entries:[(&str,Value);N])->Value{
 }
 fn field(v:&Value,key:&str)->Result<String,String>{v[key].as_str().map(str::to_owned).ok_or_else(||format!("Missing {key}"))}
 fn string(e:impl std::fmt::Display)->String{e.to_string()}
+
+fn qualify_reuse(runtime:&mut Runtime)->Result<Value,String>{
+    struct Series{count:usize}
+    impl CommandHandler for Series{
+        fn call(&mut self,request:CommandRequest,_:CallContext)->Result<Value,HandlerError>{
+            if request.command!="future.series"||request.params["i"].as_u64()!=Some(self.count as u64){
+                return Err(HandlerError::Failed("Unexpected series request".into()));
+            }
+            let result=if self.count==0{Value::String("x".repeat(1024*1024))}else{
+                Value::from(self.count)
+            };
+            self.count+=1;
+            Ok(result)
+        }
+    }
+    let source=format!(r#"from _forge_host import call
+import json
+for i in range(128):
+    raw=call('future.series',json.dumps({{'i':i}}))
+    if i == 0:
+        assert raw == '"'+'x'*(1024*1024)+'"'
+    else:
+        assert raw == str(i)
+raise RuntimeError('{MARKER}')
+"#);
+    let events=Arc::new(Mutex::new(Vec::new()));let target=events.clone();
+    let report=runtime.run(RunRequest{source:&source,correlation_id:Some("buffer-reuse")},Series{count:0},
+        move|e:&RuntimeEvent|target.lock().unwrap().push(e.clone()));
+    let verified=report.status==RunStatus::GuestFailed&&report.guest.as_ref().is_some_and(|v|v.to_string().contains(MARKER));
+    if !verified||report.metrics.attempted!=128||report.metrics.dispatched!=128||report.metrics.delivered!=128
+        ||events.lock().unwrap().iter().any(|e|e.payload.is_some()){
+        return Err(format!("Negotiated buffer reuse failed: {report:?}"));
+    }
+    let row=object([("integrity_verified",Value::from(verified)),("delivered",Value::from(report.metrics.delivered)),
+        ("response_bytes",Value::from(report.metrics.response_bytes)),("fuel_used",report.metrics.fuel_used.map_or(Value::Null,Value::from)),
+        ("final_memory_bytes",report.metrics.final_memory_bytes.map_or(Value::Null,Value::from)),
+        ("milliseconds",Value::from(report.duration.as_secs_f64()*1000.))]);
+    println!("Large payload reusable buffer: {row}");
+    Ok(row)
+}

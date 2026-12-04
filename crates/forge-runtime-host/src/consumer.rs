@@ -395,7 +395,7 @@ impl<E:EventSink> Trace<E>{
         }
     }
     fn terminal_call(&mut self,success:bool){
-        if let Some(active)=self.active.as_ref(){
+        if let Some(active)=self.active.as_mut(){
             let kind=if success{EventKind::CommandResponse}else{match self.first{
                 Some(RunStatus::Denied)=>EventKind::CommandDenied,
                 Some(RunStatus::Timeout)=>EventKind::CommandTimeout,
@@ -404,7 +404,7 @@ impl<E:EventSink> Trace<E>{
             let details=json!({"duration_us":micros(active.started.elapsed()),
                 "request_bytes":active.request_bytes,"response_bytes":active.response_bytes,
                 "rejection":active.rejection,"status":if success{"delivered"}else{self.first.unwrap_or(RunStatus::InternalError).as_str()}});
-            let payload=active.response_payload.clone();
+            let payload=active.response_payload.take();
             self.emit(kind,details,payload.as_ref(),false);
         }
         self.active=None;
