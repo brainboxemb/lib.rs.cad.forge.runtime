@@ -12,3 +12,6 @@ The float_roundtrip probe 47397909314 passed both platforms and both exact origi
 
 
 Canonical map-order qualification [47444507600](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47444507600) passed Linux and Windows with downstream preserve_order enabled and both original Center Coupler IR comparisons exact. Next focused contract tests: exercise both directions of raw source/project input reservation and one-use rejection, raw reordered canonical JSON, UTF-8 decoded byte bounds and exact module count; ensure the raw guest test is explicitly selected and missing guest manifests fail. Existing API, quotas, native grants and pins remain unchanged.
+
+
+Expanded boundary gate [47445749759](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47445749759) passed both platforms at f0bd3a5e: 20 root tests, 33 raw malformed guest inputs, three reverse source/project mode denials, exact catalog IR with downstream preserve_order. Before adoption, exercise ordinary circular imports, fresh replacement of a helper under the same name, and syntax collection across multiple invalid files. These are existing project import/compiler contracts, not new permissions, entry-relative import support or ABI changes.
