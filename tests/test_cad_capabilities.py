@@ -23,6 +23,8 @@ class CadCapabilityTests(unittest.TestCase):
                       "properties": {name: {"type": "array", "items": {"type": "string"}}
                                      for name in ("bodies", "created_bodies", "changed_bodies", "removed_bodies")}}}]
         verify_record("solid.sphere", row, schema)
+        with self.assertRaises(ValueError):
+            verify_record("solid.sphere", dict(row, operations=["new", "cut"]), schema)
         for variant in ({"radius": "expression", "center": "point"}, {"unknown": "length"}):
             with self.assertRaises(ValueError):
                 verify_record("solid.sphere", dict(row, variants=[variant]), schema)

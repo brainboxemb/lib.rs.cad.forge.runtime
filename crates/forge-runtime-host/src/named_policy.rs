@@ -506,6 +506,15 @@ mod tests{
     }
 
     #[test]
+    fn known_primitive_operation_is_denied_without_explicit_grant(){
+        let mut t=transaction();
+        t.registry.get_mut("solid.sphere").unwrap()["operations"]=json!(["new"]);
+        t.begin("solid.box",BOX).unwrap();
+        t.complete(Ok(&response("BoxBody",&["BoxBody"]))).unwrap();
+        assert!(matches!(t.begin("solid.sphere",br#"{"radius":3,"center":[0,0,0],"targets":["BoxBody"],"operation":"cut"}"#),Err(Failure::Policy)));
+    }
+
+    #[test]
     fn consumed_names_cannot_be_reissued_within_transaction(){
         let mut t=transaction();
         t.begin("solid.box",BOX).unwrap();
