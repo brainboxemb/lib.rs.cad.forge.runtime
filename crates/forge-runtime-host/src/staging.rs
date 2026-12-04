@@ -1,5 +1,6 @@
 //! Checked WASM-to-CAD callback boundary. The consumer owns staging and actual CAD I/O.
-use crate::staged_box::{BoxTransaction,DesktopBinding,Failure,StageCommand};
+use crate::staged_box::{BoxTransaction,DesktopBinding,StageCommand};
+use crate::staged_contract::Failure;
 use crate::named_policy::{NamedCommand,NamedTransaction,BackendIdentity};
 use serde_json::Value;
 use std::{sync::mpsc,thread,time::Duration};

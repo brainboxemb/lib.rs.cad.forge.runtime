@@ -1,7 +1,7 @@
 //! Experimental named policy for a private, initially empty staged document.
 //! No geometry implementation, native I/O, or publication authority.
 use crate::named_callback::{INPUT_MAX,NAME_MAX,OUTPUT_MAX};
-use crate::staged_box::{strict_object,Failure};
+use crate::staged_contract::{strict_object,Failure};
 use serde_json::{Map,Value};
 use std::{collections::BTreeSet,time::{Duration,Instant}};
 

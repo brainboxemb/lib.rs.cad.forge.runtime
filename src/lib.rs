@@ -7,6 +7,7 @@ mod interpreter;
 #[cfg(feature = "interpreter")]
 pub use interpreter::{compile, execute};
 
+mod staged_contract;
 pub mod staged_box;
 
 pub mod staged_parameters;
