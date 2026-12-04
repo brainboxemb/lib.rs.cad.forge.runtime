@@ -1,0 +1,15 @@
+# Change 0049 — Retire bootstrap and relocate reusable runtime crates
+
+Issue [#95](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/issues/95). Approved direction 2026-12-04; first mechanical layout migration.
+
+## Scope
+The obsolete standalone WASM bootstrap is not in the extended gate or current Remote pin. Its fixed-source feasibility evidence remains reachable at the accepted [previous tree](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/tree/953e98119f961eb7c9eef997d38c71db44e7edaa/experiments/wasm-bootstrap). Remove the obsolete crate, its isolated profiles, and its bootstrap-only test cases. Keep generic guest configuration and lock helpers used by active gates.
+
+Relocate the active guest and Wasmtime host to crates/forge-runtime-guest and crates/forge-runtime-host. Preserve package/binary names, source bytes, exact lock bytes, Cargo profiles, target directories and runtime/ABI behavior in this milestone. Separate the remaining harnesses and consolidate workspace/locks in subsequent changes; a directory move alone is not the final architecture. Remote currently uses an immutable older runtime pin; no repin or compatibility guarantee for new checkout paths without consumer qualification.
+
+## Acceptance
+- No tracked experiments directory, obsolete profile or active path reference to the removed bootstrap.
+- Preserve all current extended qualification actions and model/security regressions. Only bootstrap feasibility-only tests are retired; keep shared helper tests.
+- Verify remaining three locks are byte-identical; source and dependency inventory now lists only active crates.
+- Run targeted source/dependency inventory, actual Linux/Windows local examples, final fast and extended before promotion.
+- Document remaining package-name and harness cleanup and consumer migration in #95/#179.
