@@ -1,5 +1,5 @@
 //! Public consumer facade. No CAD command names, schemas or geometry in the host.
-use crate::host_core::{PythonHost,Input,Transaction,Peer,FUEL,MEMORY,MAX_SOURCE,MAX_RESULT,TIMEOUT};
+use crate::host_core::{PythonHost,Input,Transaction,DeclaredCall,Peer,FUEL,MEMORY,MAX_SOURCE,MAX_RESULT,TIMEOUT};
 use crate::named_callback::{NAME_MAX,INPUT_MAX,INPUT_MAX_CONFIGURABLE,OUTPUT_MAX};
 use crate::staged_contract::{Failure,strict_json};
 pub use serde_json::Value;
@@ -245,7 +245,11 @@ impl Runtime{
         trace.lock().unwrap().emit(EventKind::RunStarted,json!({
             "source_bytes":request.source.len(),"source_sha256":source_valid.then(||sha(request.source.as_bytes())),
             "runtime_version":self.info.version,"guest_sha256":self.info.guest.sha256,
-            "forge_revision":self.info.guest.forge_revision,"abi":self.info.guest.abi
+            "forge_revision":self.info.guest.forge_revision,"abi":self.info.guest.abi,
+            "max_command_name_bytes":self.info.max_command_name_bytes,"max_request_bytes":self.info.max_request_bytes,
+            "max_reply_bytes":self.info.max_reply_bytes,"max_calls":self.info.limits.max_calls,
+            "max_exchange_bytes":self.info.limits.max_exchange_bytes,"max_json_depth":self.info.limits.max_json_depth,
+            "timeout_us":micros(self.info.limits.timeout)
         }),None,true);
         if !source_valid||!correlation_valid{
             let mut t=trace.lock().unwrap();
@@ -317,7 +321,7 @@ impl<E:EventSink> EventSink for SharedSink<E>{
 
 struct Active{
     id:usize,name:Option<String>,started:Instant,request_bytes:usize,response_bytes:usize,
-    response_payload:Option<Value>,
+    response_payload:Option<Value>,rejection:Option<&'static str>,
 }
 struct Trace<E>{
     sink:E,run_id:String,correlation_id:Option<String>,started:Instant,deadline:Instant,
@@ -360,6 +364,11 @@ impl<E:EventSink> Trace<E>{
             self.dropped=self.dropped.saturating_add(1);
         }
     }
+    fn mark_rejection(&mut self,category:&'static str){
+        if let Some(active)=self.active.as_mut(){
+            if active.rejection.is_none(){active.rejection=Some(category);}
+        }
+    }
     fn terminal_call(&mut self,success:bool){
         if let Some(active)=self.active.as_ref(){
             let kind=if success{EventKind::CommandResponse}else{match self.first{
@@ -369,7 +378,7 @@ impl<E:EventSink> Trace<E>{
             }};
             let details=json!({"duration_us":micros(active.started.elapsed()),
                 "request_bytes":active.request_bytes,"response_bytes":active.response_bytes,
-                "status":if success{"delivered"}else{self.first.unwrap_or(RunStatus::InternalError).as_str()}});
+                "rejection":active.rejection,"status":if success{"delivered"}else{self.first.unwrap_or(RunStatus::InternalError).as_str()}});
             let payload=active.response_payload.clone();
             self.emit(kind,details,payload.as_ref(),false);
         }
@@ -405,18 +414,32 @@ impl<E:EventSink> Transaction for Boundary<E>{
     type Command=CommandRequest;
     fn request_limit(&self)->u32{self.request_limit}
     fn failure(&self)->Option<Failure>{self.failure}
-    fn attempt(&mut self){
+    fn attempt(&mut self,declared:DeclaredCall){
         let mut t=self.trace.lock().unwrap();
         t.metrics.attempted=t.metrics.attempted.saturating_add(1);
         t.active=Some(Active{id:t.metrics.attempted,name:None,started:Instant::now(),
-            request_bytes:0,response_bytes:0,response_payload:None});
-        t.emit(EventKind::CommandAttempt,json!({}),None,false);
+            request_bytes:0,response_bytes:0,response_payload:None,rejection:None});
+        t.emit(EventKind::CommandAttempt,json!({
+            "declared_name_bytes":declared.name_bytes,"declared_request_bytes":declared.request_bytes,
+            "declared_reply_capacity_bytes":declared.reply_capacity_bytes,"request_limit_bytes":declared.request_limit_bytes
+        }),None,false);
         if t.metrics.attempted>t.limits.max_calls{
-            if self.failure.is_none(){self.failure=Some(Failure::Quota);}
+            if self.failure.is_none(){
+                self.failure=Some(Failure::Quota);
+                t.mark_rejection("call_quota");
+            }
             t.fail(RunStatus::LimitExceeded,"Callback attempt quota exceeded");
         }
     }
-    fn blocked(&mut self){self.trace.lock().unwrap().terminal_call(false);}
+    fn blocked(&mut self){
+        let mut t=self.trace.lock().unwrap();
+        t.mark_rejection("prior_failure");
+        t.terminal_call(false);
+    }
+    fn reject(&mut self,reason:Failure,category:&'static str){
+        self.trace.lock().unwrap().mark_rejection(category);
+        self.abort(reason);
+    }
     fn begin(&mut self,name:&str,raw:&[u8])->Result<(CommandRequest,Duration),Failure>{
         let trace=self.trace.clone();
         let mut t=trace.lock().unwrap();
@@ -424,9 +447,9 @@ impl<E:EventSink> Transaction for Boundary<E>{
         t.metrics.request_bytes=t.metrics.request_bytes.saturating_add(raw.len());
         let remaining=t.remaining();
         if remaining.is_zero(){drop(t);self.abort(Failure::Timeout);return Err(Failure::Timeout);}
-        if !t.charge(name.len()+raw.len()){drop(t);self.abort(Failure::Quota);return Err(Failure::Quota);}
+        if !t.charge(name.len()+raw.len()){drop(t);self.reject(Failure::Quota,"aggregate_quota");return Err(Failure::Quota);}
         let Some(params)=strict_json(raw,t.limits.max_json_depth).filter(Value::is_object) else{
-            drop(t);self.abort(Failure::Policy);return Err(Failure::Policy);
+            drop(t);self.reject(Failure::Policy,"request_json");return Err(Failure::Policy);
         };
         t.emit(EventKind::CommandRequest,json!({"request_bytes":raw.len()}),Some(&params),false);
         Ok((CommandRequest{command:name.to_owned(),params},remaining))
@@ -438,9 +461,9 @@ impl<E:EventSink> Transaction for Boundary<E>{
         if let Some(a)=t.active.as_mut(){a.response_bytes=raw.len();}
         t.metrics.response_bytes=t.metrics.response_bytes.saturating_add(raw.len());
         if t.remaining().is_zero(){drop(t);self.abort(Failure::Timeout);return Err(Failure::Timeout);}
-        if !t.charge(raw.len()){drop(t);self.abort(Failure::Quota);return Err(Failure::Quota);}
+        if !t.charge(raw.len()){drop(t);self.reject(Failure::Quota,"aggregate_quota");return Err(Failure::Quota);}
         let Some(value)=strict_json(raw,t.limits.max_json_depth) else{
-            drop(t);self.abort(Failure::Host);return Err(Failure::Host);
+            drop(t);self.reject(Failure::Host,"reply_json");return Err(Failure::Host);
         };
         if let Some(a)=t.active.as_mut(){a.response_payload=Some(value);}
         Ok(())
@@ -488,7 +511,8 @@ impl<H:CommandHandler,E:EventSink> Peer<CommandRequest> for HandlerPeer<H,E>{
         match result{
             Ok(Ok(reply))=>match bounded_json(&reply,OUTPUT_MAX as usize){
                 Ok(raw)=>Ok(raw),
-                Err(_)=>{t.fail(RunStatus::LimitExceeded,"Reply exceeds transport bound");Err(Failure::Quota)}
+                Err(_)=>{t.mark_rejection("reply_serialization_limit");
+                    t.fail(RunStatus::LimitExceeded,"Reply exceeds transport bound");Err(Failure::Quota)}
             },
             Ok(Err(HandlerError::Denied(message)))=>{t.fail(RunStatus::Denied,&message);Err(Failure::Policy)},
             Ok(Err(HandlerError::Timeout))=>{t.fail(RunStatus::Timeout,"Handler timed out");Err(Failure::Timeout)},
