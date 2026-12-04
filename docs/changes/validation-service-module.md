@@ -1,0 +1,5 @@
+# Reusable diagnostic service (#77)
+
+Independent modularity prerequisite for #73 and Remote #157. Extract syntax/model validation and sanitized diagnostics from the standalone stdio worker into the existing Wasmtime library as `validate_source(&mut SourceValidator, ValidationMode, &str)`. Mode is typed; source bounds and existing stage/status semantics stay intact. The binary only owns immutable guest/identity, framing and request parsing. No guest, native execution, dependency, lock, process model, CAD permission or consumer change.
+
+Move the existing diagnostic normalization test to the library; retain the binary's independent frame test. The validation-worker build controller now invokes Cargo tests for both library and binary in one command; the actual serial worker test inventory is unchanged. Qualify Linux and Windows with the existing validation-worker profile, then restore fast selection. This is preparation for a library consumer, not approval of in-process execution or standalone worker removal.
