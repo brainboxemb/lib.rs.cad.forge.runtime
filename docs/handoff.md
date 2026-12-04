@@ -1,18 +1,16 @@
 # Agent handoff
 
-Updated 2026-12-04. Read [plan](plan.md), [design](design.md), [developer manual](developer_manual.md), and [change index](changes/README.md). Historical evidence: [log](log.md) and individual change records.
+Updated 2026-12-04. This file on dev is leading; main is a stable snapshot. Active work: issue #95, branch `issue/95-rust-standard`. Read [plan](plan.md), [Rust standard](rust_standard.md), [design](design.md), [developer manual](developer_manual.md), and [change index](changes/README.md). Historical evidence: [log](log.md) and numbered changes.
 
-## Accepted development baseline
-- Forge DEV Step0077 at b54cb6c0c267fe2c4a6695e985156bc78d1f9f34; RustPython 0.6.1 development revision a38bf3b54f78e3346f5a64e8b1201caeea4cc14b, Rust 1.99.1, Wasmtime 48.0.10. Exact inventory and locks remain authoritative.
-- Remote dev uses runtime d2d26fec4284ad60c4674bd5ce4b448c6ae57b93 at the audit checkpoint. Do not silently repin. Native trusted-only compatibility and separate WASM validation worker are still in use.
-- Runtime changes through #74 are integrated in dev baseline 049efb2a018546155147e740ae599a8c75fcb3d3. The generic design is recorded, named callback and guest-only preparation are integrated experimental milestones, not a production CAD authorization. See changes 0037–0039 for scope.
-- No published production release; verify current branch and CI status before claiming promotion.
+## Accepted baseline
+- Forge DEV Step0077 at b54cb6c0c267fe2c4a6695e985156bc78d1f9f34; RustPython 0.6.1 development revision a38bf3b54f78e3346f5a64e8b1201caeea4cc14b, Rust 1.99.1, Wasmtime 48.0.10. Preserve pins.
+- Main #92 merged at ce4e230d; dev includes #93 local target reuse/cache warm design and #94 verified source timestamp preservation (953e9811). Check live CI and branch heads before subsequent promotion.
+- Existing Remote and plugin pins remain unchanged; native trusted preview and separate validation worker are compatibility routes until qualified migration. Generic real CAD authorization is not complete.
 
 ## Next tasks
-1. #83: documentation/numbering and project MIT are integrated (#84); local examples passed Linux/Windows (#86). Local examples and source inventory/PSF notice integrated (#86/#87). Main #88 completed at dbff7233; #89 dependency metadata and UNKNOWN source status integrated in dev 2e8420f0. #91 advisory budgets and shared verified source cache integrated; #92 main promotion in qualification. #90 next: trusted default-branch cache warming; keep fast and extended gates unchanged. Complete remaining per-file/dependency notice review and explicit release authorization when appropriate. Forge DEV source license is UNKNOWN; continue development and internal qualification. Redistribution decision is tracked in [Forge DEV #359](https://github.com/brainboxemb/lib.py.cad.forge.DEV/issues/359).
-2. #73 / Remote #157: public reusable Wasmtime library, version-bound capability registry, generic named callbacks, independent integration and containment tests. No additional model-specific runtime modes.
-3. Qualify generic actual CAD execution in Remote and current plugin WIT adapter. Retire temporary native/worker routes only after acceptance.
-4. Publish versioned release only when scope, license and compatibility are approved and gates pass.
+1. [#95](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/issues/95): apply standard modular Rust architecture. Retire obsolete bootstrap; migrate active guest and host crates and test harnesses; one lock/workspace if compatible; preserve source and dependency identities. Simplify CI around standard Cargo; measure cold/warm actual compilation and test time. Coordinate Remote [#179](https://github.com/brainboxemb/tool.cad.forge.remote/issues/179). No additional bespoke cache infrastructure.
+2. #73 / Remote #157: public reusable Wasmtime library, generic version-bound capability registry, independent tests. Retire native/worker routes only after actual consumer acceptance; no model-specific production policy.
+3. #83: Forge DEV license remains UNKNOWN ([#359](https://github.com/brainboxemb/lib.py.cad.forge.DEV/issues/359)); development and integration continue. Release bundled Forge only after distribution rights, scope and explicit approval are resolved. No tag yet.
 
 ## Constraints
-Use issue branches into dev by squash, dev into main by merge commit. Preserve immutable pins and evidence, no silent lock upgrades, no arbitrary native execution for untrusted code, no unqualified CAD publication. Update this handoff in place; do not append session logs.
+Main stable, dev leading, squash work branches into dev; merge-commit promotion. Never silently upgrade dependency/source pins or skip required qualification. Keep handoff concise; historical evidence goes into log or numbered changes.
