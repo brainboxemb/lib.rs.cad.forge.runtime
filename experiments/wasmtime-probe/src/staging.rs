@@ -1,14 +1,11 @@
 //! Checked WASM-to-CAD callback boundary. The consumer owns staging and actual CAD I/O.
 use crate::staged_box::{BoxTransaction,DesktopBinding,Failure,StageCommand};
 use serde_json::Value;
-use std::{ops::Range,sync::mpsc,thread,time::Duration};
+use std::{sync::mpsc,thread,time::Duration};
+use crate::named_callback::{read_call,BoundaryError};
+pub use crate::named_callback::{INPUT_MAX,OUTPUT_MAX};
 use wasmtime::{Caller,Config,Engine,ExternType,Linker,Module,Store,StoreLimits,StoreLimitsBuilder,ValType};
 
-pub const INPUT_MAX:u32=4096;
-pub const OUTPUT_MAX:u32=65536;
-// All supported normalized fixed transaction replies fit into 4 KiB.
-// Reject smaller buffers before allowing a native mutation.
-const OUTPUT_MIN:u32=4096;
 const FUEL:u64=10_000_000_000;
 const MEMORY:usize=256*1024*1024;
 const MAX_RESULT:usize=2*1024*1024;
@@ -41,22 +38,17 @@ impl<P:StagePeer> State<P>{
 }
 
 /// Common checked callback used by the actual WAT and RustPython gates.
-pub fn callback<P:StagePeer>(mut caller:Caller<'_,State<P>>,id:u32,ptr:u32,len:u32,out:u32,cap:u32)->i32{
+pub fn callback<P:StagePeer>(mut caller:Caller<'_,State<P>>,name:u32,name_len:u32,ptr:u32,len:u32,out:u32,cap:u32)->i32{
     caller.data_mut().attempts+=1;
     if caller.data().policy.failure().is_some(){return -1;}
-    if len==0||len>INPUT_MAX||cap<OUTPUT_MIN||cap>OUTPUT_MAX{return deny(&mut caller,Failure::Quota);}
     let Some(mem)=caller.get_export("memory").and_then(|e|e.into_memory())else{return deny(&mut caller,Failure::Policy);};
-    let size=mem.data_size(&caller);
-    let (Some(input),Some(output))=(range(ptr,len,size),range(out,cap,size))else{return deny(&mut caller,Failure::Policy);};
-    if input.start<output.end&&output.start<input.end{return deny(&mut caller,Failure::Policy);}
-    let name=match id{1=>"solid.box",2=>"inspect.measure",3=>"parameters.add",4=>"solid.hole",_=>return deny(&mut caller,Failure::Policy)};
-    // Validate both buffers and strict typed command before any host-side action.
-    let mut bytes=vec![0;len as usize];
-    if mem.read(&caller,input.start,&mut bytes).is_err(){return deny(&mut caller,Failure::Policy);}
-    let Ok((command,remaining))=caller.data_mut().policy.begin(name,&bytes)else{return -1;};
-    if !matches!((id,&command),(1,StageCommand::Box(_)|StageCommand::ParametricBox(_))|(2,StageCommand::Measure)|(3,StageCommand::AddLength(_))|(4,StageCommand::Hole(_))){
-        return deny(&mut caller,Failure::Policy);
-    }
+    let (name,bytes,output)=match read_call(mem.data(&caller),name,name_len,ptr,len,out,cap){
+        Ok(request)=>(request.name.to_owned(),request.args.to_vec(),request.output),
+        Err(BoundaryError::Quota)=>return deny(&mut caller,Failure::Quota),
+        Err(_)=>return deny(&mut caller,Failure::Policy),
+    };
+    // Only the existing host policy interprets the operation and its schema.
+    let Ok((command,remaining))=caller.data_mut().policy.begin(&name,&bytes)else{return -1;};
     let state=caller.data_mut();
     state.peer_calls+=1;
     let reply=match state.peer.call(command,remaining){
@@ -78,7 +70,7 @@ pub fn check_import(module:&Module)->Result<(),String>{
         return Err("Unexpected import inventory".into());
     }
     let ExternType::Func(ty)=imports[0].ty()else{return Err("Unexpected import type".into());};
-    if ty.params().count()!=5||!ty.params().all(|t|matches!(t,ValType::I32))
+    if ty.params().count()!=6||!ty.params().all(|t|matches!(t,ValType::I32))
         ||ty.results().count()!=1||!ty.results().all(|t|matches!(t,ValType::I32)){
         return Err("Unexpected callback signature".into());
     }
@@ -237,12 +229,6 @@ fn signature(ty:&wasmtime::FuncType,params:usize)->bool{
 fn deny<P:StagePeer>(caller:&mut Caller<'_,State<P>>,reason:Failure)->i32{
     caller.data_mut().policy.abort(reason);
     -1
-}
-
-fn range(ptr:u32,len:u32,size:usize)->Option<Range<usize>>{
-    let start=ptr as usize;
-    let end=ptr.checked_add(len)? as usize;
-    (end<=size).then_some(start..end)
 }
 
 fn watchdog<T>(engine:&Engine,work:impl FnOnce()->T)->T{

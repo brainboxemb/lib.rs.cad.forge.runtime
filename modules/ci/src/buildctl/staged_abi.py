@@ -14,12 +14,16 @@ CASES={
     "oversize-output":(0,"Quota"), "overlap":(0,"Policy"), "short-output":(0,"Quota"),
     "malformed":(0,"Policy"), "duplicate":(0,"Policy"), "excess-call":(2,"Quota"),
     "host-failure":(1,"Host"), "guest-trap":(1,"Guest"), "forged-success":(0,"Sequence"),
-    "stale-binding":(2,"Stale"), "wrong-measurement":(2,"Measurement"), "fresh-recovery":(2,None),
+    "stale-binding":(2,"Stale"), "wrong-measurement":(2,"Measurement"),
+    "empty-name":(0,"Quota"), "oversize-name":(0,"Quota"),
+    "overflow-name":(0,"Policy"), "oob-name":(0,"Policy"),
+    "invalid-name-utf8":(0,"Policy"), "name-input-overlap":(0,"Policy"),
+    "name-output-overlap":(0,"Policy"), "fresh-recovery":(2,None),
 }
 
 
 def verify(report:dict)->bool:
-    if report.get("result")!="passed" or report.get("unexpected_import_denied") is not True:
+    if report.get("result")!="passed" or report.get("unexpected_import_denied") is not True or report.get("numeric_abi_denied") is not True:
         return False
     rows=report.get("cases")
     if not isinstance(rows,list) or [row.get("name") for row in rows]!=list(CASES):

@@ -10,6 +10,8 @@ pub mod staged_parameters;
 pub mod staged_holes;
 #[cfg(feature="staged-abi")]
 pub mod staging;
+#[cfg(feature="staged-abi")]
+pub mod named_callback;
 
 mod source_input;
 mod validation_service;

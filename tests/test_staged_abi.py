@@ -15,7 +15,7 @@ class StagedAbiTests(unittest.TestCase):
         rows=[dict(name=name,peer_calls=calls,policy_calls=calls,failure=failure,
                    authorized=failure is None,guest_success=name!="guest-trap",reply_bytes_verified=True)
               for name,(calls,failure) in CASES.items()]
-        report={"result":"passed","unexpected_import_denied":True,"cases":rows}
+        report={"result":"passed","unexpected_import_denied":True,"numeric_abi_denied":True,"cases":rows}
         self.assertTrue(verify(report))
         for key,value in [("authorized",True),("failure",None),("peer_calls",1),("guest_success",False),("reply_bytes_verified",False)]:
             changed=[dict(row) for row in rows]
