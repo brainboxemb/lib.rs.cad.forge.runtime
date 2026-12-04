@@ -11,3 +11,6 @@ Seed the root lock from the exact union of the three active accepted lock identi
 - Cargo metadata --locked succeeds with one workspace/lock; verify package identities/checksums equal the prior union, source pins unchanged.
 - Standard native core tests and cross-platform actual guest/host builds, local examples and source/dependency inventories pass. Extended qualification preserves existing ABI, resource and CAD-policy fixture checks.
 - Measure cold/warm builds; do not claim speed or release until measured and approved.
+
+## Verification
+[PR #97](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/pull/97), [locked metadata CI 47320666922](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47320666922) passed both Linux and Windows: 73 Python tests and actual Cargo --locked metadata for six member/feature/target graphs. Cargo accepted the union lock without modification. Native and guest reported package counts match prior active graphs; host metadata sees one extra already-locked package due to workspace feature unification (not a new package identity). Actual local examples and extended gates still required.
