@@ -40,6 +40,9 @@ diagnostics_candidate:
       name: rustpython-lib.zip
       sha256: 5cf00a0389ec83b7a603cc1e1a54ed11560a038898e1e68b665f7a1fedd148be
 actions:
+  parallel-lock-review:
+    needs: [validate]
+    command: [python, -m, buildctl.parallel_lock_review]
   validate:
     needs: []
     command: [python, -m, unittest, discover, -s, tests, -p, "test_*.py"]
@@ -107,6 +110,7 @@ actions:
     needs: [validate]
     command: [python, -m, buildctl.diagnostics]
 profiles:
+  parallel-lock-review: {actions: [parallel-lock-review], platforms: [linux], cache: dependency-metadata}
   plan: {actions: [validate], platforms: [linux], cache: plan}
   fast: {actions: [unit], platforms: [linux], cache: core}
   forge-inventory: {actions: [forge-inventory], platforms: [linux], cache: plan}
@@ -138,7 +142,7 @@ profiles:
   qualify: {actions: [runtime], platforms: [linux, windows, macos], secondary_profile: runtime, cache: runtime}
 
 runner:
-  rust_actions: [git-consumer-build, dependency-licenses, local-examples-build, dependencies, unit, runtime, wasm-forge-build, wasmtime-build, wasmtime-capability-build, wasmtime-resource-build, wasmtime-staged-abi-build, wasmtime-staged-python-build, wasmtime-source-input-build, wasmtime-staged-source-build, validation-guest-build, validation-worker-build]
+  rust_actions: [parallel-lock-review, git-consumer-build, dependency-licenses, local-examples-build, dependencies, unit, runtime, wasm-forge-build, wasmtime-build, wasmtime-capability-build, wasmtime-resource-build, wasmtime-staged-abi-build, wasmtime-staged-python-build, wasmtime-source-input-build, wasmtime-staged-source-build, validation-guest-build, validation-worker-build]
   cache_inputs: [ci.yml, runtime/sources.json, patches/rustpython/portable.json]
   shared_input_cache:
     name: verified-python-blobs-v1
