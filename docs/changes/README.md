@@ -49,6 +49,7 @@ Runtime-local sequential IDs, independent of GitHub issue/PR and Forge DEV step 
 | [0043-dependency-license-inventory](0043-dependency-license-inventory.md) | [Issue #83](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/issues/83); [PR #89](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/pull/89) | — |
 | [0044-build-performance](0044-build-performance.md) | [Issue #90](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/issues/90); [PR #91](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/pull/91) | — |
 | [0045-default-branch-cache](0045-default-branch-cache.md) | [Issue #90](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/issues/90); [PR #93](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/pull/93) | — |
+| [0046-local-example-build-cache](0046-local-example-build-cache.md) | [Issue #90](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/issues/90); [PR #93](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/pull/93) | — |
 
 ## Legacy work without an individual change file
 
