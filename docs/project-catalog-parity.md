@@ -9,3 +9,6 @@ Actual Linux 47396604930: exactly two leaf values per variant differed, same rep
 
 
 The float_roundtrip probe 47397909314 passed both platforms and both exact original IR comparisons. Generic fix now lives independently in draft #139. Before formal project adoption, make canonical wire independent of downstream Cargo feature unification: serde_json's preserve_order feature can otherwise alter insertion order in the host while the frozen guest uses sorted keys. Explicitly sort all object keys recursively before serialization, keep sorted module order and reject any noncanonical raw input. Add exact expected wire and reordered-wire denial tests. No lock or dependency feature change for this candidate; qualify actual project model/negative tests again.
+
+
+Canonical map-order qualification [47444507600](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47444507600) passed Linux and Windows with downstream preserve_order enabled and both original Center Coupler IR comparisons exact. Next focused contract tests: exercise both directions of raw source/project input reservation and one-use rejection, raw reordered canonical JSON, UTF-8 decoded byte bounds and exact module count; ensure the raw guest test is explicitly selected and missing guest manifests fail. Existing API, quotas, native grants and pins remain unchanged.
