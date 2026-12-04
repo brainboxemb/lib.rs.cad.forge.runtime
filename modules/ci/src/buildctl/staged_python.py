@@ -7,7 +7,7 @@ import subprocess
 
 from .wasm_bootstrap import ROOT, OUT, TARGET, forge_guest_environment
 from .wasm_exports import restrict_exports
-from .staged_abi import verify as verify_wat
+from .staged_abi import CASES as WAT_CASES, verify as verify_wat
 
 GUEST=ROOT/"experiments/wasm-forge-fixtures"
 HOST=ROOT/"experiments/wasmtime-probe"
@@ -109,6 +109,9 @@ def main():
         subprocess.run(["cargo","build","--locked","--manifest-path",str(HOST/"Cargo.toml"),
                         "--features","staged-abi","--bin","staged-abi"],
                        env=dict(os.environ,CARGO_TARGET_DIR=str(HOST_TARGET)),check=True,timeout=1500)
+        subprocess.run(["cargo","test","--locked","--manifest-path",str(HOST/"Cargo.toml"),
+                        "--features","staged-abi","--lib","named_callback::tests"],
+                       env=dict(os.environ,CARGO_TARGET_DIR=str(HOST_TARGET)),check=True,timeout=300)
         binary=HOST_TARGET/"debug/staged-abi"
         subprocess.run([str(binary),str(wat)],check=True,timeout=60)
         if not verify_wat(json.loads(wat.read_text())):
@@ -117,7 +120,7 @@ def main():
         if not verify(json.loads(report.read_text())):
             raise RuntimeError("Fixed Python staging evidence mismatch")
         (OUT/"staged-python-verification.json").write_text(json.dumps({
-            "result":"passed","python_cases":len(CASES),"wat_cases":18,"guest_opt_level":1,
+            "result":"passed","python_cases":len(CASES),"wat_cases":len(WAT_CASES),"guest_opt_level":1,
             "guest_sha256":hashlib.sha256(restricted).hexdigest(),
             "raw_guest_sha256":hashlib.sha256(raw).hexdigest(),"raw_exports":inventory,
             "fixture_sha256":hashlib.sha256(source.read_bytes()).hexdigest(),
