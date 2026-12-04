@@ -4,6 +4,7 @@ import json
 import math
 import os
 from .generated import sync_tree
+from .cad_capabilities import verify as verify_cad_capabilities
 import subprocess
 
 from .staged_python import ROOT, OUT, TARGET, GUEST, HOST, GUEST_TARGET, HOST_TARGET
@@ -63,6 +64,7 @@ def main():
     for path in (report, verification):
         path.unlink(missing_ok=True)
     try:
+        verify_cad_capabilities(ROOT, OUT / "cad-capability-verification.json")
         frozen = GUEST / "src/frozen"
         sync_tree(ROOT / "src/frozen", frozen)
         subprocess.run(["rustup", "target", "add", TARGET], check=True, timeout=300)
