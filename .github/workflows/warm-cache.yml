@@ -6,8 +6,8 @@ on:
     paths:
       - Cargo.lock
       - Cargo.toml
-      - 'experiments/**/Cargo.lock'
-      - 'experiments/**/Cargo.toml'
+      - 'crates/**/Cargo.lock'
+      - 'crates/**/Cargo.toml'
       - rust-toolchain.toml
       - .github/actions/build/action.yml
       - .github/workflows/warm-cache.yml

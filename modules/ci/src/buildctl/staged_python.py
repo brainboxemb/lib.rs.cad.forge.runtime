@@ -5,12 +5,12 @@ import os
 from .generated import sync_tree
 import subprocess
 
-from .wasm_bootstrap import ROOT, OUT, TARGET, forge_guest_environment
+from .guest_build import ROOT, OUT, TARGET, forge_guest_environment
 from .wasm_exports import restrict_exports
 from .staged_abi import CASES as WAT_CASES, verify as verify_wat
 
-GUEST=ROOT/"experiments/wasm-forge-fixtures"
-HOST=ROOT/"experiments/wasmtime-probe"
+GUEST=ROOT/"crates/forge-runtime-guest"
+HOST=ROOT/"crates/forge-runtime-host"
 GUEST_TARGET=ROOT/".cache/wasm-forge-target"
 HOST_TARGET=ROOT/".cache/wasmtime-probe-target"
 BOX="from forge import Box\nmodel = Box(60,40,10,name='FixtureBody')\n"

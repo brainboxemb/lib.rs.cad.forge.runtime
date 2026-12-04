@@ -8,10 +8,10 @@ from pathlib import Path
 import subprocess
 import tomllib
 
-from .wasm_bootstrap import ROOT, OUT, packages
+from .guest_build import ROOT, OUT, packages
 from . import sandbox_canaries, resource_canaries
 
-PROBE = ROOT / "experiments/wasmtime-probe"
+PROBE = ROOT / "crates/forge-runtime-host"
 TARGET = ROOT / ".cache/wasmtime-probe-target"
 
 
@@ -21,7 +21,7 @@ def main() -> None:
     args = parser.parse_args()
     OUT.mkdir(exist_ok=True)
     native = (ROOT / "Cargo.lock").read_bytes()
-    guest = (ROOT / "experiments/wasm-forge-fixtures/Cargo.lock").read_bytes()
+    guest = (ROOT / "crates/forge-runtime-guest/Cargo.lock").read_bytes()
     try:
         if args.action == "lock":
             resolve(native)
@@ -32,7 +32,7 @@ def main() -> None:
             report.unlink(missing_ok=True)
             report.write_text(json.dumps(qualify(),indent=2))
     finally:
-        if (ROOT / "Cargo.lock").read_bytes() != native or (ROOT / "experiments/wasm-forge-fixtures/Cargo.lock").read_bytes() != guest:
+        if (ROOT / "Cargo.lock").read_bytes() != native or (ROOT / "crates/forge-runtime-guest/Cargo.lock").read_bytes() != guest:
             raise RuntimeError("Experiment changed an accepted lock")
 
 

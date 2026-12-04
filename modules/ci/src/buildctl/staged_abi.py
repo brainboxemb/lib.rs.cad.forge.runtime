@@ -4,9 +4,9 @@ import json
 import os
 import subprocess
 
-from .wasm_bootstrap import ROOT, OUT
+from .guest_build import ROOT, OUT
 
-PROBE=ROOT/"experiments/wasmtime-probe"
+PROBE=ROOT/"crates/forge-runtime-host"
 TARGET=ROOT/".cache/wasmtime-probe-target"
 CASES={
     "success":(2,None), "unknown-command":(0,"Policy"), "oob-input":(0,"Policy"),

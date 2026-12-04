@@ -6,14 +6,14 @@ from .generated import sync_tree
 import subprocess
 import textwrap
 
-from .wasm_bootstrap import ROOT, OUT, TARGET, forge_guest_environment
+from .guest_build import ROOT, OUT, TARGET, forge_guest_environment
 from .wasm_exports import SOURCE_CHECK_ABI, restrict_exports
 from .wasm_diagnostics import cases as diagnostics
 from .wasmtime_probe import matches
 from . import sandbox_canaries
 
-GUEST=ROOT/"experiments/wasm-forge-fixtures"
-HOST=ROOT/"experiments/wasmtime-probe"
+GUEST=ROOT/"crates/forge-runtime-guest"
+HOST=ROOT/"crates/forge-runtime-host"
 GUEST_TARGET=ROOT/".cache/wasm-forge-target"
 HOST_TARGET=ROOT/".cache/wasmtime-probe-target"
 
