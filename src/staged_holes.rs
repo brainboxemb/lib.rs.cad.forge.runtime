@@ -182,6 +182,17 @@ mod tests{
         assert_eq!(t.confirm(h,&ack(2)),Ok(()));
     }
     #[test]
+    fn eight_hole_quota_and_duplicate_feature_are_strict(){
+        let mut t=table();
+        for (i,(x,y)) in [(-30.,-10.),(-10.,-10.),(10.,-10.),(30.,-10.),
+                           (-30.,10.),(-10.,10.),(10.,10.),(30.,10.)].into_iter().enumerate(){
+            let h=t.prepare(&serde_json::to_vec(&request(x,y)).unwrap()).unwrap();
+            t.confirm(h,&ack(i as u64)).unwrap();
+        }
+        assert_eq!(t.prepare(&serde_json::to_vec(&request(0.,0.)).unwrap()).unwrap_err(),Failure::Quota);
+        assert!((t.expected_volume()-(32000.-1008.*PI)).abs()<1e-8);
+    }
+    #[test]
     fn simple_through_hole_and_unique_ack(){
         let mut t=table();
         let h=t.prepare(br#"{"targets":["Plate"],"position":[0,0,5],"direction":[0,0,-1],"diameter":6}"#).unwrap();

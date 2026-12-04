@@ -25,3 +25,12 @@ simple hole, edge and overlap denial, default-mode denial and recovery.
 Synthetic peer must calculate geometry separately; real CAD/reopen
 topology is the next consumer milestone. No new interpreter, dependency,
 lock or consumer pin.
+
+2026-12-04 — Combined shared WASM gate 47288895188 passed at 1ab8e4f2,
+Linux job 144892276042, evidence 15819136164. All 18 WAT, nine fixed
+Python, five original dynamic source, five parameter source and six
+top-hole source cases passed. Actual frozen Forge source for four
+countersinks produced six callbacks and synthetic independently
+calculated volume; edge/overlap/default mode failed closed and fresh
+recovery passed. No actual SolidCraft or publication claim. Restore
+fast profile and qualify the new core geometry/sequence/quota tests.
