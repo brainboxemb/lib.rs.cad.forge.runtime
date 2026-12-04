@@ -83,6 +83,15 @@ fn field<'a>(value:&'a Value,key:&str)->Result<&'a str,String>{value[key].as_str
 fn string(e:impl std::fmt::Display)->String{e.to_string()}
 
 fn qualify_catalog(validator:&mut SourceValidator,manifest:&Value,dir:&std::path::Path)->Result<(),String>{
+    // Generic exact decimal-to-binary64 check for the observed one-ULP case.
+    let decimal="-14.981562499999999";
+    let parsed=decimal.parse::<Value>().map_err(string)?;
+    let expected=decimal.parse::<f64>().map_err(string)?;
+    println!("Exact JSON float parse: literal={decimal}, parsed={parsed}, bits={:016x}, expected={:016x}",
+        parsed.as_f64().ok_or("Missing numeric value")?.to_bits(),expected.to_bits());
+    if parsed.as_f64().unwrap().to_bits()!=expected.to_bits(){
+        return Err("JSON parser lost binary64 precision".into());
+    }
     let data:Value=fs::read_to_string(dir.join("project-catalog-input.json")).map_err(string)?.parse().map_err(string)?;
     let mut rows=Vec::new();
     for fixture in data["cases"].as_array().ok_or("Missing actual catalog cases")?{
