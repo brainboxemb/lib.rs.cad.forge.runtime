@@ -2,10 +2,10 @@
 use forge_wasmtime_probe::{staging::{SourcePythonHost,StagePeer},staged_box::{BoxSpec,DesktopBinding,Failure,ReopenedBox,StageCommand}};
 use serde_json::{Value,json};
 use std::{collections::BTreeMap,fs,path::Path,time::Duration};
-use forge_wasmtime_probe::staged_parameters::Length;
+use forge_wasmtime_probe::{staged_parameters::Length,staged_holes::TopHole};
 
 #[derive(Default)]
-struct Peer{spec:Option<BoxSpec>,lengths:BTreeMap<String,f64>,bad_ack:bool}
+struct Peer{spec:Option<BoxSpec>,lengths:BTreeMap<String,f64>,bad_ack:bool,holes:Vec<TopHole>}
 impl StagePeer for Peer{
     fn call(&mut self,cmd:StageCommand,_remaining:Duration)->Result<Vec<u8>,Failure>{
         let value=match cmd{
@@ -29,9 +29,22 @@ impl StagePeer for Peer{
                 let value=json!({"created_bodies":[spec.body_name],"changed_bodies":[],"removed_bodies":[],"bodies":[spec.body_name]});
                 self.spec=Some(spec);value
             },
+            StageCommand::Hole(hole)=>{
+                let s=self.spec.as_ref().ok_or(Failure::Sequence)?;
+                if hole.target()!=s.body_name{return Err(Failure::Policy);}
+                self.holes.push(hole);
+                json!({"created_bodies":[],"changed_bodies":[s.body_name],"removed_bodies":[],
+                    "bodies":[s.body_name],"feature":self.holes.len()})
+            },
             StageCommand::Measure=>{
                 let s=self.spec.as_ref().ok_or(Failure::Sequence)?;
-                json!({"body_count":1,"bodies":[{"name":s.body_name,"closed":true,"volume_mm3":s.length*s.width*s.height,
+                // Independently evaluate cylinder plus the excess annular cone.
+                let removed:f64=self.holes.iter().map(|h|{
+                    let r=h.diameter()/2.0;
+                    let delta=h.countersink().unwrap_or(h.diameter())/2.0-r;
+                    std::f64::consts::PI*(r*r*s.height+r*delta*delta+delta.powi(3)/3.0)
+                }).sum();
+                json!({"body_count":1,"bodies":[{"name":s.body_name,"closed":true,"volume_mm3":s.length*s.width*s.height-removed,
                     "bbox":{"min":s.corner,"max":[s.corner[0]+s.length,s.corner[1]+s.width,s.corner[2]+s.height]}}]})
             },
         };
@@ -95,7 +108,8 @@ fn qualify(module:&Path,report:&mut Value)->Result<(),String>{
         if host.run(&source,binding.clone(),Peer::default()).is_ok(){return Err("Invalid source accepted".into());}
     }
     report["invalid_source_denied"]=json!(true);
-    qualify_parameters(&mut host,&binding,report)
+    qualify_parameters(&mut host,&binding,report)?;
+    qualify_holes(&mut host,&binding,report)
 }
 
 fn qualify_parameters(host:&mut SourcePythonHost,binding:&DesktopBinding,report:&mut Value)->Result<(),String>{
@@ -141,6 +155,65 @@ fn qualify_parameters(host:&mut SourcePythonHost,binding:&DesktopBinding,report:
             "delivered":delivered,"failure":failure.map(|f|format!("{f:?}")),"volume":volume,
             "publication":false,"attempts":state.attempts,"fuel_used":run.fuel_used}));
         println!("Dynamic staged length parameter verified: {name}");
+    }
+    Ok(())
+}
+
+fn qualify_holes(host:&mut SourcePythonHost,binding:&DesktopBinding,report:&mut Value)->Result<(),String>{
+    let four=r#"from forge import Box, CountersinkHole, Vector
+model = (Box(80,40,10,name='Plate')
+    + CountersinkHole(d=6,countersink_d=12,direction=Vector(0,0,-1)).at(-30,-10,5)
+    + CountersinkHole(d=6,countersink_d=12,direction=Vector(0,0,-1)).at(30,-10,5)
+    + CountersinkHole(d=6,countersink_d=12,direction=Vector(0,0,-1)).at(-30,10,5)
+    + CountersinkHole(d=6,countersink_d=12,direction=Vector(0,0,-1)).at(30,10,5))
+"#;
+    let simple=r#"from forge import Box, Hole, Vector
+model = Box(80,40,10,name='Plate') + Hole(d=6,direction=Vector(0,0,-1)).at(0,0,5)
+"#;
+    let edge=r#"from forge import Box, Hole, Vector
+model = Box(80,40,10,name='Plate') + Hole(d=6,direction=Vector(0,0,-1)).at(39,0,5)
+"#;
+    let overlap=r#"from forge import Box, Hole, Vector
+model = (Box(80,40,10,name='Plate')
+    + Hole(d=6,direction=Vector(0,0,-1)).at(0,0,5)
+    + Hole(d=6,direction=Vector(0,0,-1)).at(2,0,5))
+"#;
+    report["hole_cases"]=json!([]);
+    for (name,source,enabled,expected,calls,hole_count,removed) in [
+        ("four-countersinks",four,true,None,6,4,504.),
+        ("simple-hole",simple,true,None,3,1,90.),
+        ("edge-denied",edge,true,Some(Failure::Policy),1,0,0.),
+        ("overlap-denied",overlap,true,Some(Failure::Policy),2,1,0.),
+        ("default-hole-denied",simple,false,Some(Failure::Policy),1,0,0.),
+        ("hole-fresh-recovery",simple,true,None,3,1,90.),
+    ]{
+        let run=if enabled{host.run_with_top_holes(source.as_bytes(),binding.clone(),Peer::default())?}
+            else{host.run(source.as_bytes(),binding.clone(),Peer::default())?};
+        let guest=run.guest?;
+        let mut state=run.state;
+        let failure=state.policy.failure();
+        if failure!=expected||state.peer_calls!=calls||state.delivered!=calls||state.policy.calls()!=calls
+            ||state.peer.holes.len()!=hole_count{
+            return Err(format!("{name}: failure {failure:?}, attempts {}, peer {}, delivered {}, guest {guest}",
+                state.attempts,state.peer_calls,state.delivered));
+        }
+        let volume=if expected.is_none(){
+            let volume=32000.-std::f64::consts::PI*removed;
+            if guest["ok"]!=true||guest["bodies"]!=json!(["Plate"])
+                ||guest["volumes_mm3"][0].as_f64().is_none_or(|v|(v-volume).abs()>1e-6){
+                return Err(format!("{name}: wrong hole result {guest}"));
+            }
+            let reopened=ReopenedBox{body_count:1,closed:true,body_name:"Plate".into(),volume_mm3:volume,
+                min:[-40.,-20.,-5.],max:[40.,20.,5.]};
+            if state.policy.authorize(binding,&reopened).err()!=Some(Failure::Policy){
+                return Err("Experimental hole mode unexpectedly permitted publication".into());
+            }
+            volume
+        }else{0.};
+        report["hole_cases"].as_array_mut().unwrap().push(json!({"name":name,"calls":calls,
+            "delivered":state.delivered,"failure":failure.map(|f|format!("{f:?}")),"volume":volume,
+            "holes":hole_count,"publication":false,"fuel_used":run.fuel_used}));
+        println!("Dynamic staged top holes verified: {name}");
     }
     Ok(())
 }
