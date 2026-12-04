@@ -75,6 +75,16 @@ def verify_record(name: str, grant: dict, records: list) -> None:
         if not (_has_ref(props["operation"], "Operation") and "new" in defs["Operation"]["enum"]
                 and "string" in props["body_name"]["type"]):
             raise ValueError(f"Missing explicit new-body capability: {name}")
+        operations = grant["operations"]
+        if (not operations or "new" not in operations
+                or len(set(operations)) != len(operations)
+                or not set(operations) <= {"new", "join", "cut", "intersect"}
+                or not set(operations) <= set(defs["Operation"]["enum"])):
+            raise ValueError(f"Native primitive operation mismatch: {name}")
+        if set(operations) - {"new"} and not (
+                _has_ref(props.get("targets", {}), "StringList")
+                and _string_list(defs["StringList"])):
+            raise ValueError(f"Missing explicit native body targets: {name}")
         for fields in variants:
             keys = set(fields) | {"operation", "body_name"}
             if not required <= keys <= set(props):
@@ -90,13 +100,20 @@ def verify_record(name: str, grant: dict, records: list) -> None:
                     valid = False
                 if not valid:
                     raise ValueError(f"Unreviewed native field kind: {name}.{field}")
-        inventories = {"bodies", "created_bodies", "changed_bodies", "removed_bodies"}
-        if not inventories <= set(out.get("required", [])):
-            raise ValueError(f"Missing native ownership inventories: {name}")
-        if any(out["properties"][key].get("type") != "array"
-               or out["properties"][key]["items"].get("type") != "string"
-               for key in inventories):
-            raise ValueError(f"Invalid native ownership inventories: {name}")
+        _verify_inventory(name, out)
+    elif grant["effect"] == "consume_tool":
+        if variants != [{"operation": "boolean_operation", "target": "owned_body",
+                         "tools": "single_owned_tool", "keep_tools": "false"}]:
+            raise ValueError(f"Unreviewed tool consumption: {name}")
+        defs = inp["$defs"]
+        if (not required <= {"operation", "target", "tools", "keep_tools"}
+                or props["target"].get("type") != "string"
+                or not _string_list(props["tools"])
+                or "boolean" not in props["keep_tools"].get("type", [])
+                or not _has_ref(props["operation"], "CombineOperation")
+                or not {"join", "cut", "intersect"} <= set(defs["CombineOperation"]["enum"])):
+            raise ValueError(f"Missing explicit native tool-consumption contract: {name}")
+        _verify_inventory(name, out)
     elif grant["effect"] == "create_parameter":
         if variants != [{"name": "identifier", "expression": "length", "unit": "mm"}]:
             raise ValueError(f"Unreviewed parameter declaration: {name}")
@@ -127,6 +144,22 @@ def verify_record(name: str, grant: dict, records: list) -> None:
             raise ValueError(f"Missing normalized measurement fields: {name}")
     else:
         raise ValueError(f"Unknown grant effect: {name}")
+
+
+def _verify_inventory(name, out):
+    inventories = {"bodies", "created_bodies", "changed_bodies", "removed_bodies"}
+    if not inventories <= set(out.get("required", [])):
+        raise ValueError(f"Missing native ownership inventories: {name}")
+    if any(out["properties"][key].get("type") != "array"
+           or out["properties"][key]["items"].get("type") != "string"
+           for key in inventories):
+        raise ValueError(f"Invalid native ownership inventories: {name}")
+
+
+def _string_list(schema):
+    return any(item.get("type") == "array" and item.get("items", {}).get("type") == "string"
+               and item.get("minItems", 0) <= 1 <= item.get("maxItems", 1)
+               for item in [schema, *schema.get("anyOf", [])])
 
 
 def _decode(raw):
