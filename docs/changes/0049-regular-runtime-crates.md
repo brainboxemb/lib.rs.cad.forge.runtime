@@ -13,3 +13,6 @@ Relocate the active guest and Wasmtime host to crates/forge-runtime-guest and cr
 - Verify remaining three locks are byte-identical; source and dependency inventory now lists only active crates.
 - Run targeted source/dependency inventory, actual Linux/Windows local examples, final fast and extended before promotion.
 - Document remaining package-name and harness cleanup and consumer migration in #95/#179.
+
+## Verification
+[PR #96](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/pull/96): tree inspection confirmed all three retained Cargo.lock Git blob hashes identical to 953e9811, and no tracked experiments paths. [Source inventory CI 47319438353](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47319438353) passed 72 Python tests and actual three-lock source inventory; dependency metadata and local examples follow.

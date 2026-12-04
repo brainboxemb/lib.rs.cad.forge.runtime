@@ -12,7 +12,9 @@ class GuestBuildTests(unittest.TestCase):
         self.assertNotIn("wasm-probe", config["profiles"])
         self.assertNotIn("wasm-lock", config["actions"])
         self.assertNotIn("wasm-build", config["actions"])
-        self.assertFalse(Path("experiments").exists())
+        # Old local checkouts can contain ignored build products. Only the
+        # old manifests must be gone from the active source tree.
+        self.assertFalse(any(Path("experiments").glob("*/Cargo.toml")))
         self.assertTrue(Path("crates/forge-runtime-guest/Cargo.toml").is_file())
         self.assertTrue(Path("crates/forge-runtime-host/Cargo.toml").is_file())
         self.assertNotIn("wasmtime-resource-build", select(config, "fast")["actions"])
