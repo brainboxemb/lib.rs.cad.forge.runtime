@@ -9,7 +9,7 @@ from buildctl.sandbox_canaries import OPERATIONS
 class WasmtimeProbeTests(unittest.TestCase):
     def test_isolated_profile(self):
         config = load(Path("build.yml"))
-        self.assertEqual(select(config,"wasmtime-lock")["actions"],["validate","wasmtime-lock"])
+        self.assertNotIn("wasmtime-lock", config["profiles"])
         self.assertEqual(select(config,"wasmtime-probe")["actions"],
                          ["validate","prepare-forge","references","wasm-forge-build","wasmtime-build"])
         self.assertEqual(select(config,"wasmtime-capabilities")["actions"],
