@@ -69,7 +69,7 @@ The transitional Cargo package name is `forge-wasmtime-probe` (Rust import `forg
 forge-wasmtime-probe = { git = "https://github.com/brainboxemb/lib.rs.cad.forge.runtime.git", rev = "<qualified-full-runtime-revision>", default-features = false, features = ["execution"] }
 ```
 
-Current stable source baseline: `158663d2463f5bc8f5b597e17be2974516d465dc` (#119); exact final-revision guest/consumer qualification remains pending. In a trusted checkout of the selected exact revision, install the prerequisites from the [developer manual](developer_manual.md) and build the execution guest using the existing controller:
+Current stable source baseline: `158663d2463f5bc8f5b597e17be2974516d465dc` (#119); exact final-revision guest/consumer qualification [47369474681](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47369474681) passed Linux and Windows. The two build-platform guest hashes differ; use each actual trusted paired manifest and guest, not an assumed byte-identical cross-platform build. See Change 0064 for evidence. In a trusted checkout of the selected exact revision, install the prerequisites from the [developer manual](developer_manual.md) and build the execution guest using the existing controller:
 
 ```sh
 python modules/ci/run.py --profile fast --action execution-guest-build
