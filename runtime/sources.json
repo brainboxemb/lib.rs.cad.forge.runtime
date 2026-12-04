@@ -500,15 +500,15 @@
   },
   "forge": {
     "repo": "brainboxemb/lib.py.cad.forge.DEV",
-    "commit": "4ceb1a4873b30f6696bf39e38380970ac966a95c",
-    "step": "step0077",
+    "commit": "c3458f1360f5f3eaba64eef70535c8489f975e6c",
+    "step": "step0085",
     "package_version": "0.1.0",
     "files": [
       {
         "path": "src/forge/__init__.py",
         "target": "forge/__init__.py",
-        "blob": "d03a9d7e5eaf38967688b2f648d0841bd6249b27",
-        "bytes": 2649
+        "blob": "58fff1c51ed37e368c9f308567094b9a8dc2c5ed",
+        "bytes": 2760
       },
       {
         "path": "src/forge/__main__.py",
@@ -585,8 +585,8 @@
       {
         "path": "src/forge/backend/solidcraft/backend.py",
         "target": "forge/backend/solidcraft/backend.py",
-        "blob": "632e7674d04816c43c7d35e5b4303a6a95cda139",
-        "bytes": 67302
+        "blob": "13c6d06c86aeba8306476fcd1adf4f7373cc11fe",
+        "bytes": 69446
       },
       {
         "path": "src/forge/backend/solidcraft/commands/__init__.py",
@@ -655,6 +655,12 @@
         "bytes": 2351
       },
       {
+        "path": "src/forge/backend/solidcraft/commands/loft.py",
+        "target": "forge/backend/solidcraft/commands/loft.py",
+        "blob": "c0223f4ce54c297cdd3e74cbfc9ae35e87fdd30a",
+        "bytes": 1682
+      },
+      {
         "path": "src/forge/backend/solidcraft/commands/mirror.py",
         "target": "forge/backend/solidcraft/commands/mirror.py",
         "blob": "1c9df7a00708a2390fc14077a64a5cc92b447919",
@@ -683,6 +689,12 @@
         "target": "forge/backend/solidcraft/commands/pattern.py",
         "blob": "03b3f7fabf212dd8c2ed9e0758f187fdcd7b6dbb",
         "bytes": 1993
+      },
+      {
+        "path": "src/forge/backend/solidcraft/commands/revolve.py",
+        "target": "forge/backend/solidcraft/commands/revolve.py",
+        "blob": "2ceb36c4ce004a2997f0e660bcd192b0eea97803",
+        "bytes": 1832
       },
       {
         "path": "src/forge/backend/solidcraft/commands/rotate.py",
@@ -801,14 +813,20 @@
       {
         "path": "src/forge/backend/solidcraft/translators/datum.py",
         "target": "forge/backend/solidcraft/translators/datum.py",
-        "blob": "2809c0a6fb60712158915651b515721a047e5eb8",
-        "bytes": 4981
+        "blob": "05254ea70366993e6ef806910fdb653b8c63a6fe",
+        "bytes": 5368
       },
       {
         "path": "src/forge/backend/solidcraft/translators/extrude.py",
         "target": "forge/backend/solidcraft/translators/extrude.py",
-        "blob": "8d4cc83d521f58edf1c44ad42ba56a8b58c8ceca",
-        "bytes": 7378
+        "blob": "82496572f5f66a93c404a50561cd08769ffd3498",
+        "bytes": 7505
+      },
+      {
+        "path": "src/forge/backend/solidcraft/translators/loft.py",
+        "target": "forge/backend/solidcraft/translators/loft.py",
+        "blob": "2017af0842e8d401d6eb0a19c40ef62dec80416d",
+        "bytes": 591
       },
       {
         "path": "src/forge/backend/solidcraft/translators/parameters.py",
@@ -919,16 +937,22 @@
         "bytes": 1051
       },
       {
+        "path": "src/forge/backend/solidcraft/translators/revolve.py",
+        "target": "forge/backend/solidcraft/translators/revolve.py",
+        "blob": "965a026c7900fd8f6d23f783b8888ae3cf403e76",
+        "bytes": 880
+      },
+      {
         "path": "src/forge/backend/solidcraft/translators/shape.py",
         "target": "forge/backend/solidcraft/translators/shape.py",
-        "blob": "ed3167fd4a4df65d8f3a55b976c50fd15aba31ad",
-        "bytes": 43609
+        "blob": "335fd0101bd49ffa660087f8d44bc42002623d2b",
+        "bytes": 48218
       },
       {
         "path": "src/forge/backend/solidcraft/translators/sketch.py",
         "target": "forge/backend/solidcraft/translators/sketch.py",
-        "blob": "316f159a03c54f349c055dc8fd98c64ca22813b8",
-        "bytes": 5580
+        "blob": "f8fd7be5b112a81a83dfd3158208ddff23c5b22d",
+        "bytes": 6169
       },
       {
         "path": "src/forge/backend/solidcraft/translators/sketch_pattern.py",
@@ -973,6 +997,12 @@
         "bytes": 3560
       },
       {
+        "path": "src/forge/frontend/axis_line.py",
+        "target": "forge/frontend/axis_line.py",
+        "blob": "eec64c8dfb1a0bdd9df1c48b599b035dcdda3174",
+        "bytes": 1653
+      },
+      {
         "path": "src/forge/frontend/components/__init__.py",
         "target": "forge/frontend/components/__init__.py",
         "blob": "289c1109af383f188f86bc4bd6f51eff58664548",
@@ -999,8 +1029,14 @@
       {
         "path": "src/forge/frontend/features/feature.py",
         "target": "forge/frontend/features/feature.py",
-        "blob": "0abf5ab082841e5cecb47a827e11a189b80602ab",
-        "bytes": 3169
+        "blob": "0a681f03cca7e4770ff6f01210a21919852b3e9c",
+        "bytes": 3330
+      },
+      {
+        "path": "src/forge/frontend/loft.py",
+        "target": "forge/frontend/loft.py",
+        "blob": "aa0bfdbc24992b416e8927f9c9d167c8c2e9292b",
+        "bytes": 1202
       },
       {
         "path": "src/forge/frontend/named_references.py",
@@ -1119,14 +1155,14 @@
       {
         "path": "src/forge/frontend/primitives3d/hole.py",
         "target": "forge/frontend/primitives3d/hole.py",
-        "blob": "a815553a97c7c46ec55b606a985a44f8209fdc85",
-        "bytes": 8478
+        "blob": "926fa124d3082a2d781f133d9fdfdbc9144f4574",
+        "bytes": 14173
       },
       {
         "path": "src/forge/frontend/primitives3d/shape.py",
         "target": "forge/frontend/primitives3d/shape.py",
-        "blob": "8bba7c443815f3ffcd3921af6082df9c168aa992",
-        "bytes": 26152
+        "blob": "e3795ac1f01b75dd07f4e9c41cb4a9f708de1143",
+        "bytes": 26341
       },
       {
         "path": "src/forge/frontend/primitives3d/sphere.py",
@@ -1155,8 +1191,8 @@
       {
         "path": "src/forge/frontend/sketch.py",
         "target": "forge/frontend/sketch.py",
-        "blob": "41fd69e05277ff0df9e8f9b541df60bc33858b40",
-        "bytes": 13494
+        "blob": "86a868e3659a04d070bf7937f8d7d8a4bd75f9b0",
+        "bytes": 14948
       },
       {
         "path": "src/forge/frontend/transformations/__init__.py",
@@ -1173,8 +1209,8 @@
       {
         "path": "src/forge/ir/__init__.py",
         "target": "forge/ir/__init__.py",
-        "blob": "dea4c486cf779eb812e83bf545314d4e6224d934",
-        "bytes": 1232
+        "blob": "6aec389d0ce1e170a474579704cd30a79b2c895c",
+        "bytes": 1365
       },
       {
         "path": "src/forge/ir/component.py",
@@ -1199,6 +1235,12 @@
         "target": "forge/ir/extrude.py",
         "blob": "1e4fed550c877dcccf2ef171e297553d33c215ad",
         "bytes": 5367
+      },
+      {
+        "path": "src/forge/ir/loft.py",
+        "target": "forge/ir/loft.py",
+        "blob": "666cfd3aa8fa8751d9b52f6933aec1fca44180a2",
+        "bytes": 1662
       },
       {
         "path": "src/forge/ir/model.py",
@@ -1233,8 +1275,8 @@
       {
         "path": "src/forge/ir/parameter_units.py",
         "target": "forge/ir/parameter_units.py",
-        "blob": "9d4de29a0dea359cf63823092ca9129f5dc7cab7",
-        "bytes": 7875
+        "blob": "82feb30dae051e2e7176ff34ec3f889a3961dafc",
+        "bytes": 9086
       },
       {
         "path": "src/forge/ir/pose.py",
@@ -1363,22 +1405,28 @@
         "bytes": 3440
       },
       {
+        "path": "src/forge/ir/revolve.py",
+        "target": "forge/ir/revolve.py",
+        "blob": "c2285f0454a56f3891fcb67faee56774ddd97ba8",
+        "bytes": 3395
+      },
+      {
         "path": "src/forge/ir/scalar.py",
         "target": "forge/ir/scalar.py",
-        "blob": "726c24f6c184619e55d979d24428fdaa5ccdaf4c",
-        "bytes": 6770
+        "blob": "de893bfa8f58425508a9836d97391c36e4b58cb0",
+        "bytes": 6794
       },
       {
         "path": "src/forge/ir/shape.py",
         "target": "forge/ir/shape.py",
-        "blob": "62ba91d11341c2cb189e85d1d109f0ae0f0741e4",
-        "bytes": 45664
+        "blob": "da3b7342d0322dcaea36b0ee11b22f3238cedef9",
+        "bytes": 56802
       },
       {
         "path": "src/forge/ir/sketch.py",
         "target": "forge/ir/sketch.py",
-        "blob": "679636c593a662308f82cf68ab025b3cc0ad0b7a",
-        "bytes": 5658
+        "blob": "68f06bb4e4f9c1e695e669f2bf805bce9d7131dd",
+        "bytes": 6224
       },
       {
         "path": "src/forge/ir/sketch_pattern.py",
@@ -1731,6 +1779,18 @@
         "bytes": 136
       },
       {
+        "path": "examples/hole_composition/expected-ir.yml",
+        "target": "hole_composition/expected-ir.yml",
+        "blob": "c86e30ed31a7d706b53a3a5c56b6ad4359825804",
+        "bytes": 1220
+      },
+      {
+        "path": "examples/hole_composition/model.py",
+        "target": "hole_composition/model.py",
+        "blob": "035968ab8ae6e42a84cfe18d4ba98917287a6117",
+        "bytes": 241
+      },
+      {
         "path": "examples/hole_counterbore/expected-ir.yml",
         "target": "hole_counterbore/expected-ir.yml",
         "blob": "a30a2faebfcd140926ef7285406bb0f91ee84db4",
@@ -1789,6 +1849,18 @@
         "target": "hole_threaded/model.py",
         "blob": "9c69474f65cd4abc10fae173fb92a4abb39c92a6",
         "bytes": 157
+      },
+      {
+        "path": "examples/loft_frustum/expected-ir.yml",
+        "target": "loft_frustum/expected-ir.yml",
+        "blob": "ba455f6222d8e70fb3d10eda0879eb27afd60af1",
+        "bytes": 925
+      },
+      {
+        "path": "examples/loft_frustum/model.py",
+        "target": "loft_frustum/model.py",
+        "blob": "4205eaae960277c134ccc9405613ce63f595f102",
+        "bytes": 187
       },
       {
         "path": "examples/mirror_shape/expected-ir.yml",
@@ -1897,6 +1969,18 @@
         "target": "regular_polygon2d/model.py",
         "blob": "80d8c7491d682e0bb06da7c0cadb5b58744534eb",
         "bytes": 99
+      },
+      {
+        "path": "examples/revolve_cylinder/expected-ir.yml",
+        "target": "revolve_cylinder/expected-ir.yml",
+        "blob": "fd5f7cb4b4ebd2c9cd55901668177913234c1fdf",
+        "bytes": 774
+      },
+      {
+        "path": "examples/revolve_cylinder/model.py",
+        "target": "revolve_cylinder/model.py",
+        "blob": "086087be44d0cb639b853865b88eb25b5a6d279b",
+        "bytes": 193
       },
       {
         "path": "examples/rounded_rectangle2d/expected-ir.yml",

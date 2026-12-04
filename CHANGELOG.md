@@ -25,6 +25,7 @@ All notable changes to the shared Forge runtime are recorded here. No published 
 - Isolated fixed-source WASM bootstrap and 32-case Forge Step0056 IR parity experiment (#22, #24). Separate locks and explicit profiles; no production sandbox or arbitrary source execution.
 
 ### Changed
+- Freeze accepted Forge DEV Step0085: Revolve, Loft, composed Hole and ordinary dimensional literal inference; preserve prior source/IR references and qualify new cases (#111). Isolated model validation only, not real CAD publication.
 - Consume the exact historical Forge DEV Step0077 root snapshot instead of legacy step-directory paths; frozen Python and fixture bytes unchanged (#111).
 - Enable standard Wasmtime parallel module compilation using explicitly reviewed Rayon/Crossbeam lock additions; existing Wasmtime, RustPython and all prior dependency identities remain unchanged (#90). Preserve guest execution limits and ABI.
 - Consolidate the regular guest/host and root contract into one Cargo workspace and lock, inherit package versions and direct dependency declarations, and separate qualification harnesses from the reusable library surface (#95).
