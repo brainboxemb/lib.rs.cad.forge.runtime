@@ -53,3 +53,22 @@ Change 0054 [Git consumer 47325333944](https://github.com/brainboxemb/lib.rs.cad
 ## Narrative-only updates
 
 Change 0053 is integrated, but the workflow-level concurrency group is still per ref. A docs-only dev push could cancel a running extended dev gate before planning. Hold documentation integration until the active extended run completes; coordinate a standard shared concurrency fix under #90 and Remote #179. This documentation-only PR is the real event proof of the narrow narrative scope, not a runtime qualification.
+
+
+Real narrative-only [PR #101, run 47327094797](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47327094797): 27 s wall, 11 s primary, 82 Python tests, no Rust or secondary platform. Aggregate ci passed.
+
+## Actual binary sizes versus dependency cache
+
+Inspected the ZIP contents of [extended CI 47323199942](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47323199942) and [Git consumer CI 47325333944](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47325333944); these are actual artifact sizes, not estimates. MiB = 1,048,576 bytes.
+
+| Item | Linux | Windows |
+| --- | ---: | ---: |
+| Current validation guest (raw WASM) | 28.47 MiB | 28.47 MiB |
+| Validation guest (ZIP member) | 7.83 MiB | 7.83 MiB |
+| Compatibility worker (raw, guest embedded) | 47.93 MiB | 41.98 MiB |
+| Compatibility worker (ZIP member) | 13.17 MiB | 12.40 MiB |
+| Compressed Cargo dependency cache saved by extended #98 | 902.28 MiB | 1011.98 MiB |
+
+The archive is not the shipped runtime. Four guest variants in the Linux extended evidence are about 28.5 MiB each; only the current validation guest is needed for the independent source consumer. Git consumer locks contained 115 external package identities on each platform (no native interpreter feature). The separate host .rlib and individual dependency cache contents were not included in evidence, so no claimed size breakdown for those. Use Cargo's standard dependency/fingerprint cache; no Git cache branch or new binary package manager. Inspect actual cache size and warm compilation next.
+
+Extended #98 controller timings (Linux): native runtime 274.67 s, fixed resource qualification 422.15 s, current source input 73.61 s, staged fixed 51.97 s, staged source 56.72 s, worker 49.61 s. The cold native test compilation took 130 s and its test execution 144.11 s. Later guest variants built in roughly 4.8 s each in the same job, host builds in 0.09–3.68 s, showing dependency reuse within the workspace. Cold cross-run cache misses and overlapping historical qualification still dominate the slow gate. Do not equate repeated local recompilation with actual test time.
