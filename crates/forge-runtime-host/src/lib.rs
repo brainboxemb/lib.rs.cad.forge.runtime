@@ -46,3 +46,6 @@ pub fn checkpoint(path:&std::path::Path,evidence:&serde_json::Value)->Result<(),
     std::fs::rename(temporary,path).map_err(policy::string)
 }
 
+
+#[path="../../../src/project_source.rs"]
+pub mod project_source;
