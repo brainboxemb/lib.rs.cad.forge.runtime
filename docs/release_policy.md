@@ -15,5 +15,16 @@ Use SemVer for the runtime, independent of Forge DEV steps and change IDs. Pre-1
 ## Release metadata
 Record runtime version and commit; Forge DEV step and commit; RustPython version and revision; Rust toolchain; Wasmtime version; source and patch inventory; lock SHA-256 values for each build target; guest checksum and ABI/version; supported platforms and validated operations; known restrictions; qualification links; artifact filenames and SHA-256; included notices. A separate consumer build can continue pinning an exact commit corresponding to the published version.
 
+## Generate the source inventory
+
+From the intended checkout:
+
+```sh
+python -m pip install -r requirements-build.txt
+python modules/ci/run.py --profile release-inventory
+```
+
+This produces build/release-inventory.json, with exact Git revision, source and license input hashes, four lock hashes, package identities and expected validation export names. It reads immutable Git objects and does not build, authorize, package or release anything. The locked package list includes optional and platform-specific dependencies. The release still needs a reviewed license/SBOM inventory for the actual targets, actual guest and artifact hashes, and independently qualified evidence bound to the release revision.
+
 ## Distribution
 The root crate is currently publish=false. Start with GitHub source release and explicit build instructions only after licensing is clear; choose WASM/host artifacts when their reproducibility and distribution terms are qualified. Crates.io publication is a separate decision. Release automation must consume an exact tag/commit and reviewed manifest, not a moving branch or cached qualification report. Never bypass required gates to create a release.

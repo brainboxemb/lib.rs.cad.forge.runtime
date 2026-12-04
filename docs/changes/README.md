@@ -45,3 +45,4 @@ Runtime-local sequential IDs, independent of GitHub issue/PR and Forge DEV step 
 | [0039-generic-wasm-runtime-architecture](0039-generic-wasm-runtime-architecture.md) | Issue #73; PR #74 | `generic-wasm-runtime-architecture.md` |
 | [0040-repository-cleanup](0040-repository-cleanup.md) | Issue #83 | — |
 | [0041-local-examples-release-policy](0041-local-examples-release-policy.md) | Issue #83 | — |
+| [0042-release-inventory](0042-release-inventory.md) | Issue #83 | — |
