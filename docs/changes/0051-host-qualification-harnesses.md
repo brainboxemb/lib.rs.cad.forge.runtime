@@ -1,0 +1,11 @@
+# Change 0051 — Separate host qualification harnesses from the reusable library
+
+Issue [#95](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/issues/95). Candidate; follows Change 0050.
+
+## Scope
+The fixed guest/Wasmtime runner and synthetic staged CAD executables are qualification tools, not consumer functionality. Move their source under host tests/qualification; keep exact binary names and explicit Cargo targets so the existing independent fixture, watchdog and external side-effect assertions remain unchanged. The fixed/dynamic ABI qualification helper needs private validator internals, so include it only behind an explicit qualification feature. A default host-library build must not compile the fixed runner or qualification-only helpers. Keep temporary validation worker as a normal opt-in compatibility adapter, and staging policy behind its existing opt-in feature until the generic CAD bridge has equivalent coverage. Do not remove any current security tests.
+
+## Acceptance
+- Default host build metadata selects no qualification binary; explicit qualification/staged targets remain buildable with their features.
+- Existing extended gate runs fixed, source-input, staged ABI and staged-source qualification using the moved harnesses; actual Linux/Windows local examples and worker remain valid.
+- No changes to lock identities, guest ABI, resource limits or consumer pins. Remaining model-specific policy removal is a separate functional migration.
