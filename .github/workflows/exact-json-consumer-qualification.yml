@@ -1,0 +1,22 @@
+name: Branch-only exact JSON consumer qualification
+on:
+  push:
+    branches: [issue/125-exact-json-consumer-qualification]
+permissions:
+  contents: read
+jobs:
+  qualify:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/build
+        with:
+          profile: git-consumer-platform
+          target: ${{ matrix.os }}
