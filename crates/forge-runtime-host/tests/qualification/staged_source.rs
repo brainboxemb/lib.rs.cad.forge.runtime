@@ -3,6 +3,8 @@ use forge_wasmtime_probe::{staging::{SourcePythonHost,StagePeer},staged_box::{Bo
 use serde_json::{Value,json};
 use std::{collections::BTreeMap,fs,path::Path,time::{Duration,Instant}};
 use forge_wasmtime_probe::{staged_parameters::Length,staged_holes::TopHole};
+#[path="staged_source/named.rs"]
+mod named;
 
 #[derive(Default)]
 struct Peer{spec:Option<BoxSpec>,lengths:BTreeMap<String,f64>,bad_ack:bool,holes:Vec<TopHole>}
@@ -57,7 +59,7 @@ fn main(){
     let (result,report)=std::thread::Builder::new().stack_size(32*1024*1024).spawn({
         let module=args[0].clone();
         move||{
-            let mut report=json!({"result":"failed","scope":"dynamic source with checked synthetic Box peer; no real CAD or publication","cases":[]});
+            let mut report=json!({"result":"failed","scope":"dynamic source with checked synthetic legacy and generic named peers; no real CAD or publication","cases":[]});
             let result=qualify(Path::new(&module),&mut report);
             if let Err(e)=&result{report["error"]=json!(e);}else{report["result"]=json!("passed");}
             (result,report)
@@ -111,7 +113,8 @@ fn qualify(module:&Path,report:&mut Value)->Result<(),String>{
     }
     report["invalid_source_denied"]=json!(true);
     qualify_parameters(&mut host,&binding,report)?;
-    qualify_holes(&mut host,&binding,report)
+    qualify_holes(&mut host,&binding,report)?;
+    named::qualify(&mut host,report)
 }
 
 fn qualify_parameters(host:&mut SourcePythonHost,binding:&DesktopBinding,report:&mut Value)->Result<(),String>{
