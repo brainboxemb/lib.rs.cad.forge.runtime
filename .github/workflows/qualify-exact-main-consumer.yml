@@ -1,0 +1,30 @@
+name: Exact main consumer qualification (temporary)
+on:
+  push:
+    branches: [issue/73-main-consumer-qualification]
+permissions:
+  contents: read
+jobs:
+  qualify:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 158663d2463f5bc8f5b597e17be2974516d465dc
+          persist-credentials: false
+      - name: Confirm exact permanent-lane checkout
+        shell: bash
+        run: test "$(git rev-parse HEAD)" = "158663d2463f5bc8f5b597e17be2974516d465dc"
+      - uses: ./.github/actions/build
+        with:
+          profile: git-consumer
+          target: ${{ matrix.os }}
+      - name: Confirm exact consumer and manifest identity
+        shell: bash
+        run: |
+          python -c "import json; from pathlib import Path; p=Path('build'); rev='158663d2463f5bc8f5b597e17be2974516d465dc'; a=json.loads((p/'execution-guest.json').read_text(encoding='utf-8')); b=json.loads((p/'git-consumer.json').read_text(encoding='utf-8')); c=json.loads((p/'execution-consumer.json').read_text(encoding='utf-8')); assert a['identity']['runtime_revision']==b['runtime_revision']==rev; assert a['identity']['sha256']==c['guest_sha256']; assert b['result']==c['result']=='passed'; print('Exact runtime/guest consumer qualification:',rev,a['identity']['sha256'])"
