@@ -49,12 +49,12 @@ pub fn callback<P:StagePeer>(mut caller:Caller<'_,State<P>>,id:u32,ptr:u32,len:u
     let size=mem.data_size(&caller);
     let (Some(input),Some(output))=(range(ptr,len,size),range(out,cap,size))else{return deny(&mut caller,Failure::Policy);};
     if input.start<output.end&&output.start<input.end{return deny(&mut caller,Failure::Policy);}
-    let name=match id{1=>"solid.box",2=>"inspect.measure",3=>"parameters.add",_=>return deny(&mut caller,Failure::Policy)};
+    let name=match id{1=>"solid.box",2=>"inspect.measure",3=>"parameters.add",4=>"solid.hole",_=>return deny(&mut caller,Failure::Policy)};
     // Validate both buffers and strict typed command before any host-side action.
     let mut bytes=vec![0;len as usize];
     if mem.read(&caller,input.start,&mut bytes).is_err(){return deny(&mut caller,Failure::Policy);}
     let Ok((command,remaining))=caller.data_mut().policy.begin(name,&bytes)else{return -1;};
-    if !matches!((id,&command),(1,StageCommand::Box(_)|StageCommand::ParametricBox(_))|(2,StageCommand::Measure)|(3,StageCommand::AddLength(_))){
+    if !matches!((id,&command),(1,StageCommand::Box(_)|StageCommand::ParametricBox(_))|(2,StageCommand::Measure)|(3,StageCommand::AddLength(_))|(4,StageCommand::Hole(_))){
         return deny(&mut caller,Failure::Policy);
     }
     let state=caller.data_mut();
@@ -117,6 +117,11 @@ impl SourcePythonHost{
     /// Explicit experimental capability. The resulting transaction cannot publish.
     pub fn run_with_length_parameters<P:StagePeer>(&mut self,source:&[u8],binding:DesktopBinding,peer:P)->Result<FixedRun<P>,String>{
         self.run_source(source,BoxTransaction::with_length_parameters(binding),peer)
+    }
+
+    /// Explicit experimental top-hole capability. No publication.
+    pub fn run_with_top_holes<P:StagePeer>(&mut self,source:&[u8],binding:DesktopBinding,peer:P)->Result<FixedRun<P>,String>{
+        self.run_source(source,BoxTransaction::with_top_holes(binding),peer)
     }
 
     fn run_source<P:StagePeer>(&mut self,source:&[u8],policy:BoxTransaction,peer:P)->Result<FixedRun<P>,String>{

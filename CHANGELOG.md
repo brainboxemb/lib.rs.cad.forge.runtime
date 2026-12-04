@@ -5,6 +5,7 @@ All notable changes to the shared Forge runtime are recorded here. No published 
 ## [Unreleased]
 
 ### Added
+- Experimental top-hole mode for literal rectangular plates: up to eight separated through holes or 90-degree countersinks, with analytic measurement and no publication (#71).
 - Explicit experimental staged length-parameter callback mode; typed declarations and Box references, with publication still denied (#64).
 - Experimental typed literal length declarations and direct-reference Box decoding; no additional CAD callback authority yet (#64).
 - Reusable experimental Wasmtime host and typed CAD callback adapter boundary, shared by existing WAT and Forge Python gates (#50).

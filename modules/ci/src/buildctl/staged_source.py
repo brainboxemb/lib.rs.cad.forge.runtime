@@ -55,7 +55,17 @@ def main():
                 or [r["failure"] for r in parameter_cases] != [None, "Host", "Policy", "Policy", None]
                 or any(r["publication"] is not False for r in parameter_cases)):
             raise ValueError("Incomplete staged parameter qualification")
+        hole_cases = proof["hole_cases"]
+        expected_holes = ["four-countersinks", "simple-hole", "edge-denied", "overlap-denied",
+                          "default-hole-denied", "hole-fresh-recovery"]
+        if ([r["name"] for r in hole_cases] != expected_holes
+                or [r["calls"] for r in hole_cases] != [6, 3, 1, 2, 1, 3]
+                or [r["holes"] for r in hole_cases] != [4, 1, 0, 1, 0, 1]
+                or [r["failure"] for r in hole_cases] != [None, None, "Policy", "Policy", "Policy", None]
+                or any(r["publication"] is not False for r in hole_cases)):
+            raise ValueError("Incomplete staged top-hole qualification")
         verification.write_text(json.dumps({"result": "passed", "cases": expected,
+            "hole_cases": expected_holes,
             "parameter_cases": expected_parameters,
             "guest_sha256": hashlib.sha256(restricted).hexdigest(), "raw_exports": inventory,
             "host_sha256": hashlib.sha256(binary.read_bytes()).hexdigest(),

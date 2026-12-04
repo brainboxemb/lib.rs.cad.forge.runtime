@@ -16,6 +16,7 @@ pub(crate) mod _forge_host {
             "solid.box" => 1,
             "inspect.measure" => 2,
             "parameters.add" => 3,
+            "solid.hole" => 4,
             _ => 0,
         };
         let mut output = vec![0u8; 65536];
