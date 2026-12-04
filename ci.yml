@@ -99,6 +99,9 @@ actions:
   validation-worker-build:
     needs: [prepare-forge]
     command: [python, -m, buildctl.validation_worker]
+  release-inventory:
+    needs: [validate]
+    command: [python, -m, buildctl.release_inventory]
   diagnostics:
     needs: [validate]
     command: [python, -m, buildctl.diagnostics]
@@ -128,6 +131,7 @@ profiles:
   validation-worker: {actions: [validation-worker-build], platforms: [linux, windows], secondary_profile: validation-worker-platform, cache: wasmtime-probe}
   validation-worker-platform: {actions: [validation-worker-build], platforms: [linux], cache: wasmtime-probe}
   validation-worker-extended-platform: {actions: [runtime, validation-worker-build], platforms: [linux], cache: wasmtime-probe}
+  release-inventory: {actions: [release-inventory], platforms: [linux], cache: plan}
   diagnostics: {actions: [diagnostics], platforms: [linux], cache: diagnostics}
   preview: {actions: [runtime], platforms: [linux, windows], secondary_profile: runtime, cache: runtime}
   qualify: {actions: [runtime], platforms: [linux, windows, macos], secondary_profile: runtime, cache: runtime}
