@@ -1,6 +1,6 @@
 # Consumer API contract — version 1
 
-Approved direction 2026-12-04, #73. This document leads the implementation. Implemented and independently qualified in PR #118, integrated on dev. Stable promotion and exact revision/guest qualification status are recorded in Change 0064. The supported deliverable is a normal Rust Cargo dependency and a matching trusted source-execution WASM guest. No worker process, separate CAD library, or shape-specific runtime API is required. The exact guest hash, ABI, runtime revision and frozen Forge revision are qualified together. Do not load arbitrary guest modules as trusted product guests.
+Approved direction 2026-12-04, #73. This document leads the implementation. Implemented and independently qualified in PR #118, integrated on dev and promoted to main in #119. Stable promotion and exact revision/guest qualification status are recorded in Change 0064. The supported deliverable is a normal Rust Cargo dependency and a matching trusted source-execution WASM guest. No worker process, separate CAD library, or shape-specific runtime API is required. The exact guest hash, ABI, runtime revision and frozen Forge revision are qualified together. Do not load arbitrary guest modules as trusted product guests.
 
 ## Responsibility
 
@@ -69,7 +69,7 @@ The transitional Cargo package name is `forge-wasmtime-probe` (Rust import `forg
 forge-wasmtime-probe = { git = "https://github.com/brainboxemb/lib.rs.cad.forge.runtime.git", rev = "<qualified-full-runtime-revision>", default-features = false, features = ["execution"] }
 ```
 
-In a trusted checkout of that exact revision, install the prerequisites from the [developer manual](developer_manual.md) and build the execution guest using the existing controller:
+Current stable source baseline: `158663d2463f5bc8f5b597e17be2974516d465dc` (#119); exact final-revision guest/consumer qualification remains pending. In a trusted checkout of the selected exact revision, install the prerequisites from the [developer manual](developer_manual.md) and build the execution guest using the existing controller:
 
 ```sh
 python modules/ci/run.py --profile fast --action execution-guest-build
