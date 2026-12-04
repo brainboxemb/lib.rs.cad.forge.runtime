@@ -1,6 +1,6 @@
 # Change 0044 — Measured development build performance
 
-Issue [#90](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/issues/90). Status: candidate, qualification pending.
+Issue [#90](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/issues/90). Status: targeted source inventory qualification passed; final fast gate pending.
 
 ## Motivation
 Keep the ordinary edit/test loop fast. Actual full promotion runs are much slower than fast PRs, especially when main lacks a reusable Rust cache.
@@ -13,3 +13,6 @@ Keep the ordinary edit/test loop fast. Actual full promotion runs are much slowe
 
 ## Acceptance
 Fast gate passes; unit tests prove cache identity remains stable across profile/CI-policy changes and changes on source inventory changes, and advisory budgets never substitute for qualification. Compare subsequent full builds with recorded baseline. Do not claim a cold-cache speedup before measurement.
+
+## Verification
+[PR #91](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/pull/91), [run 47311427542](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47311427542) passed controller tests and actual release source inventory with the UNKNOWN Forge source status. The final gate restores the ordinary fast profile. Subsequent extended builds must verify actual shared-cache behavior; no cold-cache speedup is claimed yet.
