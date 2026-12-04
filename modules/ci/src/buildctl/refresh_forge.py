@@ -1,54 +1,122 @@
-"""Explicit maintenance: generate a candidate Forge source inventory, never update the live pin.
+"""Generate a candidate inventory from an explicitly pinned accepted root snapshot.
 
-Only Git objects from an accepted immutable Forge snapshot are read. The
-existing materializer remains the runtime build path.
+Never update the live pin or use the moving development branch.
 """
+import argparse
 import base64
 import hashlib
 import json
 from pathlib import Path, PurePosixPath
+import re
 import subprocess
 import tempfile
+import tomllib
 
 from .sources import git_blob
 
 ROOT = Path(__file__).resolve().parents[4]
 REPO = "brainboxemb/lib.py.cad.forge.DEV"
-SOURCE = "b54cb6c0c267fe2c4a6695e985156bc78d1f9f34"
-BUILD = "0e6dbaaf12150706650bcea272887331b4a07611"
-STEP = "step0077"
-NEW_CASES = (
-    "contour_copy_mirror", "mirror_shape", "presentation", "shell_box",
-    "text2d", "tube_oval", "tube_rect", "tube_round",
-)
 
 
-def fixture_targets(previous: dict) -> list[str]:
-    """Retain every prior fixture target and add eight exact upstream pairs."""
-    targets = [row["target"] for row in previous["fixtures"]]
-    if len(targets) != 75 or len(set(targets)) != 75:
-        raise ValueError("Unexpected prior fixture inventory")
-    for case in NEW_CASES:
-        targets.extend(f"{case}/{file}" for file in ("model.py", "expected-ir.yml"))
-    if len(targets) != 91 or len(set(targets)) != 91:
-        raise ValueError("Invalid new fixture inventory")
-    return sorted(targets)
-
-
-def fixture_paths(previous: dict) -> dict[str, str]:
-    """Preserve original upstream locations, including test-only fixtures."""
+def fixture_paths(previous: dict, new_cases: list[str]) -> dict[str, str]:
+    """Retain every prior fixture target, including test-only source locations."""
     result = {}
+    prefix = previous["step"] + "/"
     for row in previous["fixtures"]:
-        if not row["path"].startswith(previous["step"] + "/"):
-            raise ValueError("Unexpected prior fixture source location")
-        result[row["target"]] = STEP + row["path"][len(previous["step"]):]
-    for case in NEW_CASES:
+        target = row["target"]
+        path = row["path"].removeprefix(prefix)
+        if target in result or not path.startswith(("examples/", "tests/")):
+            raise ValueError("Invalid or duplicate fixture mapping")
+        result[target] = path
+    for case in new_cases:
+        if not re.fullmatch(r"[a-z0-9_][a-z0-9_-]*", case):
+            raise ValueError("Expected an explicit example directory name")
         for file in ("model.py", "expected-ir.yml"):
             target = f"{case}/{file}"
-            result[target] = f"{STEP}/examples/{target}"
-    if sorted(result) != fixture_targets(previous):
-        raise ValueError("Unexpected fixture mapping")
+            if target in result:
+                raise ValueError("Fixture target already exists")
+            result[target] = f"examples/{target}"
     return result
+
+
+def verify_snapshot(step: str, revision: str, listing: bytes) -> None:
+    """Require the exact immutable accepted snapshot tag, not a moving branch."""
+    if not re.fullmatch(r"step[0-9]{4}", step) or not re.fullmatch(r"[0-9a-f]{40}", revision):
+        raise ValueError("Expected a step label and full immutable commit")
+    expected = f"{revision}\trefs/tags/snapshot/{step}"
+    if listing.decode("ascii").strip() != expected:
+        raise ValueError("Accepted snapshot tag does not match the explicit revision")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--step", help="Accepted snapshot label, e.g. step0084")
+    parser.add_argument("--revision", help="Full commit SHA of that snapshot")
+    parser.add_argument("--add-case", action="append", default=[],
+                        help="Explicit new upstream example pair to freeze")
+    args = parser.parse_args()
+    current = ROOT / "runtime/sources.json"
+    before = current.read_bytes()
+    previous = json.loads(before)["forge"]
+    if previous["repo"] != REPO or bool(args.step) != bool(args.revision):
+        raise ValueError("Specify both step and revision, or neither to review current pin")
+    step = args.step or previous["step"]
+    revision = args.revision or previous["commit"]
+    if not re.fullmatch(r"step[0-9]{4}", step) or not re.fullmatch(r"[0-9a-f]{40}", revision):
+        raise ValueError("Expected a step label and full immutable commit")
+    tag = f"refs/tags/snapshot/{step}"
+    listing = git(ROOT, "ls-remote", "--refs", f"https://github.com/{REPO}.git", tag)
+    verify_snapshot(step, revision, listing)
+    targets = fixture_paths(previous, args.add_case)
+    with tempfile.TemporaryDirectory(prefix="forge-inventory-") as directory:
+        source = Path(directory)
+        prefix = "src/"
+        package_path = "pyproject.toml"
+        wanted = [prefix + "forge", package_path, "step.txt"] + sorted(set(targets.values()))
+        tree = checkout(source, revision, wanted)
+        if "step.txt" in tree:
+            record(source, tree, "step.txt", "step.txt")
+            if (source / "step.txt").read_text(encoding="utf-8").strip() != step:
+                raise ValueError("Snapshot step marker disagrees with tag")
+        elif int(step.removeprefix("step")) >= 83:
+            raise ValueError("Missing root step marker")
+        record(source, tree, package_path, package_path)
+        version = tomllib.loads((source / package_path).read_text(encoding="utf-8"))["project"]["version"]
+        paths = sorted(p for p in tree if p.startswith(prefix + "forge/"))
+        if not paths or any(not p.endswith(".py") for p in paths):
+            raise ValueError("Review new non-Python package resources before freezing")
+        files = [record(source, tree, p, p.removeprefix(prefix)) for p in paths]
+        fixtures = [record(source, tree, targets[t], t) for t in sorted(targets)]
+        old_files = {r["target"]: r["blob"] for r in previous["files"]}
+        new_files = {r["target"]: r["blob"] for r in files}
+        old_fixtures = {r["target"]: r["blob"] for r in previous["fixtures"]}
+        new_fixtures = {r["target"]: r["blob"] for r in fixtures}
+        candidate = {"repo": REPO, "commit": revision, "step": step,
+                     "package_version": version, "files": files, "fixtures": fixtures}
+        result = json.dumps(candidate, indent=2) + "\n"
+        output = ROOT / "build"
+        output.mkdir(exist_ok=True)
+        (output / "forge-inventory-candidate.json").write_text(result, encoding="utf-8")
+        (output / "forge-inventory-review.json").write_text(json.dumps({
+            "result": "candidate_only", "source": revision, "tag": tag,
+            "source_files": len(files), "fixture_files": len(fixtures),
+            "added_modules": sorted(new_files.keys() - old_files.keys()),
+            "removed_modules": sorted(old_files.keys() - new_files.keys()),
+            "changed_modules": sorted(k for k in old_files.keys() & new_files.keys()
+                                      if old_files[k] != new_files[k]),
+            "added_fixtures": sorted(new_fixtures.keys() - old_fixtures.keys()),
+            "changed_fixtures": sorted(k for k in old_fixtures.keys() & new_fixtures.keys()
+                                       if old_fixtures[k] != new_fixtures[k]),
+            "candidate_sha256": hashlib.sha256(result.encode()).hexdigest(),
+            "old_inventory_sha256": hashlib.sha256(before).hexdigest(),
+        }, indent=2), encoding="utf-8")
+        encoded = base64.b64encode(result.encode()).decode("ascii")
+        print("FORGE_INVENTORY_BASE64_BEGIN")
+        for i in range(0, len(encoded), 120):
+            print(encoded[i:i+120])
+        print("FORGE_INVENTORY_BASE64_END", flush=True)
+    if current.read_bytes() != before:
+        raise ValueError("Candidate generation changed the active inventory")
 
 
 def tree_rows(data: bytes) -> dict[str, str]:
@@ -96,67 +164,6 @@ def checkout(work: Path, revision: str, paths: list[str]) -> dict[str, str]:
     git(work, "sparse-checkout", "set", "--no-cone", *["/" + p for p in paths])
     git(work, "checkout", "--detach", revision)
     return tree_rows(git(work, "ls-tree", "-r", "-z", revision, "--", *paths))
-
-
-def main():
-    current = ROOT / "runtime/sources.json"
-    before = current.read_bytes()
-    manifest = json.loads(before)
-    previous = manifest["forge"]
-    if previous["step"] != "step0063" or previous["repo"] != REPO:
-        raise ValueError("Inventory refresh requires the exact prior lane")
-    targets = fixture_paths(previous)
-    with tempfile.TemporaryDirectory(prefix="forge-inventory-") as directory:
-        root = Path(directory)
-        source = root / "source"
-        build = root / "evidence"
-        source.mkdir()
-        build.mkdir()
-        manifest_path = f"{STEP}/manifest.json"
-        evidence_tree = checkout(build, BUILD, [manifest_path])
-        record(build, evidence_tree, manifest_path, "manifest.json")
-        evidence = json.loads((build / manifest_path).read_text(encoding="utf-8"))
-        if (evidence["source_sha"] != SOURCE or evidence["step"] != STEP
-                or evidence["result"] != "passed" or evidence["exploratory"]
-                or not all(v == "passed" for v in evidence["gates"].values())):
-            raise ValueError("Upstream qualification not accepted")
-        prefix = f"{STEP}/src/"
-        package_path = f"{STEP}/pyproject.toml"
-        wanted = [prefix + "forge", package_path] + list(targets.values())
-        tree = checkout(source, SOURCE, wanted)
-        import tomllib
-        version = tomllib.loads((source / package_path).read_text(encoding="utf-8"))["project"]["version"]
-        record(source, tree, package_path, "pyproject.toml")
-        paths = sorted(p for p in tree if p.startswith(prefix + "forge/"))
-        if not paths or any(not p.endswith(".py") for p in paths):
-            raise ValueError("Review new non-Python package resources before freezing")
-        files = [record(source, tree, p, p.removeprefix(prefix)) for p in paths]
-        fixtures = [record(source, tree, targets[t], t) for t in sorted(targets)]
-        old_files = {r["target"] for r in previous["files"]}
-        new_files = {r["target"] for r in files}
-        candidate = {"repo": REPO, "commit": SOURCE, "step": STEP,
-                     "package_version": version, "files": files, "fixtures": fixtures}
-        result = json.dumps(candidate, indent=2) + "\n"
-        output = ROOT / "build"
-        output.mkdir(exist_ok=True)
-        (output / "forge-inventory-candidate.json").write_text(result, encoding="utf-8")
-        (output / "forge-inventory-review.json").write_text(json.dumps({
-            "result": "candidate_only", "source": SOURCE, "build": BUILD,
-            "source_files": len(files), "fixture_files": len(fixtures),
-            "added_modules": sorted(new_files - old_files),
-            "removed_modules": sorted(old_files - new_files),
-            "candidate_sha256": hashlib.sha256(result.encode()).hexdigest(),
-            "old_inventory_sha256": hashlib.sha256(before).hexdigest(),
-            "upstream_manifest_blob": evidence_tree[manifest_path],
-        }, indent=2), encoding="utf-8")
-        # Transfer only the Forge section for explicit review/commit, never stdlib.
-        encoded = base64.b64encode(result.encode()).decode("ascii")
-        print("FORGE_INVENTORY_BASE64_BEGIN")
-        for i in range(0, len(encoded), 120):
-            print(encoded[i:i+120])
-        print("FORGE_INVENTORY_BASE64_END", flush=True)
-    if current.read_bytes() != before:
-        raise ValueError("Candidate generation changed the active inventory")
 
 
 if __name__ == "__main__":

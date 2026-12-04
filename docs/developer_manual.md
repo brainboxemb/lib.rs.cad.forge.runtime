@@ -136,3 +136,13 @@ Read [AGENTS.md](../AGENTS.md), [plan](plan.md) and [handoff](handoff.md). Open 
 ## Independent Cargo consumer
 
 For the release-candidate source-consumption smoke gate run `python modules/ci/run.py --profile git-consumer-platform` on your current OS. It prepares the exact trusted WASM guest and uses Cargo's ordinary Git dependency resolution in a temporary independent project. The example is [examples/git_consumer/main.rs](../examples/git_consumer/main.rs). It does not prepare a frozen interpreter in the consumer or launch a worker. The report build/git-consumer.json contains the exact guest/lock identity, three-case result and actual Cargo-reported member library, dependency and executable sizes. These logical file sizes are not the compressed build cache or linked-size attribution. See [release policy](release_policy.md) for the eventual tag/rev syntax and limitations.
+
+## Forge source inventory maintenance
+
+The active Forge DEV repository now uses root src/forge, examples and tests. Existing legacy commits remain immutable; new runtime updates select an exact accepted snapshot tag and full commit. To review the current source inventory use `python modules/ci/run.py --profile forge-inventory`. For an explicitly selected new snapshot, from the repository root with build dependencies installed:
+
+```sh
+PYTHONPATH=modules/ci/src python -m buildctl.refresh_forge --step step0085 --revision c3458f1360f5f3eaba64eef70535c8489f975e6c --add-case hole_composition --add-case loft_frustum --add-case revolve_cylinder
+```
+
+PowerShell: set `$env:PYTHONPATH = "modules/ci/src"` and run the same python command without the leading environment assignment. The new example arguments are only appropriate when those targets do not already exist. The maintenance action checks the exact tag and produces candidate/review JSON in build; it never replaces runtime/sources.json. Review package/fixture delta, exact pin, UNKNOWN license record and all required runtime/consumer qualification together. Do not fetch a moving dev branch or construct source paths from the step label.
