@@ -37,3 +37,7 @@ The proposed `Warm default branch cache` workflow runs only on trusted main afte
 ## Next optimization
 
 [#90](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/issues/90): investigate reuse of successful extended dev qualification for an exactly identical main promotion tree, or trusted default-branch cache warming. A reuse design must verify authenticated successful required workflow evidence, exact tree and policy/input identities and fail closed to a full gate. A different commit identity may affect generated guest/worker manifests; any remaining identity-specific checks must still run. Do not deploy this change until the evidence contract is reviewed. Keep shared generic CI workflows aligned with Remote. No main gate is skipped today.
+
+## Runtime layout migration
+
+Change 0049 [local examples](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47320289045) passed both platforms. Linux restored 1060 MiB and built the guest in 3.55 s; the crate move alone has not reduced the archive. Compare actual workspace #97 cache and compilation after that gate qualifies.

@@ -1,6 +1,6 @@
 # Agent handoff
 
-Updated 2026-12-04. This file on dev is leading; main is a stable snapshot. Active work: issue #95, branch `issue/95-rust-standard`. Read [plan](plan.md), [Rust standard](rust_standard.md), [design](design.md), [developer manual](developer_manual.md), and [change index](changes/README.md). Historical evidence: [log](log.md) and numbered changes.
+Updated 2026-12-04. This file on dev is leading; main is a stable snapshot. Active work: issue #95; [PR #96](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/pull/96) is the qualified crate relocation, and [PR #97](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/pull/97) is the workspace candidate on `issue/95-cargo-workspace`. Read [plan](plan.md), [Rust standard](rust_standard.md), [design](design.md), [developer manual](developer_manual.md), and [change index](changes/README.md). Historical evidence: [log](log.md) and numbered changes.
 
 ## Accepted baseline
 - Forge DEV Step0077 at b54cb6c0c267fe2c4a6695e985156bc78d1f9f34; RustPython 0.6.1 development revision a38bf3b54f78e3346f5a64e8b1201caeea4cc14b, Rust 1.99.1, Wasmtime 48.0.10. Preserve pins.
