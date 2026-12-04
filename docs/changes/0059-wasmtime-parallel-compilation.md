@@ -23,3 +23,18 @@ Pinned Wasmtime v48.0.10 crates/wasmtime/src/config.rs documents `Config::parall
 
 ## First actual feature qualification
 [Extended candidate 47337589956](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47337589956) passed Linux/Windows, all 26 native tests, existing Linux fixed/source/staged resource/ABI gates and 11 actual worker cases both platforms. Previous dev cache restored as fallback; only new feature dependency compilation required (first host Cargo 26.26/28.06 s). Linux artifact 15842304249 records fixed JIT 14.617 s, staged fixed construction 14.238 s, zero-import source construction 14.197 s, staged source construction 14.616 s. Prior full warm accepted dev fixed JIT 26.267 s, and earlier fixed/staged fixed 25.860 s. Candidate native execution 58.01 s vs accepted 34.42 s on separate Linux runners, illustrating variation; do not infer controlled speedup from full wall. Next run same-binary controlled benchmark with explicit Config parallel true/false. No integration or release.
+
+## Controlled measured result
+[Same-run compiler comparison 47338923197](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47338923197) passed both platforms. Artifact 15842681827 (Linux) and 15843845639 (Windows) contain the raw ABBA measurements with four available CPUs, exact same verified guest bytes within each platform, fresh Engine and Module per sample, same binary and config except parallel flag, no serialization/cache.
+
+| Module::new (milliseconds) | Linux | Windows |
+| --- | ---: | ---: |
+| Serial sample 1 | 29899 | 25001 |
+| Parallel sample 1 | 10970 | 9473 |
+| Parallel sample 2 | 10934 | 9104 |
+| Serial sample 2 | 29674 | 25074 |
+| Mean serial | 29786.5 | 25037.5 |
+| Mean parallel | 10952 | 9288.5 |
+| Reduction | 63.23% | 62.90% |
+
+This is 2.72x / 2.70x module compilation throughput on the measured four-CPU runners, not a 2.7x speedup of the entire runtime or CI. The candidate full regression already passed. Remove temporary benchmark mode/profile. Qualify actual independent Git consumer and locked dependency notice inventory together on Linux/Windows using the existing actions; then remove the one-shot selection profile and restore fast. Candidate remains separate from #108 stable promotion; no silent lock upgrade or publication.

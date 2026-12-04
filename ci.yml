@@ -40,9 +40,6 @@ diagnostics_candidate:
       name: rustpython-lib.zip
       sha256: 5cf00a0389ec83b7a603cc1e1a54ed11560a038898e1e68b665f7a1fedd148be
 actions:
-  parallel-compiler-benchmark:
-    needs: [validation-guest-build]
-    command: [cargo, run, --locked, -p, forge-wasmtime-probe, --profile, host, --features, qualification, --bin, forge-wasmtime-probe, --, --compare-compiler, build/forge_source_input.wasm, build/parallel-compiler-benchmark.json]
   validate:
     needs: []
     command: [python, -m, unittest, discover, -s, tests, -p, "test_*.py"]
@@ -110,8 +107,8 @@ actions:
     needs: [validate]
     command: [python, -m, buildctl.diagnostics]
 profiles:
-  parallel-compiler-benchmark: {actions: [parallel-compiler-benchmark], platforms: [linux, windows], secondary_profile: parallel-compiler-benchmark-platform, cache: wasmtime-probe}
-  parallel-compiler-benchmark-platform: {actions: [parallel-compiler-benchmark], platforms: [linux], cache: wasmtime-probe}
+  parallel-consumer-review: {actions: [git-consumer-build, dependency-licenses], platforms: [linux, windows], secondary_profile: parallel-consumer-review-platform, cache: wasmtime-probe}
+  parallel-consumer-review-platform: {actions: [git-consumer-build, dependency-licenses], platforms: [linux], cache: wasmtime-probe}
   plan: {actions: [validate], platforms: [linux], cache: plan}
   fast: {actions: [unit], platforms: [linux], cache: core}
   forge-inventory: {actions: [forge-inventory], platforms: [linux], cache: plan}
@@ -143,7 +140,7 @@ profiles:
   qualify: {actions: [runtime], platforms: [linux, windows, macos], secondary_profile: runtime, cache: runtime}
 
 runner:
-  rust_actions: [parallel-compiler-benchmark, git-consumer-build, dependency-licenses, local-examples-build, dependencies, unit, runtime, wasm-forge-build, wasmtime-build, wasmtime-capability-build, wasmtime-resource-build, wasmtime-staged-abi-build, wasmtime-staged-python-build, wasmtime-source-input-build, wasmtime-staged-source-build, validation-guest-build, validation-worker-build]
+  rust_actions: [git-consumer-build, dependency-licenses, local-examples-build, dependencies, unit, runtime, wasm-forge-build, wasmtime-build, wasmtime-capability-build, wasmtime-resource-build, wasmtime-staged-abi-build, wasmtime-staged-python-build, wasmtime-source-input-build, wasmtime-staged-source-build, validation-guest-build, validation-worker-build]
   cache_inputs: [ci.yml, runtime/sources.json, patches/rustpython/portable.json]
   shared_input_cache:
     name: verified-python-blobs-v1
