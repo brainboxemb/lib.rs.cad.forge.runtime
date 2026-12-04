@@ -1,11 +1,12 @@
 //! Checked transport for the named EmbeddedConnector call. No CAD semantics.
 use std::ops::Range;
+use crate::transport_limits::{DEFAULT_REQUEST,LEGACY_REQUEST_MAX,DEFAULT_REPLY,MAX_REQUEST,MAX_REPLY};
 
 pub const NAME_MAX: u32 = 64;
-pub const INPUT_MAX: u32 = 4096;
-pub(crate) const INPUT_MAX_CONFIGURABLE: u32 = 16384;
+pub const INPUT_MAX: u32 = DEFAULT_REQUEST;
+pub(crate) const INPUT_MAX_CONFIGURABLE: u32 = LEGACY_REQUEST_MAX;
 pub const OUTPUT_MIN: u32 = 4096;
-pub const OUTPUT_MAX: u32 = 65536;
+pub const OUTPUT_MAX: u32 = DEFAULT_REPLY;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum BoundaryError { Quota, Range, Name }
@@ -27,8 +28,14 @@ pub fn read_call(memory:&[u8],name:u32,name_len:u32,input:u32,len:u32,out:u32,ca
 /// Internal trusted-host opt-in; legacy callers retain read_call's original cap.
 pub(crate) fn read_call_with_limit(memory:&[u8],name:u32,name_len:u32,input:u32,len:u32,out:u32,cap:u32,limit:u32)
     ->Result<Call<'_>,BoundaryError>{
-    if !(INPUT_MAX..=INPUT_MAX_CONFIGURABLE).contains(&limit)
-        ||name_len==0||name_len>NAME_MAX||len==0||len>limit||cap<OUTPUT_MIN||cap>OUTPUT_MAX{
+    if !(INPUT_MAX..=INPUT_MAX_CONFIGURABLE).contains(&limit){return Err(BoundaryError::Quota);}
+    read_call_with_limits(memory,name,name_len,input,len,out,cap,limit,OUTPUT_MAX)
+}
+
+pub(crate) fn read_call_with_limits(memory:&[u8],name:u32,name_len:u32,input:u32,len:u32,out:u32,cap:u32,
+    request_limit:u32,reply_limit:u32)->Result<Call<'_>,BoundaryError>{
+    if !(INPUT_MAX..=MAX_REQUEST).contains(&request_limit)||!(OUTPUT_MAX..=MAX_REPLY).contains(&reply_limit)
+        ||name_len==0||name_len>NAME_MAX||len==0||len>request_limit||cap<OUTPUT_MIN||cap>reply_limit{
         return Err(BoundaryError::Quota);
     }
     let n=range(name,name_len,memory.len()).ok_or(BoundaryError::Range)?;

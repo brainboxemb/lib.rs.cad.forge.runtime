@@ -91,6 +91,9 @@ actions:
   execution-guest-build:
     needs: [prepare-forge]
     command: [python, -m, buildctl.execution_guest]
+  execution-guest-v2-build:
+    needs: [prepare-forge]
+    command: [python, -m, buildctl.execution_guest, --abi, "2"]
   git-consumer-build:
     needs: [validation-guest-build, execution-guest-build]
     command: [python, -m, buildctl.git_consumer]
@@ -100,6 +103,9 @@ actions:
   payload-audit-build:
     needs: [validation-guest-build, execution-guest-build]
     command: [python, -m, buildctl.git_consumer, --payload-audit]
+  large-payload-build:
+    needs: [validation-guest-build, execution-guest-build, execution-guest-v2-build]
+    command: [python, -m, buildctl.git_consumer, --large-payload]
   local-examples-build:
     needs: [validation-guest-build]
     command: [python, -m, buildctl.local_examples]
@@ -138,6 +144,9 @@ profiles:
   execution-replay-platform: {actions: [execution-replay-build], platforms: [linux], cache: wasmtime-probe}
   payload-audit: {actions: [payload-audit-build], platforms: [linux, windows], secondary_profile: payload-audit-platform, cache: wasmtime-probe}
   payload-audit-platform: {actions: [payload-audit-build], platforms: [linux], cache: wasmtime-probe}
+  execution-guest-v2: {actions: [execution-guest-v2-build], platforms: [linux], cache: wasmtime-probe}
+  large-payload: {actions: [large-payload-build], platforms: [linux, windows], secondary_profile: large-payload-platform, cache: wasmtime-probe}
+  large-payload-platform: {actions: [large-payload-build], platforms: [linux], cache: wasmtime-probe}
   local-examples: {actions: [local-examples-build], platforms: [linux, windows], secondary_profile: local-examples-platform, cache: wasmtime-probe}
   local-examples-platform: {actions: [local-examples-build], platforms: [linux], cache: wasmtime-probe}
   validation-guest: {actions: [validation-guest-build], platforms: [linux], cache: wasmtime-probe}
@@ -152,7 +161,7 @@ profiles:
   qualify: {actions: [runtime], platforms: [linux, windows, macos], secondary_profile: runtime, cache: runtime}
 
 runner:
-  rust_actions: [payload-audit-build, execution-replay-build, execution-guest-build, git-consumer-build, dependency-licenses, local-examples-build, dependencies, unit, runtime, wasm-forge-build, wasmtime-build, wasmtime-capability-build, wasmtime-resource-build, wasmtime-staged-abi-build, wasmtime-staged-python-build, wasmtime-source-input-build, wasmtime-staged-source-build, validation-guest-build, validation-worker-build]
+  rust_actions: [execution-guest-v2-build, large-payload-build, payload-audit-build, execution-replay-build, execution-guest-build, git-consumer-build, dependency-licenses, local-examples-build, dependencies, unit, runtime, wasm-forge-build, wasmtime-build, wasmtime-capability-build, wasmtime-resource-build, wasmtime-staged-abi-build, wasmtime-staged-python-build, wasmtime-source-input-build, wasmtime-staged-source-build, validation-guest-build, validation-worker-build]
   cache_inputs: [ci.yml, runtime/sources.json, patches/rustpython/portable.json]
   shared_input_cache:
     name: verified-python-blobs-v1

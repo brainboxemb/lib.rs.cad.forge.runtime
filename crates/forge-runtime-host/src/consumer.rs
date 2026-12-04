@@ -2,6 +2,7 @@
 use crate::host_core::{PythonHost,Input,Transaction,DeclaredCall,Peer,FUEL,MEMORY,MAX_SOURCE,MAX_RESULT,TIMEOUT};
 use crate::named_callback::{NAME_MAX,INPUT_MAX,INPUT_MAX_CONFIGURABLE,OUTPUT_MAX};
 use crate::staged_contract::{Failure,strict_json};
+use crate::transport_limits::{MAX_REQUEST,MAX_REPLY};
 pub use serde_json::Value;
 use serde_json::json;
 use sha2::{Digest,Sha256};
@@ -10,6 +11,8 @@ use std::{io::{self,Write},sync::{Arc,Mutex,atomic::{AtomicU64,Ordering}},
 
 /// ABI identity of the qualified source-execution guest.
 pub const SOURCE_ABI:u32=1;
+/// Negotiated transport source-execution guest ABI.
+pub const TRANSPORT_ABI:u32=2;
 const INVENTORY:&str=include_str!("../../../runtime/sources.json");
 static RUN_ID:AtomicU64=AtomicU64::new(1);
 
@@ -31,6 +34,15 @@ pub struct RunLimits{
 }
 impl Default for RunLimits{
     fn default()->Self{Self{timeout:TIMEOUT,max_calls:1024,max_exchange_bytes:16*1024*1024,max_json_depth:32}}
+}
+
+#[derive(Clone,Copy,Debug,PartialEq,Eq)]
+pub struct TransportLimits{
+    pub max_request_bytes:usize,
+    pub max_reply_bytes:usize,
+}
+impl Default for TransportLimits{
+    fn default()->Self{Self{max_request_bytes:MAX_REQUEST as usize,max_reply_bytes:MAX_REPLY as usize}}
 }
 
 #[derive(Clone,Debug)]
@@ -204,14 +216,34 @@ impl Runtime{
     /// Caller supplies a trusted artifact manifest; hash and frozen Forge identity
     /// are checked here. A hash alone is not origin authentication.
     pub fn load(bytes:&[u8],config:RuntimeConfig)->Result<Self,InitError>{
-        Self::load_with_request_limit(bytes,config,INPUT_MAX as usize)
+        if config.guest.abi==TRANSPORT_ABI{
+            Self::load_with_transport_limits(bytes,config,TransportLimits::default())
+        }else{
+            Self::load_with_request_limit(bytes,config,INPUT_MAX as usize)
+        }
     }
 
     /// Explicit trusted consumer opt-in to a larger bounded request ceiling.
     /// No change to reply, aggregate, call, resource or authorization limits.
     pub fn load_with_request_limit(bytes:&[u8],config:RuntimeConfig,max_request_bytes:usize)->Result<Self,InitError>{
-        let started=Instant::now();
         if !(INPUT_MAX as usize..=INPUT_MAX_CONFIGURABLE as usize).contains(&max_request_bytes){
+            return Err(InitError::Configuration);
+        }
+        Self::load_checked(bytes,config,TransportLimits{max_request_bytes,max_reply_bytes:OUTPUT_MAX as usize})
+    }
+
+    /// Explicit transport configuration requires a matching negotiated ABI 2 guest.
+    pub fn load_with_transport_limits(bytes:&[u8],config:RuntimeConfig,limits:TransportLimits)->Result<Self,InitError>{
+        if config.guest.abi!=TRANSPORT_ABI{return Err(InitError::Configuration);}
+        Self::load_checked(bytes,config,limits)
+    }
+    fn load_checked(bytes:&[u8],config:RuntimeConfig,transport:TransportLimits)->Result<Self,InitError>{
+        let started=Instant::now();
+        let TransportLimits{max_request_bytes,max_reply_bytes}=transport;
+        let (req_max,reply_max)=if config.guest.abi==TRANSPORT_ABI{(MAX_REQUEST,MAX_REPLY)}
+            else{(INPUT_MAX_CONFIGURABLE,OUTPUT_MAX)};
+        if !(INPUT_MAX as usize..=req_max as usize).contains(&max_request_bytes)
+            ||!(OUTPUT_MAX as usize..=reply_max as usize).contains(&max_reply_bytes){
             return Err(InitError::Configuration);
         }
         let l=&config.limits;
@@ -219,16 +251,16 @@ impl Runtime{
             ||!(1..=64*1024*1024).contains(&l.max_exchange_bytes)||!(1..=64).contains(&l.max_json_depth)
             ||config.event_payload_bytes>OUTPUT_MAX as usize{return Err(InitError::Configuration);}
         let expected:Value=serde_json::from_str(INVENTORY).map_err(|_|InitError::GuestIdentity)?;
-        if config.guest.abi!=SOURCE_ABI||!hex(&config.guest.runtime_revision,40)
+        if !matches!(config.guest.abi,SOURCE_ABI|TRANSPORT_ABI)||!hex(&config.guest.runtime_revision,40)
             ||expected["forge"]["commit"].as_str()!=Some(config.guest.forge_revision.as_str())
             ||bytes.len()>80*1024*1024||sha(bytes)!=config.guest.sha256{
             return Err(InitError::GuestIdentity);
         }
-        let host=PythonHost::new(bytes,true).map_err(InitError::Module)?;
+        let host=if config.guest.abi==TRANSPORT_ABI{PythonHost::new_transport(bytes)}else{PythonHost::new(bytes,true)}.map_err(InitError::Module)?;
         Ok(Self{host,payload_bytes:config.event_payload_bytes,info:RuntimeInfo{
             version:env!("CARGO_PKG_VERSION"),guest:config.guest,limits:config.limits,
             max_source_bytes:MAX_SOURCE,max_result_bytes:MAX_RESULT,max_command_name_bytes:NAME_MAX as usize,
-            max_request_bytes,max_reply_bytes:OUTPUT_MAX as usize,
+            max_request_bytes,max_reply_bytes,
             memory_limit_bytes:MEMORY,fuel_limit:FUEL,load_duration:started.elapsed(),
         }})
     }
@@ -256,8 +288,8 @@ impl Runtime{
             t.fail(RunStatus::InvalidRequest,"Invalid source or correlation ID");
             return t.finish(None);
         }
-        let boundary=Boundary{trace:trace.clone(),failure:None,request_limit:self.info.max_request_bytes as u32};
-        let peer=HandlerPeer{handler,trace:trace.clone()};
+        let boundary=Boundary{trace:trace.clone(),failure:None,request_limit:self.info.max_request_bytes as u32,reply_limit:self.info.max_reply_bytes as u32};
+        let peer=HandlerPeer{handler,trace:trace.clone(),reply_limit:self.info.max_reply_bytes};
         let result=self.host.run(Input::Source(request.source.as_bytes()),boundary,peer);
         let mut t=trace.lock().unwrap();
         match result{
@@ -370,7 +402,7 @@ impl<E:EventSink> Trace<E>{
         }
     }
     fn terminal_call(&mut self,success:bool){
-        if let Some(active)=self.active.as_ref(){
+        if let Some(active)=self.active.as_mut(){
             let kind=if success{EventKind::CommandResponse}else{match self.first{
                 Some(RunStatus::Denied)=>EventKind::CommandDenied,
                 Some(RunStatus::Timeout)=>EventKind::CommandTimeout,
@@ -379,7 +411,7 @@ impl<E:EventSink> Trace<E>{
             let details=json!({"duration_us":micros(active.started.elapsed()),
                 "request_bytes":active.request_bytes,"response_bytes":active.response_bytes,
                 "rejection":active.rejection,"status":if success{"delivered"}else{self.first.unwrap_or(RunStatus::InternalError).as_str()}});
-            let payload=active.response_payload.clone();
+            let payload=active.response_payload.take();
             self.emit(kind,details,payload.as_ref(),false);
         }
         self.active=None;
@@ -409,10 +441,11 @@ impl<E:EventSink> Trace<E>{
     }
 }
 
-struct Boundary<E>{trace:Arc<Mutex<Trace<E>>>,failure:Option<Failure>,request_limit:u32}
+struct Boundary<E>{trace:Arc<Mutex<Trace<E>>>,failure:Option<Failure>,request_limit:u32,reply_limit:u32}
 impl<E:EventSink> Transaction for Boundary<E>{
     type Command=CommandRequest;
     fn request_limit(&self)->u32{self.request_limit}
+    fn reply_limit(&self)->u32{self.reply_limit}
     fn failure(&self)->Option<Failure>{self.failure}
     fn attempt(&mut self,declared:DeclaredCall){
         let mut t=self.trace.lock().unwrap();
@@ -493,7 +526,7 @@ impl<E:EventSink> Transaction for Boundary<E>{
     fn timeout(&self)->Duration{self.trace.lock().unwrap().remaining()}
 }
 
-struct HandlerPeer<H,E>{handler:H,trace:Arc<Mutex<Trace<E>>>}
+struct HandlerPeer<H,E>{handler:H,trace:Arc<Mutex<Trace<E>>>,reply_limit:usize}
 impl<H:CommandHandler,E:EventSink> Peer<CommandRequest> for HandlerPeer<H,E>{
     fn call(&mut self,command:CommandRequest,_:Duration)->Result<Vec<u8>,Failure>{
         let ctx={
@@ -509,7 +542,7 @@ impl<H:CommandHandler,E:EventSink> Peer<CommandRequest> for HandlerPeer<H,E>{
         t.metrics.handler_time+=started.elapsed();
         if t.remaining().is_zero(){t.fail(RunStatus::Timeout,"Handler exceeded deadline");return Err(Failure::Timeout);}
         match result{
-            Ok(Ok(reply))=>match bounded_json(&reply,OUTPUT_MAX as usize){
+            Ok(Ok(reply))=>match bounded_json(&reply,self.reply_limit){
                 Ok(raw)=>Ok(raw),
                 Err(_)=>{t.mark_rejection("reply_serialization_limit");
                     t.fail(RunStatus::LimitExceeded,"Reply exceeds transport bound");Err(Failure::Quota)}
@@ -619,8 +652,8 @@ mod tests{
                 (func (export "run") (result i32) {program}))"#)).unwrap();
             let events=Capture(Arc::new(Mutex::new(Vec::new())));
             let trace=Arc::new(Mutex::new(Trace::new(Some(name.into()),RunLimits::default(),0,events.clone())));
-            let policy=Boundary{trace:trace.clone(),failure:None,request_limit:4096};
-            let peer=HandlerPeer{handler:Echo(reply_size),trace:trace.clone()};
+            let policy=Boundary{trace:trace.clone(),failure:None,request_limit:4096,reply_limit:65536};
+            let peer=HandlerPeer{handler:Echo(reply_size),trace:trace.clone(),reply_limit:65536};
             let mut store=Store::new(&engine,State::new(policy,peer,StoreLimitsBuilder::new().memory_size(65536).build()));
             store.limiter(|s|&mut s.limits);
             let instance=linker.instantiate(&mut store,&module).unwrap();

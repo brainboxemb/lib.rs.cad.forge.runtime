@@ -1,6 +1,6 @@
 //! Shared isolated VM lifecycle and bounded named ABI. No CAD command semantics.
 use crate::staged_contract::Failure;
-use crate::named_callback::{read_call_with_limit,BoundaryError,INPUT_MAX,OUTPUT_MAX};
+use crate::named_callback::{read_call_with_limits,BoundaryError,INPUT_MAX,OUTPUT_MAX};
 use serde_json::Value;
 use std::{sync::mpsc,thread,time::Duration};
 use wasmtime::{Caller,Config,Engine,ExternType,Linker,Module,Store,StoreLimits,StoreLimitsBuilder,ValType};
@@ -12,6 +12,7 @@ pub(crate) const TIMEOUT:Duration=Duration::from_secs(15);
 pub(crate) const EXPORTS:[&str;4]=["forge_fixed_fixture","forge_fixed_result_len","forge_fixed_result_ptr","memory"];
 pub(crate) const SOURCE_EXPORTS:[&str;5]=["forge_fixed_result_len","forge_fixed_result_ptr","forge_source_prepare","forge_source_run","memory"];
 pub(crate) const MAX_SOURCE:usize=64*1024;
+const TRANSPORT_EXPORTS:[&str;6]=["forge_fixed_result_len","forge_fixed_result_ptr","forge_source_prepare","forge_source_run","forge_transport_configure","memory"];
 
 
 pub trait Peer<C>:'static{
@@ -34,6 +35,7 @@ pub(crate) trait Transaction:'static{
     fn engine_finished(&mut self,successful:bool)->Result<(),Failure>;
     fn abort(&mut self,reason:Failure);
     fn request_limit(&self)->u32{INPUT_MAX}
+    fn reply_limit(&self)->u32{OUTPUT_MAX}
     fn attempt(&mut self,_declared:DeclaredCall){}
     fn reject(&mut self,reason:Failure,_category:&'static str){self.abort(reason)}
     fn blocked(&mut self){}
@@ -64,10 +66,11 @@ where T:Transaction,P:Peer<T::Command>{
     let state=caller.data_mut();
     state.attempts=state.attempts.saturating_add(1);
     let limit=state.policy.request_limit();
+    let reply_limit=state.policy.reply_limit();
     state.policy.attempt(DeclaredCall{name_bytes:name_len,request_bytes:len,reply_capacity_bytes:cap,request_limit_bytes:limit});
     if state.policy.failure().is_some(){state.policy.blocked();return -1;}
     let Some(mem)=caller.get_export("memory").and_then(|e|e.into_memory())else{return deny(&mut caller,Failure::Policy,"missing_memory");};
-    let (name,bytes,output)=match read_call_with_limit(mem.data(&caller),name,name_len,ptr,len,out,cap,limit){
+    let (name,bytes,output)=match read_call_with_limits(mem.data(&caller),name,name_len,ptr,len,out,cap,limit,reply_limit){
         Ok(request)=>(request.name.to_owned(),request.args.to_vec(),request.output),
         Err(BoundaryError::Quota)=>return deny(&mut caller,Failure::Quota,"boundary_quota"),
         Err(BoundaryError::Range)=>return deny(&mut caller,Failure::Policy,"boundary_range"),
@@ -81,7 +84,7 @@ where T:Transaction,P:Peer<T::Command>{
         Ok(value)=>value,
         Err(reason)=>{let _=state.policy.complete(Err(reason));return -1;}
     };
-    if reply.len()>cap as usize||reply.len()>OUTPUT_MAX as usize{
+    if reply.len()>cap as usize||reply.len()>reply_limit as usize{
         return deny(&mut caller,Failure::Quota,"reply_capacity");
     }
     if state.policy.complete(Ok(&reply)).is_err(){return -1;}
@@ -106,7 +109,7 @@ pub fn check_import(module:&Module)->Result<(),String>{
 }
 
 
-pub(crate) struct PythonHost{engine:Engine,module:Module}
+pub(crate) struct PythonHost{engine:Engine,module:Module,transport_abi:bool}
 #[derive(Clone,Copy)]
 pub(crate) enum Input<'a>{Fixed(u32),Source(&'a [u8])}
 pub struct Execution<P,T>{
@@ -119,6 +122,12 @@ pub struct Execution<P,T>{
 }
 impl PythonHost{
     pub(crate) fn new(bytes:&[u8],source_input:bool)->Result<Self,String>{
+        Self::new_with_abi(bytes,source_input,false)
+    }
+    pub(crate) fn new_transport(bytes:&[u8])->Result<Self,String>{
+        Self::new_with_abi(bytes,true,true)
+    }
+    fn new_with_abi(bytes:&[u8],source_input:bool,transport_abi:bool)->Result<Self,String>{
         if bytes.len()>80*1024*1024{return Err("Fixed module exceeds build bound".into());}
         let mut cfg=Config::new();
         cfg.consume_fuel(true).epoch_interruption(true).max_wasm_stack(16*1024*1024)
@@ -133,6 +142,7 @@ impl PythonHost{
                 ("memory",ExternType::Memory(mem))=>!mem.is_64()&&!mem.is_shared()&&mem.maximum().is_some_and(|p|p<=4096),
                 ("forge_fixed_fixture",ExternType::Func(f)) if !source_input=>signature(&f,2),
                 ("forge_source_prepare"|"forge_source_run",ExternType::Func(f)) if source_input=>signature(&f,1),
+                ("forge_transport_configure",ExternType::Func(f)) if transport_abi=>signature(&f,1),
                 ("forge_fixed_result_len"|"forge_fixed_result_ptr",ExternType::Func(f))=>signature(&f,0),
                 _=>false,
             };
@@ -140,9 +150,9 @@ impl PythonHost{
             names.push(name.to_owned());
         }
         names.sort();
-        let expected:&[&str]=if source_input{&SOURCE_EXPORTS}else{&EXPORTS};
+        let expected:&[&str]=if transport_abi{&TRANSPORT_EXPORTS}else if source_input{&SOURCE_EXPORTS}else{&EXPORTS};
         if names!=expected{return Err("Incomplete Python export inventory".into());}
-        Ok(Self{engine,module})
+        Ok(Self{engine,module,transport_abi})
     }
 
     /// Execute a fresh guest. This records the actual engine outcome on the
@@ -167,6 +177,13 @@ impl PythonHost{
         let guest=watchdog(&self.engine,timeout,||->Result<Value,String>{
             store.data_mut().policy.phase("guest.instantiate");
             let instance=linker.instantiate(&mut store,&self.module).map_err(string)?;
+            if self.transport_abi{
+                let configure=instance.get_typed_func::<u32,u32>(&mut store,"forge_transport_configure").map_err(string)?;
+                let cap=store.data().policy.reply_limit();
+                if configure.call(&mut store,cap).map_err(string)?!=0||configure.call(&mut store,cap).map_err(string)?!=1{
+                    return Err("Guest transport configuration failed or accepted reuse".into());
+                }
+            }
             let ptr=instance.get_typed_func::<(),u32>(&mut store,"forge_fixed_result_ptr").map_err(string)?;
             let len=instance.get_typed_func::<(),u32>(&mut store,"forge_fixed_result_len").map_err(string)?;
             let mut seed=0;

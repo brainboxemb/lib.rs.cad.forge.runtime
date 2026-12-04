@@ -18,6 +18,11 @@ mod source_input;
 mod syntax;
 #[cfg(feature = "staged-callback")]
 mod staged_guest;
+#[cfg(feature = "large-payload")]
+#[path="../../../src/transport_limits.rs"]
+mod transport_limits;
+#[cfg(feature = "large-payload")]
+mod transport_config;
 
 thread_local! {
     static USED: Cell<bool> = const { Cell::new(false) };

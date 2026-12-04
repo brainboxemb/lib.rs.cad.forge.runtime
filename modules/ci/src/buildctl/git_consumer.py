@@ -20,6 +20,7 @@ def main():
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument("--replay", action="store_true")
     modes.add_argument("--payload-audit", action="store_true")
+    modes.add_argument("--large-payload", action="store_true")
     args = parser.parse_args()
     revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     lock = ROOT / "Cargo.lock"
@@ -47,7 +48,7 @@ def main():
         with tempfile.TemporaryDirectory(prefix="forge-consumer-") as directory:
             consumer = Path(directory)
             (consumer / "src").mkdir()
-            for file in ("main.rs", "execution.rs", "replay.rs", "payload.rs"):
+            for file in ("main.rs", "execution.rs", "replay.rs", "payload.rs", "large_payload.rs"):
                 shutil.copyfile(ROOT / "examples/git_consumer" / file, consumer / "src" / file)
             (consumer / "Cargo.toml").write_text(_manifest(ROOT.as_uri(), revision), encoding="utf-8")
             consumer_lock = consumer / "Cargo.lock"
@@ -80,18 +81,28 @@ def main():
                 replay_report.unlink(missing_ok=True)
                 fixture_data = prepare(ROOT, fixture_input)
                 command.extend(("replay", str(fixture_input), str(replay_report)))
-            if args.payload_audit:
+            if args.payload_audit or args.large_payload:
                 from .payload_audit import prepare as prepare_payload, verify_report as verify_payload
                 payload_input = OUT / "catalog-payload-audit.json"
                 payload_report = OUT / "payload-boundary.json"
                 payload_report.unlink(missing_ok=True)
                 payload_data = prepare_payload(ROOT, payload_input)
-                command.extend(("payload", str(payload_input), str(payload_report)))
-            subprocess.run(command, cwd=consumer, env=env, check=True, timeout=600 if args.replay or args.payload_audit else 300)
+                if args.large_payload:
+                    from .large_payload import prepare as prepare_large, verify as verify_large
+                    large_manifest, large_identity, large_fixtures = prepare_large()
+                    large_report = OUT / "large-payload-candidate.json"
+                    large_report.unlink(missing_ok=True)
+                    command.extend(("large",str(large_manifest),str(large_report)))
+                else:
+                    command.extend(("payload", str(payload_input), str(payload_report)))
+            subprocess.run(command, cwd=consumer, env=env, check=True, timeout=900 if args.large_payload else 600 if args.replay or args.payload_audit else 300)
             verify_execution(json.loads(execution_report.read_text(encoding="utf-8")), execution["identity"]["sha256"])
             if args.replay:
                 verify_report(json.loads(replay_report.read_text(encoding="utf-8")), fixture_data, execution["identity"])
-            if args.payload_audit:
+            if args.large_payload:
+                verify_large(json.loads(large_report.read_text(encoding="utf-8")),large_identity,large_fixtures)
+                verify_execution(json.loads((OUT / "large-v2-single-source.json").read_text(encoding="utf-8")),large_identity["sha256"])
+            if args.payload_audit or args.large_payload:
                 verify_payload(json.loads(payload_report.read_text(encoding="utf-8")), payload_data, execution["identity"])
             if consumer_lock.read_bytes() != resolved:
                 raise RuntimeError("Locked consumer build modified its own lock")
