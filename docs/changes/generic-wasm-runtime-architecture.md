@@ -26,11 +26,59 @@ a separate modeling API, CAD engine or production execution route.
 | experiments/wasmtime-probe/src/bin/validation_worker.rs | Temporary standalone validation executable, separate from root runtime crate to avoid consumer lock change (Runtime #59). |
 | Remote src/native.rs | Existing StagingHost implements generic named callback, but uses broad prefixes and exclusions for trusted local execution; not a safe untrusted capability policy. |
 | Forge DEV change 0063 (default-branch commit 5c6e276a) | EmbeddedConnector is already designed to share native command callback semantics with WIT, no artificial MCP negotiation or duplicated model policy. |
-| SolidCraft plugin docs/architecture.md | Target is single WASM component and host-owned command permissions and transactions. Exact current WIT/component sources still require verification. |
+| SolidCraft plugin docs/architecture.md | Target is single WASM component and host-owned command permissions and transactions. Actual pinned plugin candidate WIT and bridge inspected below; current production parity remains unqualified. |
 
 All existing successful Box, parameter and hole experiments are valuable
 qualification evidence. Their limitations must not define the product's
 modeling feature set.
+
+## Verified backend command contracts and plugin bridge
+
+The existing CAD reference repository already contains exactly the required
+backend-version evidence. No need to invent a new modeling contract.
+
+Source: brainboxemb/tool.cad.reference main,
+reference/solidcraft/versions/0.54.1/{SOURCE.md,DESCRIBE_SOURCE.json,commands.json,describe/}.
+SolidCraft upstream c8cf30aafdb524964e11f46a48bc2ccd4009da0f, runtime v0.3.11,
+CLI 0.54.1, two matching engine.describe reads, registry SHA-256
+1883398767850a3cfd8c38bae09bff0e0b8bc5ab0efea8e1d418f2f71f79ea57.
+1,028 registered commands; 963 typed input and 961 typed output schemas.
+These are native metadata, not permission grants or geometry acceptance.
+
+Directly inspected describe records:
+
+| Command | Input/output schema | Consequence for policy |
+| --- | --- | --- |
+| solid.box | typed / typed | LengthExpr accepts numbers or expressions; one command covers literal and parametric cases. |
+| parameters.add | typed / typed | expression or value, name/unit; references and ownership remain policy checks. |
+| sketch.create | typed / typed | Existing schema covers plane/face placement. |
+| solid.extrude | typed / typed | Existing schema covers multiple extrude forms. |
+| inspect.measure | typed / typed | Output schema is not a complete normalized measurement/publication proof. |
+| solid.hole | null / null | Registry has detailed parameter contract, but no typed schema. Deny until explicit reviewed supplemental schema/validator; do not make a new runtime geometry mode. |
+| view.pick | typed / typed | Schema includes pixel/cloud inputs; scope to approved world rays and staged bodies. |
+| component.insert_design | typed / typed | Contains path/document inputs. Schema-valid is not necessarily allowed; keep denied in isolated model execution. |
+
+Pin exact reference provenance and selected schema bytes by immutable
+revision/hash before integration. Use the existing native schema as a
+structural-validation input where complete. Add a separate, reviewed
+capability manifest with allowed operations, stricter bounds and
+reference/ownership/side-effect policy. Do not copy all 1,028 commands
+into the runtime as executable functions or allow a command just because
+its metadata exists. Missing schemas are explicit gaps, not permission
+to pass arbitrary data. Supplemental validators must be narrowly scoped
+and independently tested; native CAD retains geometry semantics.
+
+Plugin contract verified at plugin PR #6 head
+eb252fd20de12728c3e2a95645f8c8e239900ed3, plugin/wit/plugin.wit:
+craft:plugin@0.2.0 defines commands.run(command: string, args: json)
+-> result<json, plugin-error> and explicitly treats app command schemas as
+data. probe/src/runtime.rs::_forge_host.call already invokes this named
+bridge. The current candidate is older Forge S39 / SolidCraft 0.50.0, not
+evidence of parity with current S77 / 0.54.1. The WIT world also exposes
+other interfaces (files, storage, clock etc.); the Python bridge must not
+expose ambient capabilities to authored scripts. The plugin host owns its
+manifest/command permissions and transaction. Verify new-version actual
+WIT/import and capability behavior separately.
 
 ## Proposed boundaries
 
@@ -121,13 +169,7 @@ containment needs separate analysis before removing process isolation.
 
 ## Open evidence / decisions
 
-- Verify authoritative command-schema source for SolidCraft 0.54.1 and
-  exact runtime Forge revision; the existing trusted native prefix allowlist
-  is not sufficient. Determine which operations require explicit custom
-  validators.
-- Inspect current plugin WIT and source at an accessible immutable revision;
-  the README and architectural contract were readable, candidate WIT paths
-  were not. Do not claim plugin parity.
+- The 0.54.1 schema source and older plugin WIT candidate are verified above. Pin the exact reference revision and selected records, inventory the actual Forge-emitted commands, identify incomplete schemas and review explicit capability rules. Do not claim current plugin parity until a new qualified WIT consumer exists.
 - Measure library-linked host size, compile/startup time, peak memory,
   failure recovery and crash/abort impact vs standalone worker. WASM
   does not protect the UI from a native Wasmtime process crash.
