@@ -12,11 +12,10 @@ from .release_inventory import ROOT, inventory, MANIFESTS
 GRAPHS = (
     ("native-core", MANIFESTS[0], (), "host"),
     ("native-interpreter", MANIFESTS[0], ("interpreter",), "host"),
-    ("wasm-bootstrap", MANIFESTS[1], (), "wasm32-unknown-unknown"),
-    ("wasm-validation", MANIFESTS[2], ("source-input",), "wasm32-unknown-unknown"),
-    ("wasm-staging", MANIFESTS[2], ("staged-callback", "source-input"), "wasm32-unknown-unknown"),
-    ("wasmtime-validation", MANIFESTS[3], ("validation-worker",), "host"),
-    ("wasmtime-staging", MANIFESTS[3], ("staged-abi",), "host"),
+    ("wasm-validation", MANIFESTS[1], ("source-input",), "wasm32-unknown-unknown"),
+    ("wasm-staging", MANIFESTS[1], ("staged-callback", "source-input"), "wasm32-unknown-unknown"),
+    ("wasmtime-validation", MANIFESTS[2], ("validation-worker",), "host"),
+    ("wasmtime-staging", MANIFESTS[2], ("staged-abi",), "host"),
 )
 MAX_NOTICE_BYTES = 1024 * 1024
 

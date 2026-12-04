@@ -4,6 +4,6 @@
 /build/
 __pycache__/
 
-/experiments/wasm-forge-fixtures/src/frozen/
-/experiments/wasm-forge-fixtures/src/fixtures/
-/experiments/*/target/
+/crates/forge-runtime-guest/src/frozen/
+/crates/forge-runtime-guest/src/fixtures/
+/crates/*/target/

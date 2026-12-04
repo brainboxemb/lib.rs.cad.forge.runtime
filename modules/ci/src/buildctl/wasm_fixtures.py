@@ -6,11 +6,11 @@ import resource
 from .generated import sync_tree
 import subprocess
 
-from .wasm_bootstrap import ROOT, OUT, TARGET, bootstrap_lock, metadata, forge_guest_environment
+from .guest_build import ROOT, OUT, TARGET, bootstrap_lock, metadata, forge_guest_environment
 from .wasm_exports import restrict_exports
 from .wasm_diagnostics import cases as diagnostic_cases
 
-PROBE = ROOT / "experiments" / "wasm-forge-fixtures"
+PROBE = ROOT / "crates" / "forge-runtime-guest"
 PREFIX = "wasm-forge"
 TARGET_DIR = ROOT / ".cache" / "wasm-forge-target"
 

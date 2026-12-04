@@ -1,5 +1,0 @@
-# Fixed-source WASM feasibility probe
-
-This standalone experimental crate has no caller-provided Python, CAD operations, WASI imports, or production sandbox API. It builds with its committed separate lock and the exact native RustPython VM/compiler pin. From the repository root, run `python modules/ci/run.py --profile wasm-probe` on Linux with the configured Rust toolchain, Node and Python build requirements. The probe installs the `wasm32-unknown-unknown` Rust target, builds --locked, checks imports/exports and invokes only the fixed fixture in two fresh instances with trusted random seeds. Evidence goes in build/. The `wasm-lock` profile is a one-time initial dependency bootstrap and must refuse when the separate lock already exists. Never regenerate the native lock or use this as a fallback for arbitrary source.
-
-Qualification: 47061192143 (fixed-source only), evidence 15696674073. Node is a feasibility runner, not production Wasmtime. See docs/changes/0008-wasm-fixed-bootstrap.md and docs/plan.md for exact evidence and remaining gates.

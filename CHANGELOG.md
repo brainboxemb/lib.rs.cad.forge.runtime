@@ -24,6 +24,7 @@ All notable changes to the shared Forge runtime are recorded here. No published 
 - Isolated fixed-source WASM bootstrap and 32-case Forge Step0056 IR parity experiment (#22, #24). Separate locks and explicit profiles; no production sandbox or arbitrary source execution.
 
 ### Changed
+- Retire the obsolete standalone WASM bootstrap and relocate active guest/host crates under crates/ without changing their package names, ABI or retained locks (#95).
 - Freeze Forge DEV Step0077, retaining existing fixture blobs and adding eight qualified upstream models; experimental native/WASM gates passed, consumer migration remains separate (#54).
 - Experimental zero-import WASM syntax-only check: compile authored Python without executing it, report compiler diagnostics separately from Forge model evaluation (#55).
 - Extract the zero-import source validator as a reusable serial Wasmtime host interface (#55).

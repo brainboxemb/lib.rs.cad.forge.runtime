@@ -12,9 +12,8 @@ from .wasm_exports import SOURCE_CHECK_ABI
 ROOT = Path(__file__).resolve().parents[4]
 MANIFESTS = (
     "Cargo.toml",
-    "experiments/wasm-bootstrap/Cargo.toml",
-    "experiments/wasm-forge-fixtures/Cargo.toml",
-    "experiments/wasmtime-probe/Cargo.toml",
+    "crates/forge-runtime-guest/Cargo.toml",
+    "crates/forge-runtime-host/Cargo.toml",
 )
 INPUTS = (
     "runtime/sources.json", "patches/rustpython/portable.json",

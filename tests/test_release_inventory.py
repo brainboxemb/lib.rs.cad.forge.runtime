@@ -26,7 +26,7 @@ class ReleaseInventoryTests(unittest.TestCase):
                 for name in ("rustpython-vm", "rustpython-stdlib"):
                     data[lock] += (f'[[package]]\nname="{name}"\nversion="0.6.1"\n'
                                    f'source="git+https://example.invalid/python#{"b"*40}"\n').encode()
-            if i == 3:
+            if i == 2:
                 data[lock] += b'[[package]]\nname="wasmtime"\nversion="48.0.10"\nsource="registry+https://example.invalid"\nchecksum="abc"\n'
         return data
 
@@ -35,7 +35,7 @@ class ReleaseInventoryTests(unittest.TestCase):
         first = describe("c"*40, data.__getitem__)
         self.assertEqual(first, describe("c"*40, data.__getitem__))
         self.assertEqual(first["runtime_revision"], "c"*40)
-        self.assertEqual(len(first["workspaces"]), 4)
+        self.assertEqual(len(first["workspaces"]), 3)
         self.assertEqual(first["wasmtime"]["version"], "48.0.10")
         self.assertEqual(first["rustpython"]["rustpython-vm"]["version"], "0.6.1")
         self.assertEqual(first["forge_license_status"]["license"], "UNKNOWN")

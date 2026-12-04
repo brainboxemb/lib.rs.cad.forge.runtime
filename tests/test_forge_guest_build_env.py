@@ -3,7 +3,7 @@ from pathlib import Path
 import unittest
 from unittest.mock import patch
 
-from buildctl.wasm_bootstrap import forge_guest_environment
+from buildctl.guest_build import forge_guest_environment
 
 
 class GuestBuildEnvironmentTests(unittest.TestCase):

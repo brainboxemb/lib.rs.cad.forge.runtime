@@ -51,6 +51,8 @@ Runtime-local sequential IDs, independent of GitHub issue/PR and Forge DEV step 
 | [0045-default-branch-cache](0045-default-branch-cache.md) | [Issue #90](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/issues/90); [PR #93](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/pull/93) | — |
 | [0046-local-example-build-cache](0046-local-example-build-cache.md) | [Issue #90](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/issues/90); [PR #93](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/pull/93) | — |
 | [0047-preserve-frozen-source-mtimes](0047-preserve-frozen-source-mtimes.md) | [Issue #90](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/issues/90); [PR #94](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/pull/94) | — |
+| [0048-rust-repository-standard](0048-rust-repository-standard.md) | [Issue #95](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/issues/95); [PR #96](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/pull/96) | — |
+| [0049-regular-runtime-crates](0049-regular-runtime-crates.md) | [Issue #95](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/issues/95); [PR #96](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/pull/96) | — |
 
 ## Legacy work without an individual change file
 

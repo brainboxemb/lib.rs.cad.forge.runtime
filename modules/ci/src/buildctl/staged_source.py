@@ -6,7 +6,7 @@ from .generated import sync_tree
 import subprocess
 
 from .staged_python import ROOT, OUT, TARGET, GUEST, HOST, GUEST_TARGET, HOST_TARGET
-from .wasm_bootstrap import forge_guest_environment
+from .guest_build import forge_guest_environment
 from .wasm_exports import SOURCE_ABI, restrict_exports
 
 

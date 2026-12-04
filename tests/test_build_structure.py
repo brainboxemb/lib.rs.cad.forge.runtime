@@ -79,8 +79,8 @@ class StructureTests(unittest.TestCase):
         self.assertEqual(build["cache_paths"], [])
         self.assertEqual(build["shared_input_paths"], [".cache/python-sources"])
         self.assertEqual(len(build["shared_input_key"]), 64)
-        self.assertIn("experiments/wasm-forge-fixtures -> ../../.cache/wasm-forge-target", build["rust_workspaces"])
-        self.assertIn("experiments/wasmtime-probe -> ../../.cache/wasmtime-probe-target", build["rust_workspaces"])
+        self.assertIn("crates/forge-runtime-guest -> ../../.cache/wasm-forge-target", build["rust_workspaces"])
+        self.assertIn("crates/forge-runtime-host -> ../../.cache/wasmtime-probe-target", build["rust_workspaces"])
         self.assertNotIn(".cache", build["cache_paths"])
         self.assertIn("wasmtime-resource-build", config["profiles"][config["extended_profile"]]["actions"])
 
