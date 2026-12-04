@@ -54,7 +54,8 @@ fn main() -> Result<(), String> {
             match (mode.as_deref(), input, output) {
                 (Some("replay"), Some(input), Some(output)) => replay::qualify(execution_guest.into(), identity.into(), input.into(), output.into()),
                 (Some("payload"), Some(input), Some(output)) => payload::qualify(execution_guest.into(), identity.into(), input.into(), output.into()),
-                (Some("project"), Some(_), Some(_)) => Ok(()),
+                (Some("project"), Some(input), Some(output)) => execution::qualify_project(
+                    execution_guest.into(),identity.into(),input.into(),output.into()),
                 (None, None, None) => Ok(()),
                 _ => Err("Replay requires input and evidence paths".into()),
             }
