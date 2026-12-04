@@ -1,0 +1,30 @@
+name: Exact main negotiated transport qualification (temporary)
+on:
+  push:
+    branches: [issue/137-exact-main-qualification]
+permissions:
+  contents: read
+jobs:
+  qualify:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: cba321056119d493fd95ad249687ad9256bccf7d
+          persist-credentials: false
+      - name: Confirm exact main checkout
+        shell: bash
+        run: test "$(git rev-parse HEAD)" = "cba321056119d493fd95ad249687ad9256bccf7d"
+      - uses: ./.github/actions/build
+        with:
+          profile: large-payload-platform
+          target: ${{ matrix.os }}
+      - name: Confirm exact host and both guest identities
+        shell: bash
+        run: |
+          python -c "import json; from pathlib import Path; p=Path('build'); rev='cba321056119d493fd95ad249687ad9256bccf7d'; read=lambda n:json.loads((p/n).read_text(encoding='utf-8')); a=read('execution-guest.json')['identity']; b=read('execution-guest-v2.json')['identity']; c=read('git-consumer.json'); d=read('execution-consumer.json'); e=read('large-v2-single-source.json'); f=read('large-payload-candidate.json'); assert a['abi']==1 and b['abi']==2 and a['runtime_revision']==b['runtime_revision']==c['runtime_revision']==f['runtime_revision']==rev; assert a['sha256']==d['guest_sha256'] and b['sha256']==e['guest_sha256']==f['guest_sha256']; assert c['result']==d['result']==e['result']=='passed'; assert len(f['cases'])==12 and all(row['integrity_verified'] for row in f['cases'][5:]); assert f['buffer_reuse']['delivered']==128 and f['buffer_reuse']['integrity_verified'] and f['recovery']; print('Exact main ABI 1 and ABI 2 qualification:',rev,a['sha256'],b['sha256'])"
