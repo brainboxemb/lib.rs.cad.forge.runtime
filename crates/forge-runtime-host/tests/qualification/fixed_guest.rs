@@ -6,6 +6,14 @@ use wasmtime::{Config,Engine,ExternType,Instance,Module,Store,StoreLimits,Trap};
 
 fn main() {
     let args: Vec<_> = std::env::args_os().skip(1).collect();
+    if args.len()==3 && args[0]=="--compare-compiler" {
+        let result=thread::Builder::new().name("parallel-compiler-benchmark".into())
+            .stack_size(32*1024*1024).spawn(move||{
+                compare_compiler(Path::new(&args[1]),Path::new(&args[2]))
+            }).unwrap().join().unwrap();
+        if let Err(message)=result { eprintln!("{message}"); std::process::exit(1); }
+        return;
+    }
     let source_input=args.len()==4 && args[3]=="--source-input";
     let resources=args.len()==4 && args[3]=="--resources";
     let capabilities=resources || (args.len()==4 && args[3]=="--capabilities");
@@ -16,6 +24,40 @@ fn main() {
             else { run(Path::new(&args[0]), Path::new(&args[1]), Path::new(&args[2]), capabilities, resources) }
         }).unwrap().join().unwrap();
     if let Err(message) = result { eprintln!("{message}"); std::process::exit(1); }
+}
+
+fn compare_compiler(path:&Path,evidence_path:&Path)->Result<(),String>{
+    let bytes=fs::read(path).map_err(string)?;
+    if bytes.is_empty()||bytes.len()>80*1024*1024{return Err("Guest module size quota".into());}
+    let mut samples=Vec::new();
+    let expected=["forge_fixed_result_len","forge_fixed_result_ptr","forge_source_check",
+                  "forge_source_prepare","forge_source_run","memory"];
+    // ABBA order balances first-use and runner drift. Each sample has a new
+    // Engine and Module, no serialization/cache and no guest execution.
+    for parallel in [false,true,true,false] {
+        let mut config=Config::new();
+        config.consume_fuel(true).epoch_interruption(true).max_wasm_stack(STACK)
+            .async_stack_size(32*1024*1024).wasm_multi_memory(false).wasm_memory64(false)
+            .parallel_compilation(parallel);
+        let engine=Engine::new(&config).map_err(string)?;
+        let started=Instant::now();
+        let module=Module::new(&engine,&bytes).map_err(string)?;
+        let milliseconds=started.elapsed().as_millis();
+        let mut exports=module.exports().map(|export|export.name().to_owned()).collect::<Vec<_>>();
+        exports.sort();
+        if module.imports().next().is_some()||exports.iter().map(String::as_str).ne(expected) {
+            return Err("Unexpected zero-import source ABI in benchmark".into());
+        }
+        samples.push(json!({"parallel":parallel,"milliseconds":milliseconds}));
+        println!("Compiler comparison parallel={parallel}: {milliseconds} ms");
+        // Drop compiled machine code and engine before constructing the next.
+        drop(module);
+        drop(engine);
+    }
+    let report=json!({"result":"passed","scope":"trusted guest Module::new only, not CAD or release",
+        "guest_bytes":bytes.len(),"available_parallelism":thread::available_parallelism().map(|n|n.get()).ok(),
+        "samples":samples});
+    fs::write(evidence_path,serde_json::to_vec_pretty(&report).map_err(string)?).map_err(string)
 }
 
 fn run(module_path: &Path, reference_path: &Path, evidence_path: &Path, capabilities:bool, resources:bool) -> Result<(),String> {
