@@ -73,6 +73,8 @@ Runtime-local sequential IDs, independent of GitHub issue/PR and Forge DEV step 
 | [0067-request-limit](0067-request-limit.md) | [Issue #127](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/issues/127); [PR #130](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/pull/130) | — |
 | [0068-transport-diagnostics](0068-transport-diagnostics.md) | [Issue #131](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/issues/131); [PR #133](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/pull/133) | — |
 
+| [0070-exact-json-floats](0070-exact-json-floats.md) | [Issue #125](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/issues/125); [PR #139](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/pull/139) | — |
+
 ## Legacy work without an individual change file
 
 Before Change 0040, some accepted PRs had only issue, commit, test or log evidence. Do not invent historical change IDs for these or silently assign them to unrelated designs. Their evidence remains in [the historical log](../log.md) and their PRs:
