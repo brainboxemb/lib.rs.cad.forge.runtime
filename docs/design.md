@@ -1,0 +1,36 @@
+# Forge Runtime design
+
+Status: integrated experimental foundation; target architecture approved as a direction, not production execution. Detailed design and source audit: [Change 0039](changes/0039-generic-wasm-runtime-architecture.md).
+
+## Purpose
+Run one pinned Forge DEV modeling implementation through embedded RustPython. The runtime is not a CAD kernel. Forge owns Python modeling semantics and backend translation; CAD geometry remains in the external CAD engine.
+
+```text
+ForgeScript (human or Assistant)
+  -> RustPython + frozen Forge DEV
+  -> Forge IR
+  -> Forge backend / EmbeddedConnector
+  -> bounded named host command
+  -> capability policy / transaction adapter
+  -> SolidCraft engine
+```
+
+## Current implementation
+
+| Module | Responsibility |
+| --- | --- |
+| src/contract.rs | Transport-neutral Request, Host, errors |
+| src/interpreter.rs | Native compile/evaluate/execute, trusted source only |
+| python/_forge_runtime | Forge model runner and bounded output |
+| runtime/sources.json | Immutable Forge/stdlib source inventory |
+| experiments/wasm-forge-fixtures | WASM guest variants and fixture harness |
+| experiments/wasmtime-probe | Wasmtime policy, source validation, staging, temporary worker |
+| src/staged_*.rs | Experimental fixture-shaped policy; not target geometry implementation |
+
+Syntax checking compiles without executing authored code. IR validation evaluates model source in a bounded zero-import guest; it does not call CAD. CAD execution additionally requires explicit host command capabilities and transaction authorization. Guest/host transport validates memory, encoding, size and errors; policy validates command scope, arguments, references and side effects. Consumer owns session, rollback and publication. Native execution is not a sandbox.
+
+## Consumers
+
+Remote fetches an exact runtime revision into .deps/forge-runtime, prepares frozen sources, links the interpreter feature, and currently packages a separate validation worker from the same pin. See [Remote Cargo manifest](https://github.com/brainboxemb/tool.cad.forge.remote/blob/dev/Cargo.toml) and [runtime dependency build helper](https://github.com/brainboxemb/tool.cad.forge.remote/blob/dev/modules/ci/src/buildctl/runtime_dependency.py). The plugin has an older independent WASM/WIT implementation; shared version parity is pending.
+
+Target: one reusable Rust Wasmtime host library (static linking is sufficient for logical modularity), shared guest source and version identity, Remote MCP adapter and plugin WIT adapter. Direct linking versus separate process is a containment decision, not a modeling feature. Keep fixture and geometry verification in tests. See [Change 0037](changes/0037-named-wasm-callback.md) and [Change 0038](changes/0038-validation-guest-preparation.md).
