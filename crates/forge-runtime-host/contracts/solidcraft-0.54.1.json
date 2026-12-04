@@ -21,6 +21,12 @@
           "height": "length_ref",
           "center": "point"
         }
+      ],
+      "operations": [
+        "new",
+        "join",
+        "cut",
+        "intersect"
       ]
     },
     "solid.sphere": {
@@ -32,6 +38,12 @@
           "radius": "length_ref",
           "center": "point"
         }
+      ],
+      "operations": [
+        "new",
+        "join",
+        "cut",
+        "intersect"
       ]
     },
     "inspect.measure": {
@@ -51,6 +63,19 @@
           "name": "identifier",
           "expression": "length",
           "unit": "mm"
+        }
+      ]
+    },
+    "solid.combine": {
+      "effect": "consume_tool",
+      "blob": "f7d8ba96b8fb1cd26408232ec6b2275baa2a1160",
+      "bytes": 57063,
+      "variants": [
+        {
+          "operation": "boolean_operation",
+          "target": "owned_body",
+          "tools": "single_owned_tool",
+          "keep_tools": "false"
         }
       ]
     }

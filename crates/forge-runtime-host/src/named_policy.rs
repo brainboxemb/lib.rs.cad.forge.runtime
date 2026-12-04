@@ -11,7 +11,8 @@ pub const REGISTRY_SHA256:&str="1883398767850a3cfd8c38bae09bff0e0b8bc5ab0efea8e1
 pub const REFERENCE_REVISION:&str="b5633d4c4b6efdb476801b701d3f27d3c0b98a69";
 const MANIFEST:&str=include_str!("../contracts/solidcraft-0.54.1.json");
 const MAX_BODIES:usize=8;
-const MAX_CALLS:usize=MAX_PARAMETERS+MAX_BODIES+1;
+const MAX_MUTATIONS:usize=8;
+const MAX_CALLS:usize=MAX_PARAMETERS+MAX_BODIES+MAX_MUTATIONS+1;
 const MAX_TOTAL:usize=128*1024;
 const MAX_CALL:Duration=Duration::from_secs(5);
 const MAX_RUN:Duration=Duration::from_secs(15);
@@ -25,7 +26,7 @@ pub struct BackendIdentity{
 
 /// Reviewed effect class for peer-side result normalization, not a shape kind.
 #[derive(Clone,Copy,Debug,PartialEq,Eq)]
-pub enum CommandEffect{CreateBody,Measure,CreateParameter}
+pub enum CommandEffect{CreateBody,ModifyBody,ConsumeTool,Measure,CreateParameter}
 
 /// A named command approved by the host. Constructed only by the policy.
 #[derive(Debug)]
@@ -40,13 +41,15 @@ impl NamedCommand{
     pub fn effect(&self)->CommandEffect{self.effect}
 }
 
-enum Pending{Create(String),Measure,Parameter(LengthDeclaration)}
+enum Pending{Create(String),Modify{target:String,tool:Option<String>},Measure,Parameter(LengthDeclaration)}
 
 /// Shared lifecycle for all granted new-body commands. No shape modes.
 pub struct NamedTransaction{
     registry:Map<String,Value>,
     owned:BTreeSet<String>,
     parameters:ParameterTable,
+    created:usize,
+    mutations:usize,
     pending:Option<Pending>,
     started:Instant,
     call_started:Option<Instant>,
@@ -62,7 +65,7 @@ impl NamedTransaction{
             return Err(Failure::Policy);
         }
         let registry=parse_registry(MANIFEST.as_bytes()).ok_or(Failure::Policy)?;
-        Ok(Self{registry,owned:BTreeSet::new(),parameters:ParameterTable::default(),pending:None,started:Instant::now(),call_started:None,
+        Ok(Self{registry,owned:BTreeSet::new(),parameters:ParameterTable::default(),created:0,mutations:0,pending:None,started:Instant::now(),call_started:None,
             failure:None,measured:false,finished:false,bytes:0,calls:0})
     }
 
@@ -90,14 +93,27 @@ impl NamedTransaction{
                 Ok(declaration)=>Pending::Parameter(declaration),
                 Err(reason)=>return self.fail(reason),
             }
-        }else{
-            if self.owned.len()>=MAX_BODIES{return self.fail(Failure::Quota);}
+        }else if grant["effect"]=="consume_tool"{
+            if self.mutations>=MAX_MUTATIONS{return self.fail(Failure::Quota);}
+            let Some((target,tool))=consume_tool(&params,&self.owned) else{return self.fail(Failure::Policy);};
+            Pending::Modify{target:target.into(),tool:Some(tool.into())}
+        }else if params.get("operation").and_then(Value::as_str)==Some("new"){
+            if self.created>=MAX_BODIES{return self.fail(Failure::Quota);}
             let Some(body)=creation(grant,&params,&self.parameters) else{return self.fail(Failure::Policy);};
             if self.owned.contains(body){return self.fail(Failure::Policy);}
             Pending::Create(body.to_owned())
+        }else{
+            if self.mutations>=MAX_MUTATIONS{return self.fail(Failure::Quota);}
+            let Some(target)=mutation(grant,&params,&self.parameters,&self.owned) else{return self.fail(Failure::Policy);};
+            Pending::Modify{target:target.into(),tool:None}
         };
-        let effect=match &pending{Pending::Create(_)=>CommandEffect::CreateBody,Pending::Measure=>CommandEffect::Measure,
-            Pending::Parameter(_)=>CommandEffect::CreateParameter};
+        let effect=match &pending{
+            Pending::Create(_)=>CommandEffect::CreateBody,
+            Pending::Modify{tool:None,..}=>CommandEffect::ModifyBody,
+            Pending::Modify{tool:Some(_),..}=>CommandEffect::ConsumeTool,
+            Pending::Measure=>CommandEffect::Measure,
+            Pending::Parameter(_)=>CommandEffect::CreateParameter,
+        };
         self.pending=Some(pending);
         self.calls+=1;
         self.call_started=Some(Instant::now());
@@ -121,8 +137,17 @@ impl NamedTransaction{
             Pending::Create(body)=>{
                 let mut expected=self.owned.clone();
                 expected.insert(body.clone());
-                if !creation_reply(&reply,&expected,&body){return self.fail(Failure::Host);}
+                if !inventory_reply(&reply,&expected,&[&body],&[],&[]){return self.fail(Failure::Host);}
                 self.owned=expected;
+                self.created+=1;
+            },
+            Pending::Modify{target,tool}=>{
+                let mut expected=self.owned.clone();
+                let removed:Vec<&str>=tool.as_deref().into_iter().collect();
+                if let Some(tool)=&tool{expected.remove(tool);}
+                if !inventory_reply(&reply,&expected,&[],&[&target],&removed){return self.fail(Failure::Host);}
+                self.owned=expected;
+                self.mutations+=1;
             },
             Pending::Measure=>{
                 if !measurement_reply(&reply,&self.owned){return self.fail(Failure::Host);}
@@ -182,7 +207,8 @@ fn parse_registry(raw:&[u8])->Option<Map<String,Value>>{
         if name.is_empty()||name.len()>NAME_MAX as usize||!name.bytes().all(|b|
             b.is_ascii_lowercase()||b.is_ascii_digit()||matches!(b,b'.'|b'_'|b'-')){return None;}
         let grant=grant.as_object()?;
-        if grant.len()!=4{return None;}
+        let expected_keys=if grant.get("effect")?.as_str()?=="create_body"{5}else{4};
+        if grant.len()!=expected_keys{return None;}
         let blob=grant.get("blob")?.as_str()?;
         if blob.len()!=40||!blob.bytes().all(|b|b.is_ascii_digit()||(b'a'..=b'f').contains(&b)){
             return None;
@@ -200,13 +226,25 @@ fn parse_registry(raw:&[u8])->Option<Map<String,Value>>{
                     "name":"identifier","expression":"length","unit":"mm"
                 }){return None;}
             },
+            "consume_tool"=>{
+                if variants.len()!=1||variants[0]!=serde_json::json!({
+                    "operation":"boolean_operation","target":"owned_body",
+                    "tools":"single_owned_tool","keep_tools":"false"
+                }){return None;}
+            },
             "create_body"=>{
+                let operations=grant.get("operations")?.as_array()?;
+                if !operations.contains(&Value::String("new".into()))||operations.len()>4
+                    ||operations.iter().enumerate().any(|(i,op)|
+                        !matches!(op.as_str(),Some("new"|"join"|"cut"|"intersect"))||operations[..i].contains(op)){
+                    return None;
+                }
                 if variants.is_empty()||variants.len()>4{return None;}
                 for (i,variant) in variants.iter().enumerate(){
                     let fields=variant.as_object()?;
                     if fields.is_empty()||fields.len()>8||variants[..i].contains(variant){return None;}
                     for (field,kind) in fields{
-                        if !valid_name(field)||matches!(field.as_str(),"operation"|"body_name")
+                        if !valid_name(field)||matches!(field.as_str(),"operation"|"body_name"|"targets")
                             ||!matches!(kind.as_str(),Some("length"|"length_ref"|"point")){return None;}
                     }
                 }
@@ -218,10 +256,45 @@ fn parse_registry(raw:&[u8])->Option<Map<String,Value>>{
 }
 
 fn creation<'a>(grant:&Value,params:&'a Map<String,Value>,parameters:&ParameterTable)->Option<&'a str>{
-    if params.get("operation")?.as_str()? != "new"{return None;}
+    if params.get("operation")?.as_str()? != "new"||!operation_granted(grant,"new"){return None;}
     let body=params.get("body_name")?.as_str()?;
     if !valid_name(body){return None;}
-    grant["variants"].as_array()?.iter().any(|variant|{
+    primitive_fields(grant,params,parameters).then_some(body)
+}
+
+fn mutation<'a>(grant:&Value,params:&'a Map<String,Value>,parameters:&ParameterTable,owned:&BTreeSet<String>)->Option<&'a str>{
+    let operation=params.get("operation")?.as_str()?;
+    if !boolean_operation(operation)||!operation_granted(grant,operation){return None;}
+    let target=single_name(params.get("targets")?)?;
+    if !owned.contains(target){return None;}
+    primitive_fields(grant,params,parameters).then_some(target)
+}
+
+fn consume_tool<'a>(params:&'a Map<String,Value>,owned:&BTreeSet<String>)->Option<(&'a str,&'a str)>{
+    if params.len()!=4||!boolean_operation(params.get("operation")?.as_str()?)
+        ||params.get("keep_tools")?.as_bool()!=Some(false){return None;}
+    let target=params.get("target")?.as_str()?;
+    let tool=single_name(params.get("tools")?)?;
+    if target==tool||!owned.contains(target)||!owned.contains(tool){return None;}
+    Some((target,tool))
+}
+
+fn boolean_operation(operation:&str)->bool{
+    matches!(operation,"join"|"cut"|"intersect")
+}
+
+fn single_name(value:&Value)->Option<&str>{
+    let rows=value.as_array()?;
+    if rows.len()!=1{return None;}
+    rows[0].as_str().filter(|name|valid_name(name))
+}
+
+fn operation_granted(grant:&Value,operation:&str)->bool{
+    grant["operations"].as_array().is_some_and(|ops|ops.iter().any(|op|op.as_str()==Some(operation)))
+}
+
+fn primitive_fields(grant:&Value,params:&Map<String,Value>,parameters:&ParameterTable)->bool{
+    grant["variants"].as_array().is_some_and(|variants|variants.iter().any(|variant|{
         let Some(fields)=variant.as_object() else{return false;};
         params.len()==fields.len()+2&&fields.iter().all(|(key,kind)|{
             params.get(key).is_some_and(|v|match kind.as_str(){
@@ -231,7 +304,7 @@ fn creation<'a>(grant:&Value,params:&'a Map<String,Value>,parameters:&ParameterT
                 _=>false,
             })
         })
-    }).then_some(body)
+    }))
 }
 
 fn valid_name(name:&str)->bool{
@@ -256,12 +329,13 @@ fn names(value:&Value)->Option<BTreeSet<String>>{
     Some(set)
 }
 
-fn creation_reply(reply:&Map<String,Value>,expected:&BTreeSet<String>,created:&str)->bool{
-    // Normalized peer contract: the four actual body inventories, no hidden actions.
+fn inventory_reply(reply:&Map<String,Value>,expected:&BTreeSet<String>,created:&[&str],changed:&[&str],removed:&[&str])->bool{
+    // One generic observed transition; never infer inventories from the request.
+    let set=|rows:&[&str]|rows.iter().map(|name|(*name).to_owned()).collect::<BTreeSet<_>>();
     reply.len()==4&&reply.get("bodies").and_then(names).as_ref()==Some(expected)
-        &&reply.get("created_bodies").and_then(names)==Some(BTreeSet::from([created.to_owned()]))
-        &&reply.get("changed_bodies").and_then(names).is_some_and(|s|s.is_empty())
-        &&reply.get("removed_bodies").and_then(names).is_some_and(|s|s.is_empty())
+        &&reply.get("created_bodies").and_then(names)==Some(set(created))
+        &&reply.get("changed_bodies").and_then(names)==Some(set(changed))
+        &&reply.get("removed_bodies").and_then(names)==Some(set(removed))
 }
 
 fn measurement_reply(reply:&Map<String,Value>,owned:&BTreeSet<String>)->bool{
@@ -308,7 +382,7 @@ mod tests{
     fn registry_is_data_driven_and_unknown_rules_fail_closed(){
         let mut data:Value=serde_json::from_str(MANIFEST).unwrap();
         let original=parse_registry(MANIFEST.as_bytes()).unwrap();
-        assert_eq!(original.len(),4);
+        assert_eq!(original.len(),5);
         // Add a new command with an already supported field/effect contract;
         // the same validator operates on data, not a Rust shape dispatch.
         data["commands"]["solid.future"]=data["commands"]["solid.sphere"].clone();
@@ -404,6 +478,78 @@ mod tests{
             t.complete(Ok(ack.as_bytes())).unwrap();
         }
         assert!(matches!(t.begin("parameters.add",DECL),Err(Failure::Quota)));
+    }
+
+    #[test]
+    fn generic_mutation_and_consumption_track_only_owned_bodies(){
+        let mut t=transaction();
+        t.begin("solid.box",BOX).unwrap();
+        t.complete(Ok(&response("BoxBody",&["BoxBody"]))).unwrap();
+        t.begin("solid.sphere",SPHERE).unwrap();
+        t.complete(Ok(&response("Round",&["Round","BoxBody"]))).unwrap();
+        let cut=br#"{"radius":3,"center":[0,0,0],"targets":["BoxBody"],"operation":"cut"}"#;
+        let (cmd,_)=t.begin("solid.sphere",cut).unwrap();
+        assert_eq!(cmd.effect(),CommandEffect::ModifyBody);
+        let changed=json!({"bodies":["BoxBody","Round"],"created_bodies":[],"changed_bodies":["BoxBody"],"removed_bodies":[]});
+        t.complete(Ok(changed.to_string().as_bytes())).unwrap();
+        let (cmd,_)=t.begin("solid.combine",br#"{"operation":"join","target":"BoxBody","tools":["Round"],"keep_tools":false}"#).unwrap();
+        assert_eq!(cmd.effect(),CommandEffect::ConsumeTool);
+        let combined=json!({"bodies":["BoxBody"],"created_bodies":[],"changed_bodies":["BoxBody"],"removed_bodies":["Round"]});
+        t.complete(Ok(combined.to_string().as_bytes())).unwrap();
+        assert_eq!(t.bodies(),&BTreeSet::from(["BoxBody".to_owned()]));
+        assert_eq!(t.created,2);
+        assert_eq!(t.mutations,2);
+        t.begin("inspect.measure",b"{}").unwrap();
+        t.complete(Ok(&measure(&["BoxBody"]))).unwrap();
+        t.engine_finished(true).unwrap();
+        assert!(t.finished());
+    }
+
+    #[test]
+    fn foreign_selectors_ambiguous_replies_and_mutation_quotas_latch(){
+        fn ready()->NamedTransaction{
+            let mut t=transaction();
+            t.begin("solid.box",BOX).unwrap();
+            t.complete(Ok(&response("BoxBody",&["BoxBody"]))).unwrap();
+            t.begin("solid.sphere",SPHERE).unwrap();
+            t.complete(Ok(&response("Round",&["BoxBody","Round"]))).unwrap();
+            t
+        }
+        let cut=br#"{"radius":3,"center":[0,0,0],"targets":["BoxBody"],"operation":"cut"}"#;
+        let combine=br#"{"operation":"join","target":"BoxBody","tools":["Round"],"keep_tools":false}"#;
+        for (command,raw) in [
+            ("solid.sphere",br#"{"radius":3,"center":[0,0,0],"targets":["*"],"operation":"cut"}"#.as_slice()),
+            ("solid.sphere",br#"{"radius":3,"center":[0,0,0],"targets":["Foreign"],"operation":"cut"}"#),
+            ("solid.sphere",br#"{"radius":3,"center":[0,0,0],"targets":["BoxBody","Round"],"operation":"cut"}"#),
+            ("solid.sphere",br#"{"radius":3,"center":[0,0,0],"targets":["BoxBody"],"operation":"cut","participants":["*"]}"#),
+            ("solid.combine",br#"{"operation":"join","target":"BoxBody","tools":["BoxBody"],"keep_tools":false}"#),
+            ("solid.combine",br#"{"operation":"join","target":"BoxBody","tools":["Foreign"],"keep_tools":false}"#),
+            ("solid.combine",br#"{"operation":"join","target":"Foreign","tools":["Round"],"keep_tools":false}"#),
+            ("solid.combine",br#"{"operation":"join","target":"BoxBody","tools":["Round"],"keep_tools":true}"#),
+        ]{
+            let mut t=ready();
+            assert!(matches!(t.begin(command,raw),Err(Failure::Policy)));
+            assert!(matches!(t.begin("solid.sphere",cut),Err(Failure::Policy)));
+        }
+        for (command,request,reply) in [
+            ("solid.sphere",cut,json!({"bodies":["BoxBody","Round"],"created_bodies":[],"changed_bodies":["Round"],"removed_bodies":[]})),
+            ("solid.sphere",cut,json!({"bodies":["Round"],"created_bodies":[],"changed_bodies":[],"removed_bodies":["BoxBody"]})),
+            ("solid.sphere",cut,json!({"bodies":["BoxBody","Round"],"created_bodies":[],"changed_bodies":[],"removed_bodies":[]})),
+            ("solid.combine",combine,json!({"bodies":["BoxBody","Round"],"created_bodies":[],"changed_bodies":["BoxBody"],"removed_bodies":[]})),
+            ("solid.combine",combine,json!({"bodies":["BoxBody","Foreign"],"created_bodies":["Foreign"],"changed_bodies":["BoxBody"],"removed_bodies":["Round"]})),
+        ]{
+            let mut t=ready();
+            t.begin(command,request).unwrap();
+            assert_eq!(t.complete(Ok(reply.to_string().as_bytes())),Err(Failure::Host));
+            assert_eq!(t.bodies().len(),2);
+            assert!(matches!(t.begin("inspect.measure",b"{}"),Err(Failure::Host)));
+        }
+        let mut t=ready();
+        t.mutations=MAX_MUTATIONS;
+        assert!(matches!(t.begin("solid.sphere",cut),Err(Failure::Quota)));
+        let mut t=ready();
+        t.created=MAX_BODIES;
+        assert!(matches!(t.begin("solid.box",BOX),Err(Failure::Quota)));
     }
 
     #[test]
