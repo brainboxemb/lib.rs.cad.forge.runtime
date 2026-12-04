@@ -72,14 +72,16 @@ def main():
             command = [str(executable), str(guest), str(execution_guest),
                        str(execution_manifest), str(execution_report)]
             if args.replay:
-                from .execution_replay import prepare
+                from .execution_replay import prepare, verify_report
                 fixture_input = consumer / "replay-input.json"
                 replay_report = OUT / "execution-replay.json"
                 replay_report.unlink(missing_ok=True)
-                prepare(ROOT, fixture_input)
+                fixture_data = prepare(ROOT, fixture_input)
                 command.extend((str(fixture_input), str(replay_report)))
             subprocess.run(command, cwd=consumer, env=env, check=True, timeout=300 if not args.replay else 600)
             verify_execution(json.loads(execution_report.read_text(encoding="utf-8")), execution["identity"]["sha256"])
+            if args.replay:
+                verify_report(json.loads(replay_report.read_text(encoding="utf-8")), fixture_data, execution["identity"])
             if consumer_lock.read_bytes() != resolved:
                 raise RuntimeError("Locked consumer build modified its own lock")
         (OUT / "git-consumer.json").write_text(json.dumps({

@@ -52,8 +52,26 @@ pub fn qualify(module: PathBuf, manifest: PathBuf, fixtures: PathBuf, output: Pa
     }
     let bytes = fs::read(module).map_err(string)?;
     let mut runtime = Runtime::load(&bytes, RuntimeConfig::new(guest.clone())).map_err(string)?;
+    let info = runtime.info();
+    let limits = object([
+        ("timeout_us", Value::from(info.limits.timeout.as_micros() as u64)),
+        ("max_calls", Value::from(info.limits.max_calls)),
+        ("max_exchange_bytes", Value::from(info.limits.max_exchange_bytes)),
+        ("max_json_depth", Value::from(info.limits.max_json_depth)),
+        ("max_source_bytes", Value::from(info.max_source_bytes)),
+        ("max_result_bytes", Value::from(info.max_result_bytes)),
+        ("max_request_bytes", Value::from(info.max_request_bytes)),
+        ("max_reply_bytes", Value::from(info.max_reply_bytes)),
+        ("max_command_name_bytes", Value::from(info.max_command_name_bytes)),
+        ("memory_limit_bytes", Value::from(info.memory_limit_bytes)),
+        ("fuel_limit", Value::from(info.fuel_limit)),
+    ]);
+    let load_us = info.load_duration.as_micros() as u64;
+    let cases = fixture["cases"].as_array().ok_or("Missing replay cases")?;
+    let first = cases.first().ok_or("Empty replay cases")?;
+    let negative = verify_mismatch(&mut runtime, first)?;
     let mut rows = Vec::new();
-    for case in fixture["cases"].as_array().ok_or("Missing replay cases")? {
+    for case in cases {
         let name = field(case, "name")?;
         let source = field(case, "source")?;
         let calls = case["calls"].as_array().ok_or("Missing calls")?.clone();
@@ -116,7 +134,8 @@ pub fn qualify(module: PathBuf, manifest: PathBuf, fixtures: PathBuf, output: Pa
         ("scope", Value::from("synthetic recorded construction only; no CAD geometry")),
         ("runtime_revision", Value::from(guest.runtime_revision)), ("forge_revision", Value::from(guest.forge_revision)),
         ("guest_sha256", Value::from(guest.sha256)), ("probe_recovery", Value::from(recovered)),
-        ("cases", Value::Array(rows)),
+        ("cases", Value::Array(rows)), ("negative", negative), ("limits", limits),
+        ("load_us", Value::from(load_us)), ("event_payload_bytes", Value::from(0)),
     ]);
     fs::write(output, document.to_string()).map_err(string)?;
     if !recovered || !document["cases"].as_array().unwrap().iter().any(|row|
@@ -124,6 +143,30 @@ pub fn qualify(module: PathBuf, manifest: PathBuf, fixtures: PathBuf, output: Pa
         return Err("No recorded construction completed or recovery failed".into());
     }
     Ok(())
+}
+
+fn verify_mismatch(runtime: &mut Runtime, case: &Value) -> Result<Value, String> {
+    let source = field(case, "source")?;
+    let original = case["calls"].as_array().ok_or("Missing negative fixture")?;
+    if original.is_empty() { return Err("Empty negative fixture".into()); }
+    let mut results = Vec::new();
+    for change in ["command", "params"] {
+        let mut calls = original.clone();
+        calls[0][change] = if change == "command" { Value::from("future.mismatch") }
+            else { object([("unexpected", Value::Bool(true))]) };
+        let state = Arc::new(Mutex::new(State::default()));
+        let report = runtime.run(RunRequest { source: &source, correlation_id: Some(change) },
+            Replay { calls, state: state.clone() }, |_: &RuntimeEvent| {});
+        let state = state.lock().unwrap();
+        if report.status != RunStatus::Denied || state.matched != 0 || report.metrics.delivered != 0
+            || report.metrics.dispatched != 1
+            || !state.reason.as_deref().is_some_and(|s| s.starts_with("unmatched command")) {
+            return Err(format!("Mismatch was not rejected: {change}: {report:?}"));
+        }
+        results.push(object([("change", Value::from(change)), ("status", Value::from(report.status.as_str())),
+            ("matched", Value::from(state.matched)), ("delivered", Value::from(report.metrics.delivered))]));
+    }
+    Ok(Value::Array(results))
 }
 
 fn equivalent(a: &Value, b: &Value) -> bool {
