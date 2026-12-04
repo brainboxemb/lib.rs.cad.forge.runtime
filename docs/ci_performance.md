@@ -15,6 +15,7 @@ Wall time is measured from the planning job start to aggregate ci completion usi
 | [extended main promotion #85](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47306190002) | 840 s | 565 s | 830 s |
 | [extended dev push, same source tree](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47306154536) | about 6 min | 349 s | 304 s |
 | [fast #91](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47311575581) | 44 s | 32 s | — |
+| [fast #93](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47312223543) | 67 s | 54 s | — |
 | [extended main promotion #88](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47308694805) | 973 s | 955 s | 880 s |
 
 The main PR missed the reusable Rust cache while the dev push restored about 1 GB per platform. On the main Windows runner the native interpreter compile took 2m36s, the WASM guest 4m04s and the Wasmtime host 3m00s. These are separate compile phases, not the full gate. The default-branch cache scope and PR merge-ref isolation are the primary suspects; source acquisition was only a few seconds. Do not optimize tests away to hide this.
