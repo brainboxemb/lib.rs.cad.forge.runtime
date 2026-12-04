@@ -24,11 +24,11 @@ python -m pip install -r requirements-build.txt
 python modules/ci/run.py --profile release-inventory
 ```
 
-This produces build/release-inventory.json, with exact Git revision, source and license input hashes, four lock hashes, package identities and expected validation export names. It reads immutable Git objects and does not build, authorize, package or release anything. The locked package list includes optional and platform-specific dependencies. The release still needs a reviewed license/SBOM inventory for the actual targets, actual guest and artifact hashes, and independently qualified evidence bound to the release revision.
+This produces build/release-inventory.json, with exact Git revision, source and license input hashes, three active lock hashes, package identities and expected validation export names. It reads immutable Git objects and does not build, authorize, package or release anything. The locked package list includes optional and platform-specific dependencies. The release still needs a reviewed license/SBOM inventory for the actual targets, actual guest and artifact hashes, and independently qualified evidence bound to the release revision.
 
 ## Dependency license review
 
-Run `python modules/ci/run.py --profile dependency-licenses-platform` on Linux and Windows. This produces build/dependency-licenses.json for seven selected feature/target graphs using locked Cargo metadata. Check actual notice texts and license compatibility separately; the report includes build/dev dependencies and does not determine the contents of a linked binary.
+Run `python modules/ci/run.py --profile dependency-licenses-platform` on Linux and Windows. This produces build/dependency-licenses.json for six selected feature/target graphs using locked Cargo metadata. Check actual notice texts and license compatibility separately; the report includes build/dev dependencies and does not determine the contents of a linked binary.
 
 ## Distribution
 Use immutable Git tags on qualified main as the default Rust source distribution mechanism. Consumers choose a tag or exact commit and commit their own Cargo.lock; this does not distribute precompiled Rust libraries. Do not introduce a dist branch or custom registry unless a demonstrated need arises. Git-tag consumption must be qualified with the actual frozen source preparation and multi-crate layout. Separate a versioned guest artifact from source distribution; no bundled Forge publication while licensing remains UNKNOWN. See [Rust repository standard](rust_standard.md).

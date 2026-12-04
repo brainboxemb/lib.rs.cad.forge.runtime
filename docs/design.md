@@ -1,6 +1,6 @@
 # Forge Runtime design
 
-Status: integrated experimental foundation; target architecture approved as a direction, not production execution. Detailed design and source audit: [Change 0039](changes/0039-generic-wasm-runtime-architecture.md).
+Status: regular guest/host crate locations; transitional compatibility/harness code remains; target architecture approved as a direction, not production execution. Detailed design and source audit: [Change 0039](changes/0039-generic-wasm-runtime-architecture.md).
 
 ## Purpose
 Run one pinned Forge DEV modeling implementation through embedded RustPython. The runtime is not a CAD kernel. Forge owns Python modeling semantics and backend translation; CAD geometry remains in the external CAD engine.
@@ -23,8 +23,8 @@ ForgeScript (human or Assistant)
 | src/interpreter.rs | Native compile/evaluate/execute, trusted source only |
 | python/_forge_runtime | Forge model runner and bounded output |
 | runtime/sources.json | Immutable Forge/stdlib source inventory |
-| experiments/wasm-forge-fixtures | WASM guest variants and fixture harness |
-| experiments/wasmtime-probe | Wasmtime policy, source validation, staging, temporary worker |
+| crates/forge-runtime-guest | Reusable WASM guest and transitional qualification harness |
+| crates/forge-runtime-host | Reusable Wasmtime host, validation and transitional staging/worker harnesses |
 | src/staged_*.rs | Experimental fixture-shaped policy; not target geometry implementation |
 
 Syntax checking compiles without executing authored code. IR validation evaluates model source in a bounded zero-import guest; it does not call CAD. CAD execution additionally requires explicit host command capabilities and transaction authorization. Guest/host transport validates memory, encoding, size and errors; policy validates command scope, arguments, references and side effects. Consumer owns session, rollback and publication. Native execution is not a sandbox.

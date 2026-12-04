@@ -15,7 +15,7 @@ class WasmFixtureTests(unittest.TestCase):
 
     def test_exact_native_dependencies(self):
         native = tomllib.loads(Path("Cargo.toml").read_text(encoding="utf-8"))["dependencies"]
-        probe = tomllib.loads(Path("experiments/wasm-forge-fixtures/Cargo.toml").read_text(encoding="utf-8"))["dependencies"]
+        probe = tomllib.loads(Path("crates/forge-runtime-guest/Cargo.toml").read_text(encoding="utf-8"))["dependencies"]
         def normalize(value):
             if isinstance(value, str):
                 return {"version": value}
