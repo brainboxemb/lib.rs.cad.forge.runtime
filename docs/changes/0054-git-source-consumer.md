@@ -1,6 +1,6 @@
 # Change 0054 — Qualify ordinary Cargo Git source consumption
 
-Issue [#95](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/issues/95), Remote [#179](https://github.com/brainboxemb/tool.cad.forge.remote/issues/179). Actual independent Linux/Windows Git consumer qualified; final fast gate pending.
+Issue [#95](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/issues/95), Remote [#179](https://github.com/brainboxemb/tool.cad.forge.remote/issues/179). Integrated in dev 85d79123.
 
 ## Design
 Qualify the standard Rust source distribution mechanism without publishing a tag. Create a temporary independent consumer with ordinary Cargo git/rev dependencies on the exact checked-out runtime Git revision (local file URL, not a path dependency). Use the root workspace lock as a seed for the temporary consumer's own lock; allow Cargo to resolve its different package IDs once, reject any external package identity/checksum outside the accepted workspace lock, then build and run with --locked. Never modify the runtime lock or consumer repository. No .deps clone, frozen source preparation inside a Cargo dependency checkout or custom package registry.
@@ -16,3 +16,5 @@ The evidence records the independent consumer lock SHA-256 as well as the worksp
 
 ## Verification
 [PR #100](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/pull/100), [CI 47325333944](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47325333944) passed both platforms. Actual Cargo git/rev dependencies on the checked-out merge commit, three public API cases each; own lock resolved only accepted external package identities. Linux job 332 s, Windows 429 s. No worker/native fallback/CAD, tag or distribution. Restore fast and reconcile integrated parent documentation; no runtime source or dependency change.
+
+Final fast [47326721382](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47326721382) passed; #100 squash merged at 85d791233d9266a029f3793414c9792ddb9527d9.

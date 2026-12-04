@@ -49,3 +49,7 @@ Change 0051/0052 [extended CI 47323199942](https://github.com/brainboxemb/lib.rs
 Change 0053 [fast CI 47323414690](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47323414690) passed in 61 s. Verify a real narrative-only PR after integration; its required aggregate status must remain present.
 
 Change 0054 [Git consumer 47325333944](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47325333944) passed both platforms. Linux guest compile 158 s, independent host consumer 94 s; cold candidate graph. This is a separate release-candidate smoke test, not part of ordinary fast or extended gates.
+
+## Narrative-only updates
+
+Change 0053 is integrated, but the workflow-level concurrency group is still per ref. A docs-only dev push could cancel a running extended dev gate before planning. Hold documentation integration until the active extended run completes; coordinate a standard shared concurrency fix under #90 and Remote #179. This documentation-only PR is the real event proof of the narrow narrative scope, not a runtime qualification.
