@@ -67,10 +67,16 @@ def describe(revision: str, read) -> dict:
     wasmtime = [row for row in workspaces[-1]["locked_packages"] if row["name"] == "wasmtime"]
     if len(wasmtime) != 1:
         raise ValueError("Expected exactly one locked Wasmtime package")
+    rustpython = {}
+    for name in ("rustpython-vm", "rustpython-stdlib"):
+        identities = [row for row in workspaces[0]["locked_packages"] if row["name"] == name]
+        if len(identities) != 1 or not identities[0].get("source", "").endswith("#" + sources["stdlib"]["commit"]):
+            raise ValueError(f"{name} lock does not match frozen stdlib revision")
+        rustpython[name] = identities[0]
     return {
         "schema": 1, "kind": "source-inventory",
         "runtime_revision": revision, "runtime": workspaces[0]["package"],
-        "rust_toolchain": toolchain, "wasmtime": wasmtime[0],
+        "rust_toolchain": toolchain, "rustpython": rustpython, "wasmtime": wasmtime[0],
         "forge": {key: sources["forge"][key] for key in ("repo", "step", "commit", "package_version")},
         "stdlib": {key: sources["stdlib"][key] for key in ("repo", "commit")},
         "frozen_file_counts": {group: len(sources[group]["files"]) for group in ("forge", "stdlib")},

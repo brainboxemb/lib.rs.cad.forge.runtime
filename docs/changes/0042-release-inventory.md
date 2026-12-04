@@ -10,5 +10,5 @@ Read an exact Git commit's source inventory, package manifests, four Cargo locks
 
 ## Acceptance
 - Focused release-inventory profile runs tests and generates the actual checkout's inventory with no Rust build or CAD.
-- Verify immutable revision requirement, lock/package consistency and deterministic output. Document limitations; no publication, consumer pin or permission change.
+- Verify immutable revision requirement, lock/package and RustPython/stdlib revision consistency, deterministic output, and relative documentation links. Document limitations; no publication, consumer pin or permission change.
 - Restore fast after qualification. Future artifact manifests must separately bind actual guest and executable checksums and test evidence.

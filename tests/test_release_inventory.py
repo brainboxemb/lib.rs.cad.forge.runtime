@@ -19,6 +19,10 @@ class ReleaseInventoryTests(unittest.TestCase):
             data[path] = f'[package]\nname="crate{i}"\nversion="0.1.0"\nlicense="MIT"\n'.encode()
             lock = path.removesuffix("Cargo.toml") + "Cargo.lock"
             data[lock] = f'[[package]]\nname="crate{i}"\nversion="0.1.0"\n'.encode()
+            if i == 0:
+                for name in ("rustpython-vm", "rustpython-stdlib"):
+                    data[lock] += (f'[[package]]\nname="{name}"\nversion="0.6.1"\n'
+                                   f'source="git+https://example.invalid/python#{"b"*40}"\n').encode()
             if i == 3:
                 data[lock] += b'[[package]]\nname="wasmtime"\nversion="48.0.10"\nsource="registry+https://example.invalid"\nchecksum="abc"\n'
         return data
@@ -30,6 +34,7 @@ class ReleaseInventoryTests(unittest.TestCase):
         self.assertEqual(first["runtime_revision"], "c"*40)
         self.assertEqual(len(first["workspaces"]), 4)
         self.assertEqual(first["wasmtime"]["version"], "48.0.10")
+        self.assertEqual(first["rustpython"]["rustpython-vm"]["version"], "0.6.1")
         self.assertNotIn("result", first)
         self.assertNotIn("qualified", first)
         self.assertIn("not a linked-binary SBOM", " ".join(first["limitations"]))
@@ -41,6 +46,12 @@ class ReleaseInventoryTests(unittest.TestCase):
         data = self.fixture()
         data["Cargo.lock"] = data["Cargo.lock"].replace(b'0.1.0', b'0.2.0')
         with self.assertRaisesRegex(ValueError, "Package identity"):
+            describe("c"*40, data.__getitem__)
+
+    def test_reject_mismatched_rustpython_source(self):
+        data = self.fixture()
+        data["Cargo.lock"] = data["Cargo.lock"].replace(b"b"*40, b"d"*40)
+        with self.assertRaisesRegex(ValueError, "frozen stdlib revision"):
             describe("c"*40, data.__getitem__)
 
     def test_require_immutable_revision(self):
