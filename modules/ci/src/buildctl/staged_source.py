@@ -3,13 +3,12 @@ import hashlib
 import json
 import math
 import os
-from .generated import sync_tree
+from .execution_guest import prepare_guest
 from .cad_capabilities import verify as verify_cad_capabilities
 import subprocess
 
 from .staged_python import ROOT, OUT, TARGET, GUEST, HOST, GUEST_TARGET, HOST_TARGET
-from .guest_build import forge_guest_environment
-from .wasm_exports import SOURCE_ABI, restrict_exports
+from .wasm_exports import SOURCE_ABI
 
 
 # Independent expectations for actual named callbacks. No CAD or publication.
@@ -20,6 +19,12 @@ BOX_TRACE = dict(command="solid.box", params=BOX_PARAMS)
 SPHERE_TRACE = dict(command="solid.sphere", params=SPHERE_PARAMS)
 MEASURE_TRACE = dict(command="inspect.measure", params={})
 MOVED_SPHERE_TRACE = dict(command="solid.sphere", params=dict(SPHERE_PARAMS, center=[80,-3,7]))
+LENGTH_DECL = dict(command="parameters.add", params=dict(name="size_mm", expression=5, unit="mm"))
+LENGTH_BOX = dict(command="solid.box", params=dict(length="size_mm", width=40, height=10,
+                 center=[0,0,0], body_name="FixtureBody", operation="new"))
+LENGTH_SPHERE = dict(command="solid.sphere", params=dict(radius="size_mm", center=[80,-3,7],
+                    body_name="RoundBody", operation="new"))
+LENGTH_TRACE = [LENGTH_DECL, LENGTH_BOX, LENGTH_SPHERE, MEASURE_TRACE]
 NAMED_CASES = {
     "named-box": (None, 2, 2, [BOX_TRACE, MEASURE_TRACE], ["FixtureBody"], [24000]),
     "named-sphere": (None, 2, 2, [SPHERE_TRACE, MEASURE_TRACE], ["RoundBody"], [4/3*math.pi*125]),
@@ -32,7 +37,15 @@ NAMED_CASES = {
     "named-fresh-recovery": (None, 2, 2, [SPHERE_TRACE, MEASURE_TRACE], ["RoundBody"], [4/3*math.pi*125]),
     "named-mixed": (None, 3, 3, [BOX_TRACE, MOVED_SPHERE_TRACE, MEASURE_TRACE],
                     ["FixtureBody", "RoundBody"], [24000, 4/3*math.pi*125]),
+    "named-length-mixed": (None, 4, 4, LENGTH_TRACE, ["FixtureBody", "RoundBody"], [2000, 4/3*math.pi*125]),
+    "named-length-bad-ack": ("Host", 1, 0, [LENGTH_DECL], None, None),
+    "named-length-unknown": ("Policy", 0, 0, [], None, None),
+    "named-length-expression": ("Policy", 1, 1, [LENGTH_DECL], None, None),
+    "named-length-recovery": (None, 4, 4, LENGTH_TRACE, ["FixtureBody", "RoundBody"], [2000, 4/3*math.pi*125]),
 }
+LENGTH_COUNTS = {"named-length-mixed": 1, "named-length-bad-ack": 0,
+                 "named-length-unknown": 0, "named-length-expression": 1,
+                 "named-length-recovery": 1}
 
 
 def verify_named(proof):
@@ -46,6 +59,8 @@ def verify_named(proof):
         if ((row.get("failure"), row.get("calls"), row.get("delivered"), row.get("trace"))
                 != (failure, calls, delivered, trace)
                 or row.get("finished") is not success or row.get("publication") is not False):
+            return False
+        if row["name"] in LENGTH_COUNTS and row.get("parameter_count") != LENGTH_COUNTS[row["name"]]:
             return False
         guest = row.get("guest", {})
         if guest.get("ok") is not success:
@@ -71,22 +86,12 @@ def main():
         path.unlink(missing_ok=True)
     try:
         verify_cad_capabilities(ROOT, capabilities)
-        frozen = GUEST / "src/frozen"
-        sync_tree(ROOT / "src/frozen", frozen)
-        subprocess.run(["rustup", "target", "add", TARGET], check=True, timeout=300)
-        env = forge_guest_environment(GUEST_TARGET)
-        subprocess.run(["cargo", "build", "--locked", "--manifest-path", str(GUEST / "Cargo.toml"), "--profile", "guest",
-                        "--target", TARGET, "--no-default-features", "--features", "source-input,staged-callback"],
-                       env=env, check=True, timeout=1500)
-        raw = (GUEST_TARGET / TARGET / "guest/forge_wasm_fixtures.wasm").read_bytes()
-        restricted, inventory = restrict_exports(raw, source_input=True)
-        module = OUT / "forge_staged_source.wasm"
-        module.write_bytes(restricted)
+        module, restricted, inventory = prepare_guest()
         subprocess.run(["cargo", "build", "--locked", "--manifest-path", str(HOST / "Cargo.toml"), "--profile", "host",
                         "--features", "staged-abi", "--bin", "staged-source"],
                        env=dict(os.environ, CARGO_TARGET_DIR=str(HOST_TARGET)), check=True, timeout=1500)
         subprocess.run(["cargo", "test", "--locked", "--manifest-path", str(HOST / "Cargo.toml"), "--profile", "host",
-                        "--features", "staged-abi", "--lib", "named_policy::tests"],
+                        "--features", "staged-abi", "--lib"],
                        env=dict(os.environ, CARGO_TARGET_DIR=str(HOST_TARGET)), check=True, timeout=300)
         binary = HOST_TARGET / "host/staged-source"
         subprocess.run([str(binary), str(module), str(report)], check=True, timeout=180)

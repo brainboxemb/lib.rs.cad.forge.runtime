@@ -1,6 +1,6 @@
 # Forge Runtime design
 
-Status: regular guest/host crate locations; transitional compatibility/harness code remains; target architecture approved as a direction, not production execution. Detailed design and source audit: [Change 0039](changes/0039-generic-wasm-runtime-architecture.md).
+Status: Change 0064 supersedes the earlier CAD-specific policy direction. [Consumer API](api.md) and [observability](observability.md) are the implementation contract; legacy compatibility remains until consumer migration. No production authorization. Detailed design and source audit: [Change 0039](changes/0039-generic-wasm-runtime-architecture.md).
 
 ## Purpose
 Run one pinned Forge DEV modeling implementation through embedded RustPython. The runtime is not a CAD kernel. Forge owns Python modeling semantics and backend translation; CAD geometry remains in the external CAD engine.
@@ -11,8 +11,8 @@ ForgeScript (human or Assistant)
   -> Forge IR
   -> Forge backend / EmbeddedConnector
   -> bounded named host command
-  -> capability policy / transaction adapter
-  -> SolidCraft engine
+  -> consumer-owned authorization / transaction adapter
+  -> native CAD engine
 ```
 
 ## Current implementation
@@ -31,7 +31,7 @@ A single Cargo workspace owns the root contract, guest and host. Native dev/test
 | crates/forge-runtime-host/src/named_policy.rs | Generic experimental named grants, ownership transitions, quotas and deadlines |
 | crates/forge-runtime-host/contracts | Reviewed version-bound command grant data, checked against exact native schema evidence |
 
-Syntax checking compiles without executing authored code. IR validation evaluates model source in a bounded zero-import guest; it does not call CAD. CAD execution additionally requires explicit host command capabilities and transaction authorization. Guest/host transport validates memory, encoding, size and errors; policy validates command scope, arguments, references and side effects. Consumer owns session, rollback and publication. Native execution is not a sandbox.
+Syntax checking compiles without executing authored code. IR validation evaluates model source in a bounded zero-import guest; it does not call CAD. CAD execution additionally requires explicit host command capabilities and transaction authorization. Guest/host transport validates memory, encoding, size and errors; consumer validates authorization and owns session, rollback and publication; the native CAD tool validates command content. Runtime does not mirror native schemas. Native execution is not a sandbox.
 
 ## Consumers
 
@@ -39,6 +39,12 @@ Remote fetches an exact runtime revision into .deps/forge-runtime, prepares froz
 
 The reusable Wasmtime host and root contract are now independently qualified as ordinary Cargo Git/rev source dependencies on Linux and Windows, with a separately prepared trusted guest and no worker or native fallback. That validates the isolated source-consumer interface, not actual Remote/plugin CAD migration or release authorization. Target: one reusable Rust Wasmtime host library (static linking is sufficient for logical modularity), shared guest source and version identity, Remote MCP adapter and plugin WIT adapter. Direct linking versus separate process is a containment decision, not a modeling feature. Keep fixture and geometry verification in tests. See [Change 0037](changes/0037-named-wasm-callback.md) and [Change 0038](changes/0038-validation-guest-preparation.md).
 
-## Generic staged execution (Change 0062)
+## Historical staged execution (Changes 0062/0063 — superseded)
 
 The named experimental route uses SourcePythonHost::run_named with a trusted NamedPeer, not a second VM, guest or ABI. The policy approves named commands and supplies CommandEffect for normalization of actual native results. Shape-specific geometry formulas belong to qualification. The reviewed SolidCraft 0.54.1 registry currently grants literal new Box/Sphere and complete measurement of owned bodies; unknown commands, expressions and mutation are denied. Synthetic qualification does not prove a real CAD adapter, verified reopen, rollback, general sandbox or publication. See [Change 0062](changes/0062-generic-staged-callback.md).
+
+Change 0063 adds a shared `staged_length` contract independent of Box geometry, and `CreateParameter` to the named effect vocabulary. Direct confirmed positive mm references are retained in center-based Box dimensions and Sphere radius; point coordinates stay literal. Declarations must precede bodies; no arithmetic expressions or parameter mutation. Quotas: 16 parameters, 8 bodies, 25 calls total; existing deadline/byte limits remain. Consumer must validate real acknowledgment and association, not infer them from the guest. See [Change 0063](changes/0063-named-length-parameters.md).
+
+## Leading consumer contract
+
+The public runtime interface is backend-neutral. Forge's existing Python backend selection is a guest concern (currently only SolidCraft execution guest is supported); no CAD tool names, schema mirror or geometry types enter the regular Rust callback API. Existing policies and fixture modes are compatibility-only, removed after consumer migration. See [Change 0064](changes/0064-consumer-contract.md), [API](api.md) and [observability](observability.md).

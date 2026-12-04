@@ -16,9 +16,9 @@
           "corner": "point"
         },
         {
-          "length": "length",
-          "width": "length",
-          "height": "length",
+          "length": "length_ref",
+          "width": "length_ref",
+          "height": "length_ref",
           "center": "point"
         }
       ]
@@ -29,7 +29,7 @@
       "bytes": 9864,
       "variants": [
         {
-          "radius": "length",
+          "radius": "length_ref",
           "center": "point"
         }
       ]
@@ -40,6 +40,18 @@
       "bytes": 32660,
       "variants": [
         {}
+      ]
+    },
+    "parameters.add": {
+      "effect": "create_parameter",
+      "blob": "57fb73276271b4ad2b8a129955b69d163c917780",
+      "bytes": 5625,
+      "variants": [
+        {
+          "name": "identifier",
+          "expression": "length",
+          "unit": "mm"
+        }
       ]
     }
   }

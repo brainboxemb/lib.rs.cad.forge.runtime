@@ -6,13 +6,11 @@ use crate::staged_parameters::{LengthDeclaration, ParameterTable, ParametricBox,
 use crate::staged_holes::{HoleTable, TopHole, MAX_HOLES};
 use std::time::{Duration,Instant};
 
-pub(crate) const MAX_REQUEST:usize=4096;
+pub(crate) use crate::staged_contract::{MAX_REQUEST,MAX_DIM,MAX_COORD};
 const MAX_REPLY:usize=64*1024;
 const MAX_TOTAL:usize=128*1024;
 const MAX_CALL:Duration=Duration::from_secs(5);
 const MAX_RUN:Duration=Duration::from_secs(15);
-pub(crate) const MAX_DIM:f64=1000.0;
-pub(crate) const MAX_COORD:f64=10000.0;
 
 #[derive(Clone,Debug,PartialEq,Eq)]
 pub struct DesktopBinding {pub document_id:String,pub revision:u64}

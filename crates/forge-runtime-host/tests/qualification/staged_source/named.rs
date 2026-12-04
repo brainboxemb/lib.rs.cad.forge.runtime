@@ -1,20 +1,21 @@
 //! Actual frozen Forge source guest, synthetic named peer only.
 //! Geometry formulas are deliberately confined to qualification.
-use forge_wasmtime_probe::{named_policy::{BackendIdentity,NamedCommand,BACKEND_VERSION,REGISTRY_SHA256},
+use forge_wasmtime_probe::{named_policy::{BackendIdentity,CommandEffect,NamedCommand,BACKEND_VERSION,REGISTRY_SHA256},
     staged_box::Failure,staging::{NamedPeer,SourcePythonHost,StagePeer}};
 use serde_json::{Value,json};
 use std::{collections::BTreeMap,time::Duration};
 
 #[derive(Clone,Copy,PartialEq,Eq)]
-enum Fault{None,ForeignBody,Malformed,ForeignMeasure,Host,Version}
+enum Fault{None,ForeignBody,Malformed,ForeignMeasure,Host,Version,BadParameter}
 
 struct Peer{
     fault:Fault,
     bodies:BTreeMap<String,Value>,
+    lengths:BTreeMap<String,f64>,
     trace:Vec<Value>,
 }
 impl Peer{
-    fn new(fault:Fault)->Self{Self{fault,bodies:BTreeMap::new(),trace:vec![]}}
+    fn new(fault:Fault)->Self{Self{fault,bodies:BTreeMap::new(),lengths:BTreeMap::new(),trace:vec![]}}
 }
 impl NamedPeer for Peer{
     fn backend_identity(&self)->BackendIdentity{
@@ -29,7 +30,12 @@ impl StagePeer<NamedCommand> for Peer{
         self.trace.push(json!({"command":cmd.name(),"params":p}));
         if self.fault==Fault::Host{return Err(Failure::Host);}
         if self.fault==Fault::Malformed{return Ok(b"{".to_vec());}
-        let reply=if cmd.name()=="inspect.measure"{
+        let reply=if cmd.effect()==CommandEffect::CreateParameter{
+            let name=p["name"].as_str().ok_or(Failure::Host)?;
+            let value=p["expression"].as_f64().ok_or(Failure::Host)?;
+            if self.lengths.insert(name.into(),value).is_some(){return Err(Failure::Host);}
+            json!({"name":name,"unit":"mm","value":if self.fault==Fault::BadParameter{value+1.}else{value},"display_value":value})
+        }else if cmd.effect()==CommandEffect::Measure{
             let mut rows:Vec<_>=self.bodies.values().cloned().collect();
             if self.fault==Fault::ForeignMeasure{
                 rows[0]["name"]=json!("Foreign");
@@ -37,7 +43,7 @@ impl StagePeer<NamedCommand> for Peer{
             json!({"body_count":rows.len(),"bodies":rows})
         }else{
             let name=p["body_name"].as_str().ok_or(Failure::Host)?;
-            let n=|key:&str|p[key].as_f64().ok_or(Failure::Host);
+            let n=|key:&str|p[key].as_f64().or_else(||p[key].as_str().and_then(|name|self.lengths.get(name).copied())).ok_or(Failure::Host);
             let xyz=|key:&str|->Result<[f64;3],Failure>{
                 let a=p[key].as_array().ok_or(Failure::Host)?;
                 if a.len()!=3{return Err(Failure::Host);}
@@ -162,6 +168,70 @@ model = Sphere(r=5,name='RoundBody')
         return Err("Mismatched backend accepted".into());
     }
     report["named_backend_mismatch_denied"]=json!(true);
+    qualify_lengths(host,report)
+}
+
+fn qualify_lengths(host:&mut SourcePythonHost,report:&mut Value)->Result<(),String>{
+    let source="from forge import Box, Sphere\nsize_mm = 5\nplate = Box(size_mm,40,10,name='FixtureBody')\nball = Sphere(r=size_mm,name='RoundBody').move(x=80,y=-3,z=7)\n";
+    let unknown=r#"from forge import Sphere
+from _forge_host import call
+try:
+    call('solid.sphere','{"radius":"missing_mm","center":[0,0,0],"body_name":"RoundBody","operation":"new"}')
+except RuntimeError:
+    pass
+model = Sphere(r=5,name='RoundBody')
+"#;
+    let expression=r#"from forge import Sphere
+from _forge_host import call
+call('parameters.add','{"name":"size_mm","expression":5,"unit":"mm"}')
+try:
+    call('solid.sphere','{"radius":"size_mm*2","center":[0,0,0],"body_name":"RoundBody","operation":"new"}')
+except RuntimeError:
+    pass
+model = Sphere(r=5,name='RoundBody')
+"#;
+    let declaration=json!({"command":"parameters.add","params":{"name":"size_mm","expression":5,"unit":"mm"}});
+    let trace=json!([
+        declaration,
+        {"command":"solid.box","params":{"length":"size_mm","width":40,"height":10,"center":[0,0,0],"body_name":"FixtureBody","operation":"new"}},
+        {"command":"solid.sphere","params":{"radius":"size_mm","center":[80,-3,7],"body_name":"RoundBody","operation":"new"}},
+        {"command":"inspect.measure","params":{}},
+    ]);
+    let volume=4./3.*std::f64::consts::PI*125.;
+    for (name,input,fault,expected,calls,delivered,parameters) in [
+        ("named-length-mixed",source,Fault::None,None,4,4,1),
+        ("named-length-bad-ack",source,Fault::BadParameter,Some(Failure::Host),1,0,0),
+        ("named-length-unknown",unknown,Fault::None,Some(Failure::Policy),0,0,0),
+        ("named-length-expression",expression,Fault::None,Some(Failure::Policy),1,1,1),
+        ("named-length-recovery",source,Fault::None,None,4,4,1),
+    ]{
+        let run=host.run_named(input.as_bytes(),Peer::new(fault))?;
+        let guest=run.guest?;
+        let state=run.state;
+        let success=expected.is_none();
+        let wanted=Value::Array(trace.as_array().unwrap()[..calls].to_vec());
+        if state.policy.failure()!=expected||state.policy.finished()!=success
+            ||state.peer_calls!=calls||state.delivered!=delivered||state.policy.calls()!=calls
+            ||state.policy.parameter_count()!=parameters||guest["ok"]!=success
+            ||!same_json(&json!(state.peer.trace),&wanted){
+            return Err(format!("{name}: failure {:?}, parameters {}, guest {guest}, trace {:?}",state.policy.failure(),state.policy.parameter_count(),state.peer.trace));
+        }
+        if success{
+            if guest["bodies"]!=json!(["FixtureBody","RoundBody"])||guest["native_calls"]!=3
+                ||guest["volumes_mm3"][0].as_f64()!=Some(2000.)
+                ||guest["volumes_mm3"][1].as_f64().is_none_or(|v|(v-volume).abs()>1e-8)
+                ||state.peer.lengths.get("size_mm")!=Some(&5.)
+                ||!same_json(&state.peer.bodies["FixtureBody"]["bbox"],&json!({"min":[-2.5,-20,-5],"max":[2.5,20,5]}))
+                ||!same_json(&state.peer.bodies["RoundBody"]["bbox"],&json!({"min":[75,-8,2],"max":[85,2,12]})){
+                return Err(format!("{name}: synthetic independent geometry mismatch {guest}"));
+            }
+        }else if !state.peer.bodies.is_empty(){return Err(format!("{name}: unexpected body mutation"));}
+        report["named_cases"].as_array_mut().unwrap().push(json!({"name":name,
+            "failure":expected.map(|f|format!("{f:?}")),"finished":state.policy.finished(),
+            "calls":state.peer_calls,"delivered":state.delivered,"trace":state.peer.trace,
+            "guest":guest,"publication":false,"parameter_count":parameters,"fuel_used":run.fuel_used}));
+        println!("Generic named source verified: {name}");
+    }
     Ok(())
 }
 

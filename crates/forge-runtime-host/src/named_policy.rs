@@ -1,7 +1,8 @@
 //! Experimental named policy for a private, initially empty staged document.
 //! No geometry implementation, native I/O, or publication authority.
 use crate::named_callback::{INPUT_MAX,NAME_MAX,OUTPUT_MAX};
-use crate::staged_contract::{strict_object,Failure};
+use crate::staged_contract::{strict_object,Failure,MAX_DIM,MAX_COORD};
+use crate::staged_length::{LengthDeclaration,ParameterTable,MAX_PARAMETERS};
 use serde_json::{Map,Value};
 use std::{collections::BTreeSet,time::{Duration,Instant}};
 
@@ -10,12 +11,10 @@ pub const REGISTRY_SHA256:&str="1883398767850a3cfd8c38bae09bff0e0b8bc5ab0efea8e1
 pub const REFERENCE_REVISION:&str="b5633d4c4b6efdb476801b701d3f27d3c0b98a69";
 const MANIFEST:&str=include_str!("../contracts/solidcraft-0.54.1.json");
 const MAX_BODIES:usize=8;
-const MAX_CALLS:usize=MAX_BODIES+1;
+const MAX_CALLS:usize=MAX_PARAMETERS+MAX_BODIES+1;
 const MAX_TOTAL:usize=128*1024;
 const MAX_CALL:Duration=Duration::from_secs(5);
 const MAX_RUN:Duration=Duration::from_secs(15);
-const MAX_DIM:f64=1000.0;
-const MAX_COORD:f64=10000.0;
 
 /// The trusted adapter provides this from its checked backend, not guest data.
 #[derive(Clone,Debug,PartialEq,Eq)]
@@ -26,7 +25,7 @@ pub struct BackendIdentity{
 
 /// Reviewed effect class for peer-side result normalization, not a shape kind.
 #[derive(Clone,Copy,Debug,PartialEq,Eq)]
-pub enum CommandEffect{CreateBody,Measure}
+pub enum CommandEffect{CreateBody,Measure,CreateParameter}
 
 /// A named command approved by the host. Constructed only by the policy.
 #[derive(Debug)]
@@ -41,12 +40,13 @@ impl NamedCommand{
     pub fn effect(&self)->CommandEffect{self.effect}
 }
 
-enum Pending{Create(String),Measure}
+enum Pending{Create(String),Measure,Parameter(LengthDeclaration)}
 
 /// Shared lifecycle for all granted new-body commands. No shape modes.
 pub struct NamedTransaction{
     registry:Map<String,Value>,
     owned:BTreeSet<String>,
+    parameters:ParameterTable,
     pending:Option<Pending>,
     started:Instant,
     call_started:Option<Instant>,
@@ -62,7 +62,7 @@ impl NamedTransaction{
             return Err(Failure::Policy);
         }
         let registry=parse_registry(MANIFEST.as_bytes()).ok_or(Failure::Policy)?;
-        Ok(Self{registry,owned:BTreeSet::new(),pending:None,started:Instant::now(),call_started:None,
+        Ok(Self{registry,owned:BTreeSet::new(),parameters:ParameterTable::default(),pending:None,started:Instant::now(),call_started:None,
             failure:None,measured:false,finished:false,bytes:0,calls:0})
     }
 
@@ -70,6 +70,7 @@ impl NamedTransaction{
     pub fn finished(&self)->bool{self.finished&&self.failure.is_none()}
     pub fn bodies(&self)->&BTreeSet<String>{&self.owned}
     pub fn calls(&self)->usize{self.calls}
+    pub fn parameter_count(&self)->usize{self.parameters.len()}
 
     pub(crate) fn begin(&mut self,name:&str,raw:&[u8])->Result<(NamedCommand,Duration),Failure>{
         self.check_time()?;
@@ -83,13 +84,20 @@ impl NamedTransaction{
         let pending=if grant["effect"]=="measure"{
             if !params.is_empty()||self.owned.is_empty(){return self.fail(Failure::Policy);}
             Pending::Measure
+        }else if grant["effect"]=="create_parameter"{
+            if !self.owned.is_empty(){return self.fail(Failure::Sequence);}
+            match self.parameters.prepare(raw){
+                Ok(declaration)=>Pending::Parameter(declaration),
+                Err(reason)=>return self.fail(reason),
+            }
         }else{
             if self.owned.len()>=MAX_BODIES{return self.fail(Failure::Quota);}
-            let Some(body)=creation(grant,&params) else{return self.fail(Failure::Policy);};
+            let Some(body)=creation(grant,&params,&self.parameters) else{return self.fail(Failure::Policy);};
             if self.owned.contains(body){return self.fail(Failure::Policy);}
             Pending::Create(body.to_owned())
         };
-        let effect=match &pending{Pending::Create(_)=>CommandEffect::CreateBody,Pending::Measure=>CommandEffect::Measure};
+        let effect=match &pending{Pending::Create(_)=>CommandEffect::CreateBody,Pending::Measure=>CommandEffect::Measure,
+            Pending::Parameter(_)=>CommandEffect::CreateParameter};
         self.pending=Some(pending);
         self.calls+=1;
         self.call_started=Some(Instant::now());
@@ -107,6 +115,9 @@ impl NamedTransaction{
         self.charge(raw.len())?;
         let Some(reply)=strict_object(raw) else{return self.fail(Failure::Host);};
         match pending{
+            Pending::Parameter(declaration)=>{
+                if let Err(reason)=self.parameters.confirm(declaration,raw){return self.fail(reason);}
+            },
             Pending::Create(body)=>{
                 let mut expected=self.owned.clone();
                 expected.insert(body.clone());
@@ -183,6 +194,12 @@ fn parse_registry(raw:&[u8])->Option<Map<String,Value>>{
                 measures+=1;
                 if variants.len()!=1||!variants[0].as_object()?.is_empty(){return None;}
             },
+            "create_parameter"=>{
+                // Shared ParameterTable owns this exact declaration/ack contract.
+                if variants.len()!=1||variants[0]!=serde_json::json!({
+                    "name":"identifier","expression":"length","unit":"mm"
+                }){return None;}
+            },
             "create_body"=>{
                 if variants.is_empty()||variants.len()>4{return None;}
                 for (i,variant) in variants.iter().enumerate(){
@@ -190,7 +207,7 @@ fn parse_registry(raw:&[u8])->Option<Map<String,Value>>{
                     if fields.is_empty()||fields.len()>8||variants[..i].contains(variant){return None;}
                     for (field,kind) in fields{
                         if !valid_name(field)||matches!(field.as_str(),"operation"|"body_name")
-                            ||!matches!(kind.as_str(),Some("length"|"point")){return None;}
+                            ||!matches!(kind.as_str(),Some("length"|"length_ref"|"point")){return None;}
                     }
                 }
             },
@@ -200,7 +217,7 @@ fn parse_registry(raw:&[u8])->Option<Map<String,Value>>{
     (measures==1).then_some(commands)
 }
 
-fn creation<'a>(grant:&Value,params:&'a Map<String,Value>)->Option<&'a str>{
+fn creation<'a>(grant:&Value,params:&'a Map<String,Value>,parameters:&ParameterTable)->Option<&'a str>{
     if params.get("operation")?.as_str()? != "new"{return None;}
     let body=params.get("body_name")?.as_str()?;
     if !valid_name(body){return None;}
@@ -209,6 +226,7 @@ fn creation<'a>(grant:&Value,params:&'a Map<String,Value>)->Option<&'a str>{
         params.len()==fields.len()+2&&fields.iter().all(|(key,kind)|{
             params.get(key).is_some_and(|v|match kind.as_str(){
                 Some("length")=>v.as_f64().is_some_and(|n|n.is_finite()&&n>0.0&&n<=MAX_DIM),
+                Some("length_ref")=>parameters.resolve(v).is_ok(),
                 Some("point")=>point(v).is_some_and(|p|p.iter().all(|n|n.abs()<=MAX_COORD)),
                 _=>false,
             })
@@ -290,12 +308,12 @@ mod tests{
     fn registry_is_data_driven_and_unknown_rules_fail_closed(){
         let mut data:Value=serde_json::from_str(MANIFEST).unwrap();
         let original=parse_registry(MANIFEST.as_bytes()).unwrap();
-        assert_eq!(original.len(),3);
+        assert_eq!(original.len(),4);
         // Add a new command with an already supported field/effect contract;
         // the same validator operates on data, not a Rust shape dispatch.
         data["commands"]["solid.future"]=data["commands"]["solid.sphere"].clone();
         let candidate=parse_registry(data.to_string().as_bytes()).unwrap();
-        assert_eq!(creation(&candidate["solid.future"],&strict_object(SPHERE).unwrap()),Some("Round"));
+        assert_eq!(creation(&candidate["solid.future"],&strict_object(SPHERE).unwrap(),&ParameterTable::default()),Some("Round"));
         data["commands"]["solid.future"]["variants"][0]["radius"]=json!("expression");
         assert!(parse_registry(data.to_string().as_bytes()).is_none());
         data["commands"]["solid.future"]=data["commands"]["solid.sphere"].clone();
@@ -321,6 +339,71 @@ mod tests{
         assert!(t.finished());
         assert_eq!(t.calls(),3);
         assert_eq!(t.bodies().len(),2);
+    }
+
+    #[test]
+    fn confirmed_lengths_are_shared_across_primitives_without_rewriting(){
+        const DECL:&[u8]=br#"{"name":"size_mm","expression":10,"unit":"mm"}"#;
+        const ACK:&[u8]=br#"{"name":"size_mm","unit":"mm","value":10,"display_value":10}"#;
+        const SYMBOLIC:&[u8]=br#"{"radius":"size_mm","center":[0,0,0],"body_name":"Round","operation":"new"}"#;
+        const SYMBOLIC_BOX:&[u8]=br#"{"length":"size_mm","width":40,"height":10,"center":[0,0,0],"body_name":"Plate","operation":"new"}"#;
+        let mut t=transaction();
+        assert!(matches!(t.begin("solid.sphere",SYMBOLIC),Err(Failure::Policy)));
+        let mut t=transaction();
+        let (cmd,_)=t.begin("parameters.add",DECL).unwrap();
+        assert_eq!(cmd.effect(),CommandEffect::CreateParameter);
+        assert_eq!(t.parameter_count(),0);
+        t.complete(Ok(ACK)).unwrap();
+        assert_eq!(t.parameter_count(),1);
+        let (cmd,_)=t.begin("solid.box",SYMBOLIC_BOX).unwrap();
+        assert_eq!(cmd.params()["length"],"size_mm");
+        t.complete(Ok(&response("Plate",&["Plate"]))).unwrap();
+        let (cmd,_)=t.begin("solid.sphere",SYMBOLIC).unwrap();
+        assert_eq!(cmd.params()["radius"],"size_mm");
+        t.complete(Ok(&response("Round",&["Plate","Round"]))).unwrap();
+        t.begin("inspect.measure",b"{}").unwrap();
+        t.complete(Ok(&measure(&["Plate","Round"]))).unwrap();
+        t.engine_finished(true).unwrap();
+        assert!(t.finished());
+    }
+
+    #[test]
+    fn parameter_denials_latch_and_do_not_create_authority(){
+        const DECL:&[u8]=br#"{"name":"size_mm","expression":10,"unit":"mm"}"#;
+        const ACK:&[u8]=br#"{"name":"size_mm","unit":"mm","value":10,"display_value":10}"#;
+        let mut t=transaction();
+        t.begin("parameters.add",DECL).unwrap();
+        assert_eq!(t.complete(Ok(br#"{"name":"size_mm","unit":"mm","value":11,"display_value":10}"#)),Err(Failure::Host));
+        assert_eq!(t.parameter_count(),0);
+        assert!(matches!(t.begin("solid.box",BOX),Err(Failure::Host)));
+        let mut t=transaction();
+        t.begin("parameters.add",DECL).unwrap();
+        t.complete(Ok(ACK)).unwrap();
+        assert!(matches!(t.begin("parameters.add",DECL),Err(Failure::Policy)));
+        let mut t=transaction();
+        t.begin("solid.box",BOX).unwrap();
+        t.complete(Ok(&response("BoxBody",&["BoxBody"]))).unwrap();
+        assert!(matches!(t.begin("parameters.add",DECL),Err(Failure::Sequence)));
+        for raw in [
+            br#"{"radius":"size_mm*2","center":[0,0,0],"body_name":"Round","operation":"new"}"#.as_slice(),
+            br#"{"radius":3,"center":["size_mm",0,0],"body_name":"Round","operation":"new"}"#,
+            br#"{"radius":"foreign_mm","center":[0,0,0],"body_name":"Round","operation":"new"}"#,
+        ]{
+            let mut t=transaction();
+            t.begin("parameters.add",DECL).unwrap();
+            t.complete(Ok(ACK)).unwrap();
+            assert!(matches!(t.begin("solid.sphere",raw),Err(Failure::Policy)));
+            assert_eq!(t.calls(),1);
+        }
+        let mut t=transaction();
+        for i in 0..MAX_PARAMETERS{
+            let name=format!("p{i}");
+            let raw=json!({"name":name,"expression":10,"unit":"mm"}).to_string();
+            let ack=json!({"name":name,"unit":"mm","value":10,"display_value":10}).to_string();
+            t.begin("parameters.add",raw.as_bytes()).unwrap();
+            t.complete(Ok(ack.as_bytes())).unwrap();
+        }
+        assert!(matches!(t.begin("parameters.add",DECL),Err(Failure::Quota)));
     }
 
     #[test]

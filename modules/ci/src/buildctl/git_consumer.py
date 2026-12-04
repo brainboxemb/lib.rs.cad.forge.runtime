@@ -25,6 +25,15 @@ def main():
             or manifest["lock_sha256"] != [hashlib.sha256(original).hexdigest()]
             or hashlib.sha256(guest.read_bytes()).hexdigest() != manifest["identity"]["guest_sha256"]):
         raise ValueError("Trusted guest identity does not match this checkout")
+    execution_manifest = OUT / "execution-guest.json"
+    execution = json.loads(execution_manifest.read_text(encoding="utf-8"))
+    execution_guest = OUT / execution["guest"]
+    if (execution["schema"] != 1 or execution["identity"]["runtime_revision"] != revision
+            or execution["lock_sha256"] != hashlib.sha256(original).hexdigest()
+            or hashlib.sha256(execution_guest.read_bytes()).hexdigest() != execution["identity"]["sha256"]):
+        raise ValueError("Execution guest identity does not match this checkout")
+    execution_report = OUT / "execution-consumer.json"
+    execution_report.unlink(missing_ok=True)
     toolchain = tomllib.loads((ROOT / "rust-toolchain.toml").read_text(encoding="utf-8"))["toolchain"]["channel"]
     env = dict(os.environ, CARGO_TARGET_DIR=str(ROOT / "target"),
                CARGO_NET_GIT_FETCH_WITH_CLI="true")
@@ -32,7 +41,8 @@ def main():
         with tempfile.TemporaryDirectory(prefix="forge-consumer-") as directory:
             consumer = Path(directory)
             (consumer / "src").mkdir()
-            shutil.copyfile(ROOT / "examples/git_consumer/main.rs", consumer / "src/main.rs")
+            for file in ("main.rs", "execution.rs"):
+                shutil.copyfile(ROOT / "examples/git_consumer" / file, consumer / "src" / file)
             (consumer / "Cargo.toml").write_text(_manifest(ROOT.as_uri(), revision), encoding="utf-8")
             consumer_lock = consumer / "Cargo.lock"
             consumer_lock.write_bytes(original)
@@ -55,21 +65,50 @@ def main():
                 cwd=consumer, env=env, encoding="utf-8", timeout=1500)
             executable, footprint = measure_artifacts(
                 metadata, [json.loads(line) for line in messages.splitlines() if line.strip()])
-            subprocess.run([str(executable), str(guest)], cwd=consumer, env=env,
+            subprocess.run([str(executable), str(guest), str(execution_guest),
+                            str(execution_manifest), str(execution_report)], cwd=consumer, env=env,
                            check=True, timeout=300)
+            verify_execution(json.loads(execution_report.read_text(encoding="utf-8")), execution["identity"]["sha256"])
             if consumer_lock.read_bytes() != resolved:
                 raise RuntimeError("Locked consumer build modified its own lock")
         (OUT / "git-consumer.json").write_text(json.dumps({
             "result": "passed", "runtime_revision": revision,
             "guest_sha256": manifest["identity"]["guest_sha256"],
             "workspace_lock_sha256": hashlib.sha256(original).hexdigest(),
-            "external_packages": count, "cases": 3, "footprint": footprint,
+            "external_packages": count, "cases": 3, "execution_cases": 9, "footprint": footprint,
             "consumer_lock_sha256": hashlib.sha256(resolved).hexdigest(),
             "scope": "local Git dependency; no release or CAD acceptance",
         }, indent=2), encoding="utf-8")
     finally:
         if lock.read_bytes() != original:
             raise RuntimeError("Consumer changed the committed runtime lock")
+
+
+def verify_execution(report: dict, sha256: str) -> None:
+    expected = [
+        ("generic-roundtrip", "completed", 3, 3),
+        ("consumer-denied", "denied", 1, 0),
+        ("malformed-json", "invalid_transport", 0, 0),
+        ("handler-timeout", "timeout", 1, 0),
+        ("late-handler", "timeout", 1, 0),
+        ("large-reply", "limit_exceeded", 1, 0),
+        ("call-quota", "limit_exceeded", 4, 4),
+        ("invalid-source", "invalid_request", 0, 0),
+        ("fresh-recovery", "completed", 3, 3),
+    ]
+    rows = report["cases"]
+    if (report["result"] != "passed" or report["probe_recovery"] is not True
+            or report["guest_sha256"] != sha256
+            or [(r["name"], r["status"], r["dispatched"], r["delivered"]) for r in rows] != expected):
+        raise ValueError("Incomplete independent execution consumer evidence")
+    for row in rows:
+        events = row["events"]
+        if ([e["sequence"] for e in events] != list(range(1, len(events) + 1))
+                or any(e["correlation_id"] != row["name"] or e["payload"] is not None for e in events)
+                or len({e["run_id"] for e in events}) != 1
+                or events[0]["kind"] != "run.started"
+                or events[-1]["kind"] != ("run.completed" if row["status"] == "completed" else "run.failed")):
+            raise ValueError("Invalid live event evidence")
 
 
 def verify_lock(workspace: list[dict], consumer: list[dict], revision: str) -> int:
@@ -178,7 +217,7 @@ publish = false
 
 [dependencies]
 forge-runtime = {{ git = {json.dumps(uri)}, rev = "{revision}", default-features = false }}
-forge-wasmtime-probe = {{ git = {json.dumps(uri)}, rev = "{revision}", default-features = false }}
+forge-wasmtime-probe = {{ git = {json.dumps(uri)}, rev = "{revision}", default-features = false, features = ["execution"] }}
 
 [profile.dev]
 debug = 0

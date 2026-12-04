@@ -37,7 +37,7 @@ class GitConsumerTests(unittest.TestCase):
 
     def test_release_candidate_profile(self):
         plan = select(load(Path("build.yml")), "git-consumer")
-        self.assertEqual(plan["actions"], ["validate", "prepare-forge", "validation-guest-build", "git-consumer-build"])
+        self.assertEqual(plan["actions"], ["validate", "prepare-forge", "validation-guest-build", "execution-guest-build", "git-consumer-build"])
         self.assertNotIn("git-consumer-build", select(load(Path("build.yml")), "extended")["actions"])
 
     def test_artifact_footprint_tracks_actual_unique_files(self):

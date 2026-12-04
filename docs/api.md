@@ -1,0 +1,61 @@
+# Consumer API contract — version 1
+
+Approved direction 2026-12-04, #73. This document leads the implementation. Candidate in PR #118; qualification and stable integration status are recorded in Change 0064. The supported deliverable is a normal Rust Cargo dependency and a matching trusted source-execution WASM guest. No worker process, separate CAD library, or shape-specific runtime API is required. The exact guest hash, ABI, runtime revision and frozen Forge revision are qualified together. Do not load arbitrary guest modules as trusted product guests.
+
+## Responsibility
+
+| Runtime | Consumer | Forge / CAD tool |
+| --- | --- | --- |
+| Load and validate guest ABI; isolated fresh execution; generic bounded JSON transport; deadlines/fuel/memory; diagnostics and event reporting | Supply trusted command handler; authorize every operation; private document/session; enforce native I/O deadline; rollback and publication; durable logs | Forge owns model semantics and backend translation; CAD tool validates commands and computes geometry |
+
+Runtime never recognizes individual CAD commands or copies native command schemas. Unknown names can pass transport checks; only the consumer decides whether they may execute. Failure cannot authorize publication. A successful report means isolated execution completed, not CAD publication.
+
+## Public operations
+
+The following is the candidate public Rust facade. Existing package name is retained for Cargo compatibility. Enable only `execution` (not `staged-abi`) for regular execution. The latter is a temporary compatibility feature. Use an immutable qualified Git revision, not a moving branch.
+
+```rust
+let mut runtime = Runtime::load(guest_bytes, config)?;
+let info = runtime.info();
+let report = runtime.run(RunRequest { source, correlation_id: Some(request_id) }, handler, events);
+if !report.completed() { /* consumer discards private CAD stage */ }
+```
+
+- Runtime::load: verify imports/exports, limits and trusted guest identity, compile once. Return InitError::Configuration, GuestIdentity or Module. Verify SHA-256, ABI and frozen Forge revision against a trusted artifact manifest; the manifest's runtime Git revision is checked by the distribution/consumer qualification, not inferred from a hash. Module preparation has its own measured duration; execution deadline starts per run.
+- Runtime::info: runtime version, ABI, effective limits, paired guest/Forge identity and load timing. Do not pretend unverified identity is observed.
+- Runtime::run: serial synchronous execution, fresh store, input UTF-8 source, caller correlation ID; unique host run ID, host-provided trusted command handler and event sink. Owned Send + 'static handler/sink enter the store. Consumers can use shared handles to retain session or log state. The caller runs on a worker thread with the qualified 32 MiB native stack; no new process or background job is hidden. Every started run returns a report, including rejected input, traps, callback errors and timeout; no native fallback.
+- Runtime::probe: independent diagnostic entry point for ABI, Python/Forge execution, callback roundtrip and recovery; report each observed result and duration. The probe calls runtime.probe from actual frozen Python/Forge source, verifies a consumer denial followed by a fresh echo roundtrip. The echo source deliberately raises a final diagnostic marker to avoid creating a CAD model; the ProbeReport is the success indicator, not the probe run's GuestFailed status. No actual CAD connection required.
+- CommandHandler::call: receive exact command name, JSON object, host run/call identity and remaining deadline; return JSON value or explicit denial/transport failure/timeout. Native CAD error responses may be returned as ordinary protocol values where the existing Forge backend expects them. Handler is trusted and must bound both request and response transport; a Wasmtime epoch cannot interrupt a blocking native callback. No automatic retry.
+- EventSink: ordered host events with bounded data, see [observability](observability.md). Consumer chooses destination and retention. Logging does not confer authority.
+
+## Input and output
+
+RunRequest contains source and optional caller correlation ID. Guest currently selects existing Forge SolidCraft backend internally; expose only actually supported guest modes. Backend selection is a future guest capability, never a Rust CAD command registry. RunReport contains status, run ID, duration, callback counters, measured fuel, bounded guest result/diagnostic, and last event sequence. Distinguish invalid source, guest trap/failure, limit, handler denial/failure and timeout; preserve first failure even when guest catches an error. No CAD-specific success criteria in Rust.
+
+Transport validates memory ranges, disjoint buffers, UTF-8, command token syntax, strict JSON (reject duplicate decoded keys), bounded size/depth and aggregate traffic/calls. Params must be an object; replies may be any valid JSON value. Preserve names and semantic JSON values without rewriting CAD fields. Existing ABI ceiling: 64-byte command name, 4096-byte input, 65536-byte output, 64 KiB source, 2 MiB result, 256 MiB linear memory, 10^10 fuel and 15 s run. These are starting bounds, not a feature quota. Default limits: 15 s, 1024 callback attempts, 16 MiB aggregate exchange, JSON depth 32. Configurable run limits must be positive and within ceilings (15 s, 4096 attempts, 64 MiB exchange, depth 64). Command name and message sizes remain fixed by ABI. A model exceeding them is a transport-boundary failure, not an unsupported CAD feature. Document actual limits; widen only through explicit ABI/guest qualification, not per CAD feature.
+
+## Acceptance
+
+Independent Cargo consumer uses only public facade and exact guest pair, on Linux and Windows. An arbitrary command not known to Runtime roundtrips unchanged, consumer denial and timeout are observable, malformed transport is rejected before dispatch, fresh execution recovers. No schema mirror or geometry imports in regular public API. Actual Forge guest path exercised in addition to generic transport probe. Existing legacy tests retained until migration. Promote accepted foundation before further optional features; real CAD session/rollback/reopen qualification belongs to Remote/plugin. No production or release approval.
+
+## Exact public signatures and result contract
+
+```rust
+pub trait CommandHandler: Send + 'static {
+    fn call(&mut self, request: CommandRequest, context: CallContext)
+        -> Result<Value, HandlerError>;
+}
+pub trait EventSink: Send + 'static {
+    fn on_event(&mut self, event: &RuntimeEvent);
+}
+```
+
+Runtime::load takes &[u8] and RuntimeConfig, returning Result<Runtime, InitError>. RuntimeConfig::new takes GuestIdentity (runtime_revision, forge_revision, sha256, abi). Runtime::info returns &RuntimeInfo. Runtime::run takes &mut self, RunRequest<'_> (source: &str, correlation_id: Option<&str>, max 128 bytes), owned CommandHandler and owned EventSink, returning RunReport without an outer Result. Runtime::probe takes &mut self and an owned EventSink, returning ProbeReport. Value is re-exported serde_json::Value. NoEvents or a Send + 'static FnMut(&RuntimeEvent) can be supplied as sink.
+
+CommandRequest owns the exact command String and params Value. CallContext contains run_id, correlation_id, call_id and monotonic deadline Instant; remaining() computes remaining Duration. HandlerError has Denied(String), Failed(String), Timeout. The handler may return a native protocol error object as ordinary JSON when expected by Forge; it must never mistake an untrusted guest request for authorization. Runtime reports the first host/transport failure even if caught by Python. Handler panic is reported as failure; blocking native I/O cannot be forcibly interrupted by an epoch.
+
+RunStatus: Completed, InvalidRequest, InvalidTransport, LimitExceeded, Denied, HandlerFailed, Timeout, GuestFailed, GuestTrap, InternalError. RunReport contains duration, metrics, optional bounded guest JSON/error, last_event_sequence, events_dropped, sink_failed, run_id and correlation_id. completed() checks the host status, not publication permission. Metrics include attempted/dispatched/delivered/failed, request/reply bytes, handler time, optional consumed fuel and final observed linear memory (not peak RSS). Guest result contains buffered output and diagnostics when available.
+
+RuntimeInfo reports package version, guest manifest identity, effective configurable and fixed limits, and load_duration. Source ABI version is SOURCE_ABI=1. The packaging action builds forge_staged_source.wasm with execution-guest.json (schema 1, exact guest hash, frozen Forge and checkout revision, lock hash). The trusted consumer must verify provenance and use the exact qualified host/guest pair. The existing zero-import validation guest is a different ABI; passing it to Runtime::load is not supported. Use SourceValidator for that mode.
+
+See [working independent consumer](../examples/git_consumer/execution.rs) for actual usage and [observability](observability.md) for event details. No bundled release or production CAD authorization.
