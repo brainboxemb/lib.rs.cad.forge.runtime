@@ -69,7 +69,7 @@ Runtime-local sequential IDs, independent of GitHub issue/PR and Forge DEV step 
 | [0063-named-length-parameters](0063-named-length-parameters.md) | [Issue #73](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/issues/73); [Issue #64](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/issues/64); [PR #115](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/pull/115) | — |
 | [0064-consumer-contract](0064-consumer-contract.md) | [Issue #73](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/issues/73); [PR #118](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/pull/118) | — |
 | [0065-execution-replay](0065-execution-replay.md) | [Issue #120](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/issues/120); [PR #124](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/pull/124) | — |
-| [0066-payload-evidence](0066-payload-evidence.md) | [Issue #127](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/issues/127) | — |
+| [0066-payload-evidence](0066-payload-evidence.md) | [Issue #127](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/issues/127); [PR #128](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/pull/128) | — |
 
 ## Legacy work without an individual change file
 
