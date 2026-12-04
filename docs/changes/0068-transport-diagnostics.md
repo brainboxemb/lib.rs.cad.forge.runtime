@@ -13,3 +13,18 @@ Terminal `command.*.details.rejection` is null for delivered calls or a fixed ho
 - Unit qualification of actual generic host callback with tiny WAT inputs: quota, range/overlap, name/UTF-8, strict JSON, first-failure blocked subsequent attempt; no handler dispatch, zero charged bytes for pre-decode rejection; no rejected output write; fresh recovery.
 - Existing independent Cargo consumer and payload-audit actual guest on Linux/Windows, all 26 unchanged boundary outcomes and exact declared lengths/caps/rejection codes; distinguish successful delivery, reply overlimit, aggregate and malformed JSON. Existing probes and full regression retained. No raw params in default events.
 - Document contract and evidence, restore fast; integrate after pending #132 promotion tree is stable. No consumer pin or permission change.
+
+## Qualification checkpoint
+
+Independent public Cargo consumer and payload-audit [47388131155](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47388131155) passed Linux/Windows at exact implementation head `4026b84177f109bb8f8545f88d13f82ad433c2aa`. All 26 boundary outcomes/counters unchanged and new metadata verified. [Linux evidence](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47388131155/artifacts/15866844351), [Windows evidence](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47388131155/artifacts/15866909835).
+
+| Actual case | Declared request | Effective request limit | Rejection | Charged request/reply | Dispatch/delivery |
+| --- | ---: | ---: | --- | --- | --- |
+| Default overlimit | 4097 | 4096 | boundary_quota | 0/0 | 0/0 |
+| Opt-in recorded Coupler | 6501 | 16384 | null | 6501/2 | 1/1 |
+| Opt-in overlimit | 16385 | 16384 | boundary_quota | 0/0 | 0/0 |
+| Oversize reply | 2 | 16384 | reply_serialization_limit | 2/0 | 1/0 |
+| Duplicate key | 5014 | 16384 | request_json | 5014/0 | 0/0 |
+| Aggregate quota | 4097 | 16384 | aggregate_quota | 4097/0 | 0/0 |
+
+Both platforms identical. Oversize reply size known only from test fixture, not runtime metadata. Continue full extended regression including new WAT unit tests, then restore fast. Change 0067 promotion #132 completed at 24351490284465c5debe08dcd7ea4c0eaf1f14c3; exact new stable consumer gate separate. No pin change.

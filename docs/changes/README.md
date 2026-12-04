@@ -71,7 +71,7 @@ Runtime-local sequential IDs, independent of GitHub issue/PR and Forge DEV step 
 | [0065-execution-replay](0065-execution-replay.md) | [Issue #120](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/issues/120); [PR #124](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/pull/124) | — |
 | [0066-payload-evidence](0066-payload-evidence.md) | [Issue #127](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/issues/127); [PR #128](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/pull/128) | — |
 | [0067-request-limit](0067-request-limit.md) | [Issue #127](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/issues/127); [PR #130](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/pull/130) | — |
-| [0068-transport-diagnostics](0068-transport-diagnostics.md) | [Issue #131](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/issues/131) | — |
+| [0068-transport-diagnostics](0068-transport-diagnostics.md) | [Issue #131](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/issues/131); [PR #133](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/pull/133) | — |
 
 ## Legacy work without an individual change file
 
