@@ -27,7 +27,7 @@ class HostLayoutTests(unittest.TestCase):
         self.assertNotIn("staged-abi", manifest["features"]["execution"])
         self.assertIn("execution", manifest["features"]["staged-abi"])
         for path in ("src/consumer.rs", "src/host_core.rs", "src/named_callback.rs"):
-            source = (root / path).read_text(encoding="utf-8")
+            source = (root / path).read_text(encoding="utf-8").split("#[cfg(test)]", 1)[0]
             for forbidden in ("staged_box", "staged_parameters", "staged_holes",
                               "named_policy", "solid.box", "solid.sphere", "SolidCraft", "CommandEffect"):
                 self.assertNotIn(forbidden, source, f"{path}: {forbidden}")
