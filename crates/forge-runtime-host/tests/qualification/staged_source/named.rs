@@ -6,7 +6,7 @@ use serde_json::{Value,json};
 use std::{collections::BTreeMap,time::Duration};
 
 #[derive(Clone,Copy,PartialEq,Eq)]
-enum Fault{None,ForeignBody,Malformed,ForeignMeasure,Host,Version,BadParameter}
+enum Fault{None,ForeignBody,Malformed,ForeignMeasure,Host,Version,BadParameter,BadMutation}
 
 struct Peer{
     fault:Fault,
@@ -41,8 +41,18 @@ impl StagePeer<NamedCommand> for Peer{
                 rows[0]["name"]=json!("Foreign");
             }
             json!({"body_count":rows.len(),"bodies":rows})
+        }else if cmd.effect()==CommandEffect::ConsumeTool{
+            let target=p["target"].as_str().ok_or(Failure::Host)?;
+            let tool=p["tools"][0].as_str().ok_or(Failure::Host)?;
+            let result=rect_boolean(self.bodies.get(target).ok_or(Failure::Host)?,
+                self.bodies.get(tool).ok_or(Failure::Host)?,p["operation"].as_str().ok_or(Failure::Host)?)?;
+            self.bodies.insert(target.into(),result);
+            self.bodies.remove(tool);
+            json!({"bodies":self.bodies.keys().collect::<Vec<_>>(),"created_bodies":[],
+                "changed_bodies":[target],"removed_bodies":[tool]})
         }else{
-            let name=p["body_name"].as_str().ok_or(Failure::Host)?;
+            let modifying=cmd.effect()==CommandEffect::ModifyBody;
+            let name=if modifying{p["targets"][0].as_str()}else{p["body_name"].as_str()}.ok_or(Failure::Host)?;
             let n=|key:&str|p[key].as_f64().or_else(||p[key].as_str().and_then(|name|self.lengths.get(name).copied())).ok_or(Failure::Host);
             let xyz=|key:&str|->Result<[f64;3],Failure>{
                 let a=p[key].as_array().ok_or(Failure::Host)?;
@@ -66,11 +76,23 @@ impl StagePeer<NamedCommand> for Peer{
                 },
                 _=>return Err(Failure::Policy),
             };
-            self.bodies.insert(name.into(),json!({"name":name,"closed":true,"volume_mm3":volume,
-                "bbox":{"min":min,"max":max}}));
-            let mut names:Vec<_>=self.bodies.keys().cloned().collect();
-            if self.fault==Fault::ForeignBody{names.push("Foreign".into());}
-            json!({"created_bodies":[name],"changed_bodies":[],"removed_bodies":[],"bodies":names})
+            let geometry=json!({"name":name,"closed":true,"volume_mm3":volume,
+                "bbox":{"min":min,"max":max}});
+            if modifying{
+                let target=self.bodies.get(name).ok_or(Failure::Host)?;
+                let operation=p["operation"].as_str().ok_or(Failure::Host)?;
+                let result=if cmd.name()=="solid.box"{rect_boolean(target,&geometry,operation)?}
+                    else if cmd.name()=="solid.sphere"&&operation=="cut"{contained_sphere_cut(target,&geometry)?}
+                    else{return Err(Failure::Policy);};
+                self.bodies.insert(name.into(),result);
+                json!({"created_bodies":[],"changed_bodies":[if self.fault==Fault::BadMutation{"Foreign"}else{name}],
+                    "removed_bodies":[],"bodies":self.bodies.keys().collect::<Vec<_>>()})
+            }else{
+                self.bodies.insert(name.into(),geometry);
+                let mut names:Vec<_>=self.bodies.keys().cloned().collect();
+                if self.fault==Fault::ForeignBody{names.push("Foreign".into());}
+                json!({"created_bodies":[name],"changed_bodies":[],"removed_bodies":[],"bodies":names})
+            }
         };
         serde_json::to_vec(&reply).map_err(|_|Failure::Host)
     }
@@ -168,7 +190,8 @@ model = Sphere(r=5,name='RoundBody')
         return Err("Mismatched backend accepted".into());
     }
     report["named_backend_mismatch_denied"]=json!(true);
-    qualify_lengths(host,report)
+    qualify_lengths(host,report)?;
+    qualify_booleans(host,report)
 }
 
 fn qualify_lengths(host:&mut SourcePythonHost,report:&mut Value)->Result<(),String>{
@@ -230,6 +253,104 @@ model = Sphere(r=5,name='RoundBody')
             "failure":expected.map(|f|format!("{f:?}")),"finished":state.policy.finished(),
             "calls":state.peer_calls,"delivered":state.delivered,"trace":state.peer.trace,
             "guest":guest,"publication":false,"parameter_count":parameters,"fuel_used":run.fuel_used}));
+        println!("Generic named source verified: {name}");
+    }
+    Ok(())
+}
+
+// Deliberately narrow analytic fixtures, not a general geometry evaluator.
+fn bounds(v:&Value,key:&str)->Result<[f64;3],Failure>{
+    let a=v["bbox"][key].as_array().filter(|a|a.len()==3).ok_or(Failure::Host)?;
+    Ok([a[0].as_f64().ok_or(Failure::Host)?,a[1].as_f64().ok_or(Failure::Host)?,a[2].as_f64().ok_or(Failure::Host)?])
+}
+fn box_volume(min:[f64;3],max:[f64;3])->f64{(0..3).map(|i|max[i]-min[i]).product()}
+fn rect_boolean(a:&Value,b:&Value,op:&str)->Result<Value,Failure>{
+    let (a0,a1,b0,b1)=(bounds(a,"min")?,bounds(a,"max")?,bounds(b,"min")?,bounds(b,"max")?);
+    if a0[1..]!=b0[1..]||a1[1..]!=b1[1..]||a["volume_mm3"].as_f64()!=Some(box_volume(a0,a1))
+        ||b["volume_mm3"].as_f64()!=Some(box_volume(b0,b1))||a1[0].min(b1[0])<=a0[0].max(b0[0]){
+        return Err(Failure::Measurement);
+    }
+    let (mut min,mut max)=(a0,a1);
+    match op{
+        "join"=>{min[0]=a0[0].min(b0[0]);max[0]=a1[0].max(b1[0]);},
+        "intersect"=>{min[0]=a0[0].max(b0[0]);max[0]=a1[0].min(b1[0]);},
+        "cut" if a0[0]<b0[0]&&a1[0]<=b1[0]=>{max[0]=b0[0];},
+        "cut" if b0[0]<=a0[0]&&b1[0]<a1[0]=>{min[0]=b1[0];},
+        _=>return Err(Failure::Measurement),
+    }
+    Ok(json!({"name":a["name"],"closed":true,"volume_mm3":box_volume(min,max),"bbox":{"min":min,"max":max}}))
+}
+fn contained_sphere_cut(a:&Value,b:&Value)->Result<Value,Failure>{
+    let (a0,a1,b0,b1)=(bounds(a,"min")?,bounds(a,"max")?,bounds(b,"min")?,bounds(b,"max")?);
+    if !(0..3).all(|i|a0[i]<b0[i]&&b1[i]<a1[i])
+        ||a["volume_mm3"].as_f64()!=Some(box_volume(a0,a1)){return Err(Failure::Measurement);}
+    let volume=a["volume_mm3"].as_f64().ok_or(Failure::Host)?-b["volume_mm3"].as_f64().ok_or(Failure::Host)?;
+    let mut result=a.clone();result["volume_mm3"]=json!(volume);Ok(result)
+}
+
+fn qualify_booleans(host:&mut SourcePythonHost,report:&mut Value)->Result<(),String>{
+    let box_trace=|length:f64,corner:[f64;3],name:&str|json!({"command":"solid.box","params":{
+        "length":length,"width":10,"height":10,"corner":corner,"operation":"new","body_name":name}});
+    let tool_trace=|length:f64,corner:[f64;3],op:&str,target:&str|json!({"command":"solid.box","params":{
+        "length":length,"width":10,"height":10,"corner":corner,"operation":op,"targets":[target]}});
+    let measure=json!({"command":"inspect.measure","params":{}});
+    let start=box_trace(20.,[-10.,-5.,-5.],"Plate");
+    let join=tool_trace(10.,[5.,-5.,-5.],"join","Plate");
+    let cut=tool_trace(10.,[5.,-5.,-5.],"cut","Plate");
+    let intersect=tool_trace(10.,[5.,-5.,-5.],"intersect","Plate");
+    let union_source="from forge import Box\nmodel = Box(20,10,10,name='Plate') + Box(10,10,10).move(x=10)\n";
+    let cut_source="from forge import Box\nmodel = Box(20,10,10,name='Plate') - Box(10,10,10).move(x=10)\n";
+    let intersect_source="from forge import Box\nmodel = Box(20,10,10,name='Plate') & Box(10,10,10).move(x=10)\n";
+    let sphere_source="from forge import Box, Sphere\nmodel = Box(20,10,10,name='Plate') - Sphere(r=2)\n";
+    let foreign=r#"from forge import Box
+from _forge_host import call
+try:
+    call('solid.box','{"length":10,"width":10,"height":10,"corner":[5,-5,-5],"targets":["Foreign"],"operation":"cut"}')
+except RuntimeError:
+    pass
+model = Box(20,10,10,name='Plate')
+"#;
+    let composite="from forge import Box\nmodel = Box(30,10,10,name='Plate') - (Box(10,10,10,name='Tool').move(x=10) + Box(10,10,10).move(x=15))\n";
+    let sphere=json!({"command":"solid.sphere","params":{"radius":2,"center":[0,0,0],"targets":["Plate"],"operation":"cut"}});
+    let composite_trace=json!([
+        box_trace(30.,[-15.,-5.,-5.],"Plate"),
+        box_trace(10.,[5.,-5.,-5.],"Tool"),
+        tool_trace(10.,[10.,-5.,-5.],"join","Tool"),
+        {"command":"solid.combine","params":{"operation":"cut","target":"Plate","tools":["Tool"],"keep_tools":false}},
+        measure,
+    ]);
+    for (name,source,fault,expected,trace,delivered,volume,x_bounds) in [
+        ("named-join",union_source,Fault::None,None,json!([start,join,measure]),3,2500.,[-10.,15.]),
+        ("named-cut",cut_source,Fault::None,None,json!([start,cut,measure]),3,1500.,[-10.,5.]),
+        ("named-intersect",intersect_source,Fault::None,None,json!([start,intersect,measure]),3,500.,[5.,10.]),
+        ("named-sphere-cut",sphere_source,Fault::None,None,json!([start,sphere,measure]),3,2000.-4./3.*std::f64::consts::PI*8.,[-10.,10.]),
+        ("named-composite-cut",composite,Fault::None,None,composite_trace,5,2000.,[-15.,5.]),
+        ("named-mutation-foreign",foreign,Fault::None,Some(Failure::Policy),json!([]),0,0.,[0.,0.]),
+        ("named-mutation-bad-ack",cut_source,Fault::BadMutation,Some(Failure::Host),json!([start,cut]),1,0.,[0.,0.]),
+        ("named-mutation-recovery",union_source,Fault::None,None,json!([start,join,measure]),3,2500.,[-10.,15.]),
+    ]{
+        let run=host.run_named(source.as_bytes(),Peer::new(fault))?;
+        let guest=run.guest?;
+        let state=run.state;
+        let success=expected.is_none();
+        let calls=trace.as_array().unwrap().len();
+        if state.policy.failure()!=expected||state.policy.finished()!=success||state.peer_calls!=calls
+            ||state.delivered!=delivered||state.policy.calls()!=calls||guest["ok"]!=success
+            ||!same_json(&json!(state.peer.trace),&trace){
+            return Err(format!("{name}: failure {:?}, guest {guest}, trace {:?}",state.policy.failure(),state.peer.trace));
+        }
+        if success{
+            if guest["bodies"]!=json!(["Plate"])||guest["native_calls"]!=calls-1
+                ||guest["volumes_mm3"][0].as_f64().is_none_or(|v|(v-volume).abs()>1e-8)
+                ||state.policy.bodies().len()!=1||!state.policy.bodies().contains("Plate")
+                ||!same_json(&state.peer.bodies["Plate"]["bbox"],&json!({"min":[x_bounds[0],-5,-5],"max":[x_bounds[1],5,5]})){
+                return Err(format!("{name}: independent synthetic geometry mismatch {guest}"));
+            }
+        }
+        report["named_cases"].as_array_mut().unwrap().push(json!({"name":name,
+            "failure":expected.map(|f|format!("{f:?}")),"finished":state.policy.finished(),
+            "calls":state.peer_calls,"delivered":state.delivered,"trace":state.peer.trace,
+            "guest":guest,"publication":false,"fuel_used":run.fuel_used}));
         println!("Generic named source verified: {name}");
     }
     Ok(())
