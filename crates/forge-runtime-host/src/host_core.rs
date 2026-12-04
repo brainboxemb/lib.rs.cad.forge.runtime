@@ -11,6 +11,7 @@ pub(crate) const MAX_RESULT:usize=2*1024*1024;
 pub(crate) const TIMEOUT:Duration=Duration::from_secs(15);
 pub(crate) const EXPORTS:[&str;4]=["forge_fixed_fixture","forge_fixed_result_len","forge_fixed_result_ptr","memory"];
 pub(crate) const SOURCE_EXPORTS:[&str;5]=["forge_fixed_result_len","forge_fixed_result_ptr","forge_source_prepare","forge_source_run","memory"];
+const PROJECT_EXPORTS:[&str;7]=["forge_fixed_result_len","forge_fixed_result_ptr","forge_project_prepare","forge_project_run","forge_source_prepare","forge_source_run","memory"];
 pub(crate) const MAX_SOURCE:usize=64*1024;
 
 
@@ -96,9 +97,9 @@ pub fn check_import(module:&Module)->Result<(),String>{
 }
 
 
-pub(crate) struct PythonHost{engine:Engine,module:Module}
+pub(crate) struct PythonHost{engine:Engine,module:Module,project_abi:bool}
 #[derive(Clone,Copy)]
-pub(crate) enum Input<'a>{Fixed(u32),Source(&'a [u8])}
+pub(crate) enum Input<'a>{Fixed(u32),Source(&'a [u8]),Project(&'a [u8])}
 pub struct Execution<P,T>{
     pub guest:Result<Value,String>,
     pub state:State<P,T>,
@@ -109,6 +110,12 @@ pub struct Execution<P,T>{
 }
 impl PythonHost{
     pub(crate) fn new(bytes:&[u8],source_input:bool)->Result<Self,String>{
+        Self::new_with_abi(bytes,source_input,false)
+    }
+    pub(crate) fn new_project(bytes:&[u8])->Result<Self,String>{
+        Self::new_with_abi(bytes,true,true)
+    }
+    fn new_with_abi(bytes:&[u8],source_input:bool,project_abi:bool)->Result<Self,String>{
         if bytes.len()>80*1024*1024{return Err("Fixed module exceeds build bound".into());}
         let mut cfg=Config::new();
         cfg.consume_fuel(true).epoch_interruption(true).max_wasm_stack(16*1024*1024)
@@ -123,6 +130,7 @@ impl PythonHost{
                 ("memory",ExternType::Memory(mem))=>!mem.is_64()&&!mem.is_shared()&&mem.maximum().is_some_and(|p|p<=4096),
                 ("forge_fixed_fixture",ExternType::Func(f)) if !source_input=>signature(&f,2),
                 ("forge_source_prepare"|"forge_source_run",ExternType::Func(f)) if source_input=>signature(&f,1),
+                ("forge_project_prepare"|"forge_project_run",ExternType::Func(f)) if project_abi=>signature(&f,1),
                 ("forge_fixed_result_len"|"forge_fixed_result_ptr",ExternType::Func(f))=>signature(&f,0),
                 _=>false,
             };
@@ -130,9 +138,9 @@ impl PythonHost{
             names.push(name.to_owned());
         }
         names.sort();
-        let expected:&[&str]=if source_input{&SOURCE_EXPORTS}else{&EXPORTS};
+        let expected:&[&str]=if project_abi{&PROJECT_EXPORTS}else if source_input{&SOURCE_EXPORTS}else{&EXPORTS};
         if names!=expected{return Err("Incomplete Python export inventory".into());}
-        Ok(Self{engine,module})
+        Ok(Self{engine,module,project_abi})
     }
 
     /// Execute a fresh guest. This records the actual engine outcome on the
@@ -171,9 +179,14 @@ impl PythonHost{
                     let call=instance.get_typed_func::<(u32,u32),u32>(&mut store,"forge_fixed_fixture").map_err(string)?;
                     call.call(&mut store,(index,seed)).map_err(&mut trap)?
                 },
-                Input::Source(source)=>{
-                    let prepare=instance.get_typed_func::<u32,u32>(&mut store,"forge_source_prepare").map_err(string)?;
-                    let call=instance.get_typed_func::<u32,u32>(&mut store,"forge_source_run").map_err(string)?;
+                Input::Source(source)|Input::Project(source)=>{
+                    let project=matches!(input,Input::Project(_));
+                    if project&&!self.project_abi{return Err("Guest does not support project input".into());}
+                    let (prepare_name,run_name,cross_prepare)=if project{
+                        ("forge_project_prepare","forge_project_run","forge_source_prepare")
+                    }else{("forge_source_prepare","forge_source_run","forge_project_prepare")};
+                    let prepare=instance.get_typed_func::<u32,u32>(&mut store,prepare_name).map_err(string)?;
+                    let call=instance.get_typed_func::<u32,u32>(&mut store,run_name).map_err(string)?;
                     let offset=prepare.call(&mut store,source.len() as u32).map_err(string)? as usize;
                     let mem=instance.get_memory(&mut store,"memory").ok_or("Missing source memory")?;
                     if offset==0||offset.checked_add(source.len()).is_none_or(|end|end>mem.data_size(&store)){
@@ -181,6 +194,10 @@ impl PythonHost{
                     }
                     mem.write(&mut store,offset,source).map_err(string)?;
                     if prepare.call(&mut store,1).map_err(string)?!=0{return Err("Second source reservation accepted".into());}
+                    if self.project_abi{
+                        let cross=instance.get_typed_func::<u32,u32>(&mut store,cross_prepare).map_err(string)?;
+                        if cross.call(&mut store,1).map_err(string)?!=0{return Err("Cross-mode reservation accepted".into());}
+                    }
                     call.call(&mut store,seed).map_err(&mut trap)?
                 },
             };
@@ -202,11 +219,19 @@ impl PythonHost{
                     let call=instance.get_typed_func::<(u32,u32),u32>(&mut store,"forge_fixed_fixture").map_err(string)?;
                     if call.call(&mut store,(index,seed)).map_err(string)?!=1{return Err("Guest accepted reuse".into());}
                 },
-                Input::Source(_)=>{
-                    let call=instance.get_typed_func::<u32,u32>(&mut store,"forge_source_run").map_err(string)?;
-                    let prepare=instance.get_typed_func::<u32,u32>(&mut store,"forge_source_prepare").map_err(string)?;
+                Input::Source(_)|Input::Project(_)=>{
+                    let project=matches!(input,Input::Project(_));
+                    let (prepare_name,run_name,cross_run)=if project{
+                        ("forge_project_prepare","forge_project_run","forge_source_run")
+                    }else{("forge_source_prepare","forge_source_run","forge_project_run")};
+                    let call=instance.get_typed_func::<u32,u32>(&mut store,run_name).map_err(string)?;
+                    let prepare=instance.get_typed_func::<u32,u32>(&mut store,prepare_name).map_err(string)?;
                     if call.call(&mut store,seed).map_err(string)?!=1||prepare.call(&mut store,1).map_err(string)?!=0{
                         return Err("Guest accepted source reuse".into());
+                    }
+                    if self.project_abi{
+                        let cross=instance.get_typed_func::<u32,u32>(&mut store,cross_run).map_err(string)?;
+                        if cross.call(&mut store,seed).map_err(string)?!=1{return Err("Cross-mode instance reused".into());}
                     }
                 },
             }

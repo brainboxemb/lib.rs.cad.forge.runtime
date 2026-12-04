@@ -15,4 +15,5 @@ pub mod staged_parameters;
 
 pub mod staged_holes;
 
-pub mod project_source;
+#[cfg(test)]
+mod project_source;

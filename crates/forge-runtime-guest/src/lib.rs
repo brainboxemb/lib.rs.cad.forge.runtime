@@ -13,8 +13,6 @@ compile_error!("Select source-input or fixed-fixtures");
 mod fixed_fixture;
 #[cfg(feature = "source-input")]
 mod source_input;
-#[cfg(all(feature = "project-source",feature = "staged-callback"))]
-compile_error!("Project-source execution is a later candidate slice");
 #[cfg(feature = "project-source")]
 #[path = "../../../src/project_source.rs"]
 mod project_source;

@@ -1,6 +1,7 @@
 //! Independent consumer of the public runtime facade; synthetic adapter only.
 use forge_wasmtime_probe::{Runtime,RuntimeConfig,GuestIdentity,RunRequest,CommandHandler,CommandRequest,
-    CallContext,HandlerError,RunStatus,RuntimeEvent,EventKind,RunReport,Value,InitError};
+    CallContext,HandlerError,RunStatus,RuntimeEvent,EventKind,RunReport,Value,InitError,ProjectRunRequest};
+use forge_wasmtime_probe::project_source::{ProjectSource,ProjectModule};
 use std::{sync::{Arc,Mutex},fs,path::PathBuf,time::Duration};
 
 const GOOD:&str=r#"from forge import Box
@@ -174,3 +175,84 @@ fn object(name:&str,report:&RunReport,events:&[RuntimeEvent])->String{
 }
 fn field(v:&Value,key:&str)->Result<String,String>{v[key].as_str().map(str::to_owned).ok_or_else(||format!("Missing {key}"))}
 fn string(e:impl std::fmt::Display)->String{e.to_string()}
+
+/// Exercise actual v2 guest with the same independent handler used for the single-source fixture.
+pub fn qualify_project(v1_module:PathBuf,v1_manifest:PathBuf,project_manifest:PathBuf,validation_report:PathBuf)->Result<(),String>{
+    let candidate:Value=fs::read_to_string(&project_manifest).map_err(string)?.parse().map_err(string)?;
+    let base=project_manifest.parent().ok_or("Missing project manifest directory")?;
+    let manifest=base.join(field(&candidate,"execution_manifest")?);
+    let doc:Value=fs::read_to_string(&manifest).map_err(string)?.parse().map_err(string)?;
+    let module=base.join(field(&doc,"guest")?);
+    let output=validation_report.parent().ok_or("Missing report directory")?;
+    qualify(module.clone(),manifest.clone(),output.join("project-v2-single-source.json"))?;
+    let identity=|value:&Value|->Result<GuestIdentity,String>{
+        let id=&value["identity"];
+        Ok(GuestIdentity{runtime_revision:field(id,"runtime_revision")?,
+            forge_revision:field(id,"forge_revision")?,sha256:field(id,"sha256")?,
+            abi:id["abi"].as_u64().ok_or("Missing ABI")? as u32})
+    };
+    let old:Value=fs::read_to_string(v1_manifest).map_err(string)?.parse().map_err(string)?;
+    let old_id=identity(&old)?;
+    let id=identity(&doc)?;
+    let mut old_runtime=Runtime::load(&fs::read(v1_module).map_err(string)?,RuntimeConfig::new(old_id)).map_err(string)?;
+    let bytes=fs::read(module).map_err(string)?;
+    let mut wrong=id.clone();wrong.abi=1;
+    if Runtime::load(&bytes,RuntimeConfig::new(wrong)).is_ok(){return Err("V2 export inventory accepted as v1".into());}
+    let mut config=RuntimeConfig::new(id.clone());config.limits.max_calls=4;
+    let mut runtime=Runtime::load(&bytes,config).map_err(string)?;
+    let project=ProjectSource::new("model.py".into(),"from models import helper\nmodel = helper.make()\n".into(),vec![
+        ProjectModule::Namespace{name:"models".into()},
+        ProjectModule::Module{name:"models.helper".into(),source:r#"import json
+from forge import Box
+from _forge_host import call
+def make():
+    assert json.loads(call('future.command','{"nested":{"list":[true,1,null]},"unknown":"value"}')) == [1,True,None]
+    print("consumer-output-marker")
+    return Box(1,2,3,name='FixtureBody')
+"#.into()},
+    ]).map_err(string)?;
+    let mut rows=Vec::new();
+    let mut project_hash=None;
+    for (name,use_v1,fault,status,dispatched,delivered) in [
+        ("v1-project-denied",true,Fault::None,RunStatus::InvalidRequest,0,0),
+        ("project-roundtrip",false,Fault::None,RunStatus::Completed,3,3),
+        ("project-denied",false,Fault::Deny,RunStatus::Denied,1,0),
+        ("project-recovery",false,Fault::None,RunStatus::Completed,3,3),
+    ]{
+        let selected=if use_v1{&mut old_runtime}else{&mut runtime};
+        let events=Arc::new(Mutex::new(Vec::new()));let target=events.clone();
+        let report=selected.run_project(ProjectRunRequest{project:&project,correlation_id:Some(name)},
+            Handler{events:events.clone(),fault},move|e:&RuntimeEvent|target.lock().unwrap().push(e.clone()));
+        if report.status!=status||report.metrics.dispatched!=dispatched||report.metrics.delivered!=delivered{
+            return Err(format!("{name}: unexpected project report {report:?}"));
+        }
+        let events=events.lock().unwrap();
+        verify_events(&report,&events,name)?;
+        let meta=&events[0].details;
+        let hash=field(meta,"project_sha256")?;
+        if hash.len()!=64||project_hash.as_ref().is_some_and(|p|p!=&hash)
+            ||meta["source_bytes"].as_u64()!=Some(project.source_bytes() as u64)
+            ||meta["project_wire_bytes"].as_u64()!=Some(project.encode().len() as u64)
+            ||meta["project_module_count"]!=2||!meta["source_sha256"].is_null(){
+            return Err("Wrong project identity metadata".into());
+        }
+        project_hash=Some(hash);
+        if status==RunStatus::Completed{
+            let guest=report.guest.as_ref().ok_or("Missing project guest result")?;
+            if guest["bodies"].get(0).and_then(Value::as_str)!=Some("FixtureBody")
+                ||guest["volumes_mm3"].get(0).and_then(Value::as_f64)!=Some(6.)
+                ||!guest["log"]["text"].as_str().is_some_and(|s|s.contains("consumer-output-marker")){
+                return Err(format!("Unexpected synthetic project result: {guest}"));
+            }
+            let commands:Vec<_>=events.iter().filter(|e|e.kind==EventKind::CommandRequest)
+                .filter_map(|e|e.command.as_deref()).collect();
+            if commands!=["future.command","solid.box","inspect.measure"]{return Err("Wrong project command trace".into());}
+        }
+        println!("Project execution verified: {name}, status={}, delivered={delivered}",report.status.as_str());
+        rows.push(object(name,&report,&events));
+    }
+    let evidence=format!("{{\"scope\":\"branch-only project execution; synthetic peer; no CAD\",\"guest_sha256\":\"{}\",\"runtime_revision\":\"{}\",\"forge_revision\":\"{}\",\"cases\":[{}]}}",
+        id.sha256,id.runtime_revision,id.forge_revision,rows.join(","));
+    fs::write(output.join("project-execution-candidate.json"),evidence).map_err(string)?;
+    Ok(())
+}

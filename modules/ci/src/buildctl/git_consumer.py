@@ -89,7 +89,7 @@ def main():
                 payload_data = prepare_payload(ROOT, payload_input)
                 command.extend(("payload", str(payload_input), str(payload_report)))
             if args.project_candidate:
-                from .project_candidate import prepare as prepare_project, verify as verify_project
+                from .project_candidate import prepare as prepare_project, verify as verify_project, verify_execution as verify_project_execution
                 project_manifest, project_identity = prepare_project()
                 project_report = OUT / "project-candidate.json"
                 project_report.unlink(missing_ok=True)
@@ -97,6 +97,8 @@ def main():
             subprocess.run(command, cwd=consumer, env=env, check=True, timeout=600 if args.replay or args.payload_audit or args.project_candidate else 300)
             if args.project_candidate:
                 verify_project(json.loads(project_report.read_text(encoding="utf-8")), project_identity)
+                verify_project_execution(json.loads((OUT / "project-execution-candidate.json").read_text(encoding="utf-8")),
+                    project_identity, json.loads((OUT / "project-v2-single-source.json").read_text(encoding="utf-8")))
             verify_execution(json.loads(execution_report.read_text(encoding="utf-8")), execution["identity"]["sha256"])
             if args.replay:
                 verify_report(json.loads(replay_report.read_text(encoding="utf-8")), fixture_data, execution["identity"])
