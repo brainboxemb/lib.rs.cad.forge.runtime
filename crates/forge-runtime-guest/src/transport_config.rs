@@ -1,4 +1,4 @@
-//! Candidate ABI: trusted host sets capacity once before running authored source.
+//! Negotiated ABI 2: trusted host sets capacity once before running authored source.
 use std::cell::{Cell,RefCell};
 use super::{USED,transport_limits::{DEFAULT_REPLY,MAX_REPLY}};
 thread_local!{

@@ -3,13 +3,12 @@ import base64
 import hashlib
 import json
 import random
+import os
 import struct
 import subprocess
 import zlib
 
-from .generated import sync_tree
-from .guest_build import ROOT, OUT, TARGET, PROBE, forge_guest_environment
-from .wasm_exports import restrict_exports, TRANSPORT_ABI
+from .guest_build import ROOT, OUT
 from .sources import materialize
 
 
@@ -26,21 +25,20 @@ def _png(width, height):
 def prepare():
     lock = (ROOT / "Cargo.lock").read_bytes()
     try:
-        sync_tree(ROOT / "src/frozen", PROBE / "src/frozen")
-        subprocess.run(["cargo", "build", "--locked", "--manifest-path", str(PROBE / "Cargo.toml"),
-                        "--profile", "guest", "--target", TARGET, "--no-default-features",
-                        "--features", "large-payload"],
-                       env=forge_guest_environment(ROOT / "target"), check=True, timeout=1500)
-        raw = (ROOT / "target" / TARGET / "guest/forge_wasm_fixtures.wasm").read_bytes()
-        guest, _ = restrict_exports(raw, source_input=True, transport=True)
-        module = OUT / "forge_large_payload.wasm"
-        module.write_bytes(guest)
-        manifest = OUT / "large-payload-guest.json"
-        identity = {"abi": 3, "runtime_revision": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
-                    "forge_revision": json.loads((ROOT / "runtime/sources.json").read_text(encoding="utf-8"))["forge"]["commit"],
-                    "sha256": hashlib.sha256(guest).hexdigest()}
-        manifest.write_text(json.dumps({"schema":1,"guest":module.name,"identity":identity,
-            "lock_sha256":hashlib.sha256(lock).hexdigest(),"exports":sorted(TRANSPORT_ABI)}, indent=2),encoding="utf-8")
+        manifest=OUT/"execution-guest-v2.json"
+        doc=json.loads(manifest.read_text(encoding="utf-8"))
+        identity=doc["identity"]
+        module=OUT/doc["guest"]
+        if (doc["schema"]!=1 or identity["abi"]!=2
+                or identity["runtime_revision"]!=subprocess.check_output(["git","rev-parse","HEAD"],cwd=ROOT,text=True).strip()
+                or identity["forge_revision"]!=json.loads((ROOT/"runtime/sources.json").read_text(encoding="utf-8"))["forge"]["commit"]
+                or doc["lock_sha256"]!=hashlib.sha256(lock).hexdigest()
+                or identity["sha256"]!=hashlib.sha256(module.read_bytes()).hexdigest()):
+            raise ValueError("Invalid trusted ABI 2 execution guest identity")
+        subprocess.run(["cargo","test","--locked","--manifest-path",str(ROOT/"crates/forge-runtime-host/Cargo.toml"),
+                        "--profile","host","--features","execution","--test","transport_config","--","--nocapture"],
+                       env=dict(os.environ,CARGO_TARGET_DIR=str(ROOT/"target"),FORGE_TRANSPORT_GUEST=str(module)),
+                       check=True,timeout=600)
         fixtures = []
         for name, size, encoding in [("png-base64-512",512,"base64"),("png-array-160",160,"array"),("png-array-512",512,"array")]:
             data = _png(size,size)

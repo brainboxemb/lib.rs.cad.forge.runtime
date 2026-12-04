@@ -101,7 +101,7 @@ def main():
                 verify_report(json.loads(replay_report.read_text(encoding="utf-8")), fixture_data, execution["identity"])
             if args.large_payload:
                 verify_large(json.loads(large_report.read_text(encoding="utf-8")),large_identity,large_fixtures)
-                verify_execution(json.loads((OUT / "large-v3-single-source.json").read_text(encoding="utf-8")),large_identity["sha256"])
+                verify_execution(json.loads((OUT / "large-v2-single-source.json").read_text(encoding="utf-8")),large_identity["sha256"])
             if args.payload_audit or args.large_payload:
                 verify_payload(json.loads(payload_report.read_text(encoding="utf-8")), payload_data, execution["identity"])
             if consumer_lock.read_bytes() != resolved:

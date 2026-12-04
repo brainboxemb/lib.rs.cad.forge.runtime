@@ -11,8 +11,8 @@ use std::{io::{self,Write},sync::{Arc,Mutex,atomic::{AtomicU64,Ordering}},
 
 /// ABI identity of the qualified source-execution guest.
 pub const SOURCE_ABI:u32=1;
-/// Experimental negotiated transport guest (not a stable ABI).
-pub const TRANSPORT_ABI:u32=3;
+/// Negotiated transport source-execution guest ABI.
+pub const TRANSPORT_ABI:u32=2;
 const INVENTORY:&str=include_str!("../../../runtime/sources.json");
 static RUN_ID:AtomicU64=AtomicU64::new(1);
 
@@ -40,6 +40,9 @@ impl Default for RunLimits{
 pub struct TransportLimits{
     pub max_request_bytes:usize,
     pub max_reply_bytes:usize,
+}
+impl Default for TransportLimits{
+    fn default()->Self{Self{max_request_bytes:MAX_REQUEST as usize,max_reply_bytes:MAX_REPLY as usize}}
 }
 
 #[derive(Clone,Debug)]
@@ -213,7 +216,11 @@ impl Runtime{
     /// Caller supplies a trusted artifact manifest; hash and frozen Forge identity
     /// are checked here. A hash alone is not origin authentication.
     pub fn load(bytes:&[u8],config:RuntimeConfig)->Result<Self,InitError>{
-        Self::load_with_request_limit(bytes,config,INPUT_MAX as usize)
+        if config.guest.abi==TRANSPORT_ABI{
+            Self::load_with_transport_limits(bytes,config,TransportLimits::default())
+        }else{
+            Self::load_with_request_limit(bytes,config,INPUT_MAX as usize)
+        }
     }
 
     /// Explicit trusted consumer opt-in to a larger bounded request ceiling.
@@ -225,7 +232,7 @@ impl Runtime{
         Self::load_checked(bytes,config,TransportLimits{max_request_bytes,max_reply_bytes:OUTPUT_MAX as usize})
     }
 
-    /// Explicit larger transport configuration requires a matching candidate guest.
+    /// Explicit transport configuration requires a matching negotiated ABI 2 guest.
     pub fn load_with_transport_limits(bytes:&[u8],config:RuntimeConfig,limits:TransportLimits)->Result<Self,InitError>{
         if config.guest.abi!=TRANSPORT_ABI{return Err(InitError::Configuration);}
         Self::load_checked(bytes,config,limits)

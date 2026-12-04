@@ -31,7 +31,8 @@ pub fn qualify(manifest:PathBuf,output:PathBuf)->Result<(),String>{
     let identity=GuestIdentity{runtime_revision:field(id,"runtime_revision")?,forge_revision:field(id,"forge_revision")?,
         sha256:field(id,"sha256")?,abi:id["abi"].as_u64().ok_or("Missing ABI")? as u32};
     let config=RuntimeConfig::new(identity.clone());
-    let limits=TransportLimits{max_request_bytes:MAX_REQUEST,max_reply_bytes:MAX_REPLY};
+    let limits=TransportLimits::default();
+    if limits.max_request_bytes!=MAX_REQUEST||limits.max_reply_bytes!=MAX_REPLY{return Err("Unexpected negotiated default".into());}
     for bad in [
         TransportLimits{max_request_bytes:4095,max_reply_bytes:MAX_REPLY},
         TransportLimits{max_request_bytes:MAX_REQUEST+1,max_reply_bytes:MAX_REPLY},
@@ -44,11 +45,12 @@ pub fn qualify(manifest:PathBuf,output:PathBuf)->Result<(),String>{
     }
     let mut wrong=config.clone();wrong.guest.abi=1;
     if Runtime::load_with_transport_limits(&bytes,wrong.clone(),limits).is_ok()||Runtime::load(&bytes,wrong).is_ok(){
-        return Err("V3 guest accepted as v1".into());
+        return Err("ABI 2 guest accepted as v1".into());
     }
-    // Same new guest with old defaults: prove all nine public execution cases.
-    super::execution::qualify(module,manifest.clone(),dir.join("large-v3-single-source.json"))?;
-    let mut runtime=Runtime::load_with_transport_limits(&bytes,config.clone(),limits).map_err(string)?;
+    // Same new guest with explicit old bounds: prove all nine public cases.
+    super::execution::qualify(module,manifest.clone(),dir.join("large-v2-single-source.json"))?;
+    // The ordinary ABI 2 loader now chooses larger negotiated defaults.
+    let mut runtime=Runtime::load(&bytes,config.clone()).map_err(string)?;
     if runtime.info().max_request_bytes!=MAX_REQUEST||runtime.info().max_reply_bytes!=MAX_REPLY{
         return Err("Wrong candidate effective limits".into());
     }
