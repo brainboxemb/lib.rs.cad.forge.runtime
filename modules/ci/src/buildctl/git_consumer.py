@@ -46,6 +46,8 @@ def main():
             resolved = consumer_lock.read_bytes()
             rows = tomllib.loads(resolved.decode())["package"]
             count = verify_lock(workspace, rows, revision)
+            if subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip() != revision:
+                raise RuntimeError("Runtime revision changed during consumer resolution")
             subprocess.run([*cargo, "run", "--locked", "--profile", "host", "--", str(guest)],
                            cwd=consumer, env=env, check=True, timeout=1500)
             if consumer_lock.read_bytes() != resolved:
@@ -55,6 +57,7 @@ def main():
             "guest_sha256": manifest["identity"]["guest_sha256"],
             "workspace_lock_sha256": hashlib.sha256(original).hexdigest(),
             "external_packages": count, "cases": 3,
+            "consumer_lock_sha256": hashlib.sha256(resolved).hexdigest(),
             "scope": "local Git dependency; no release or CAD acceptance",
         }, indent=2), encoding="utf-8")
     finally:
@@ -75,7 +78,8 @@ def verify_lock(workspace: list[dict], consumer: list[dict], revision: str) -> i
         if name == CONSUMER and not source and row["version"] == "0.0.0":
             local_count += 1
         elif (name in MEMBERS and source.startswith("git+file:")
-              and source.endswith("#" + revision) and row["version"] == versions.get(name)):
+              and source.endswith("?rev=" + revision + "#" + revision)
+              and row["version"] == versions.get(name)):
             if name in seen:
                 raise ValueError(f"Duplicate consumer member: {name}")
             seen.add(name)

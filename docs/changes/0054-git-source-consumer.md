@@ -11,3 +11,5 @@ Use only the transport-neutral root crate (no interpreter feature) and reusable 
 - Unit tests reject changed external package identities/checksums and unpinned local git packages; root lock unchanged.
 - Actual independent Cargo consumer builds and runs on Linux and Windows with its own locked graph and prepared guest.
 - Document ordinary Git tag/rev syntax and separate guest build, current transitional package name and limitation. No public bundled distribution while Forge licensing is UNKNOWN. No consumer pin or release authorization.
+
+The evidence records the independent consumer lock SHA-256 as well as the workspace lock and guest SHA-256. Cargo may prune unused workspace dependencies; every retained external identity must already be present in the accepted workspace lock. This does not claim that downstream feature selections are universally identical.
