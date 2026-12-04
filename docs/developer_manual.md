@@ -132,3 +132,7 @@ See [CI performance](ci_performance.md) for measured build times, advisory budge
 ## Development workflow
 
 Read [AGENTS.md](../AGENTS.md), [plan](plan.md) and [handoff](handoff.md). Open an issue, number its applicable change, work on a short-lived branch, qualify then squash to dev. Promote qualified dev to main with a merge commit; release is a separate decision.
+
+## Independent Cargo consumer
+
+For the release-candidate source-consumption smoke gate run `python modules/ci/run.py --profile git-consumer-platform` on your current OS. It prepares the exact trusted WASM guest and uses Cargo's ordinary Git dependency resolution in a temporary independent project. The example is [examples/git_consumer/main.rs](../examples/git_consumer/main.rs). It does not prepare a frozen interpreter in the consumer or launch a worker. See [release policy](release_policy.md) for the eventual tag/rev syntax and limitations.
