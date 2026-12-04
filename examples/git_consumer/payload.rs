@@ -33,7 +33,7 @@ pub fn qualify(module: PathBuf, manifest: PathBuf, input: PathBuf, output: PathB
     if runtime.info().max_request_bytes != 4096 || runtime.info().max_reply_bytes != 65536 {
         return Err("Not the v1 transport bounds under test".into());
     }
-    let sized = |size| format!("{{\"p\":\"{}\"}}", "x".repeat(size - 8));
+    let sized = |size: usize| format!("{{\"p\":\"{}\"}}", "x".repeat(size - 8));
     let mut cases = vec![
         ("request-at-limit".to_owned(), sized(4096), 2, RunStatus::GuestFailed, 1, 1),
         ("request-over-limit".to_owned(), sized(4097), 2, RunStatus::LimitExceeded, 0, 0),
