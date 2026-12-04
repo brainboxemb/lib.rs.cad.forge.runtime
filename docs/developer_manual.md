@@ -31,6 +31,20 @@ The local launcher runs on the current PC, not all CI matrix platforms. No CAD i
 
 For a lightweight core test directly: `cargo test --locked --no-default-features --lib`. For interpreter work first prepare frozen sources and references using the controller's runtime profile. To prepare only sources: `python modules/ci/run.py --profile fast --action prepare-forge`.
 
+## Standard Cargo commands
+
+Use the root workspace's default member for the lightweight Rust contract. Build the target-specific guest via source preparation; do not run a blanket native `cargo test --workspace` because the guest is intentionally WASM-only.
+
+| Command | Scope |
+| --- | --- |
+| `cargo test --locked -p forge-runtime --lib --no-default-features` | Core contract tests |
+| `cargo test --locked -p forge-wasmtime-probe --profile host --lib` | Reusable host tests |
+| `cargo build --locked -p forge-wasmtime-probe --profile host --lib` | Host library only |
+| `python modules/ci/run.py --profile validation-guest` | Verify sources, build and restrict guest ABI |
+| `python modules/ci/run.py --profile fast` | Fast controller and Rust tests (same as CI) |
+
+Use Cargo's normal target/ reuse. Guest and host retain distinct named codegen profiles; no standalone nested Cargo target directories. Version/dependency pins are centralized in root Cargo.toml and Cargo.lock.
+
 ## Run the standalone examples
 
 From the repository root, with dependencies installed:
@@ -46,15 +60,17 @@ python modules/ci/run.py --profile fast --action prepare-forge
 cargo run --locked --features interpreter --example compile -- --trusted-local examples/box.py
 ```
 
-For direct isolated WASM syntax or model/IR validation, first prepare the locally trusted guest:
+For direct isolated WASM syntax or model/IR validation, prepare the locally trusted guest once per runtime/source change (not for every model edit):
 
 ```sh
 python modules/ci/run.py --profile validation-guest
-cargo run --locked --manifest-path experiments/wasmtime-probe/Cargo.toml --example validate -- --trusted-guest build/forge_source_input.wasm --syntax examples/box.py
-cargo run --locked --manifest-path experiments/wasmtime-probe/Cargo.toml --example validate -- --trusted-guest build/forge_source_input.wasm --model examples/box.py
+cargo run --locked -p forge-wasmtime-probe --profile host --example validate -- --trusted-guest build/forge_source_input.wasm --syntax examples/box.py
+cargo run --locked -p forge-wasmtime-probe --profile host --example validate -- --trusted-guest build/forge_source_input.wasm --model examples/box.py
 ```
 
-The Rust example calls SourceValidator directly; no validation worker process or CAD is needed. Use only a guest built from the intended trusted checkout; the smoke gate checks its SHA-256 against build/validation-guest.json. Both examples print JSON; 0 means success, 1 means model/syntax invalid, 2 means input or runtime boundary failure. Replace examples/box.py with a local model. Native is not safe for untrusted scripts; use isolated WASM for authored-source validation. The WASM example links the current experimental library, not the future production host surface. See build/local-examples.json for smoke evidence.
+The workspace uses one standard target/ directory. The explicit host profile matches the build controller and example qualification; use it for consistent codegen and dependency reuse. On subsequent model edits reuse the existing trusted guest and run only the desired Cargo example. Do not delete the Cargo target or verified source cache as routine development practice.
+
+The Rust example calls SourceValidator directly; no validation worker process or CAD is needed. Use only a guest built from the intended trusted checkout; the smoke gate checks its SHA-256 against build/validation-guest.json. Both examples print JSON; 0 means success, 1 means model/syntax invalid, 2 means input or runtime boundary failure. Replace examples/box.py with a local model. Native is not safe for untrusted scripts; use isolated WASM for authored-source validation. The WASM example links the current reusable host crate (transitional public package name), not the future production host surface. See build/local-examples.json for smoke evidence.
 
 ## Native library example (trusted source only)
 
@@ -116,3 +132,7 @@ See [CI performance](ci_performance.md) for measured build times, advisory budge
 ## Development workflow
 
 Read [AGENTS.md](../AGENTS.md), [plan](plan.md) and [handoff](handoff.md). Open an issue, number its applicable change, work on a short-lived branch, qualify then squash to dev. Promote qualified dev to main with a merge commit; release is a separate decision.
+
+## Independent Cargo consumer
+
+For the release-candidate source-consumption smoke gate run `python modules/ci/run.py --profile git-consumer-platform` on your current OS. It prepares the exact trusted WASM guest and uses Cargo's ordinary Git dependency resolution in a temporary independent project. The example is [examples/git_consumer/main.rs](../examples/git_consumer/main.rs). It does not prepare a frozen interpreter in the consumer or launch a worker. See [release policy](release_policy.md) for the eventual tag/rev syntax and limitations.

@@ -2,20 +2,20 @@
 import hashlib
 import json
 import os
-import shutil
+from .generated import sync_tree
 import subprocess
 import textwrap
 
-from .wasm_bootstrap import ROOT, OUT, TARGET, forge_guest_environment
+from .guest_build import ROOT, OUT, TARGET, forge_guest_environment
 from .wasm_exports import SOURCE_CHECK_ABI, restrict_exports
 from .wasm_diagnostics import cases as diagnostics
 from .wasmtime_probe import matches
 from . import sandbox_canaries
 
-GUEST=ROOT/"experiments/wasm-forge-fixtures"
-HOST=ROOT/"experiments/wasmtime-probe"
-GUEST_TARGET=ROOT/".cache/wasm-forge-target"
-HOST_TARGET=ROOT/".cache/wasmtime-probe-target"
+GUEST=ROOT/"crates/forge-runtime-guest"
+HOST=ROOT/"crates/forge-runtime-host"
+GUEST_TARGET=ROOT/"target"
+HOST_TARGET=ROOT/"target"
 
 
 def inputs(targets):
@@ -119,14 +119,12 @@ def build_guest():
     """Build the exact zero-import guest used by both qualification and packaging."""
     OUT.mkdir(exist_ok=True)
     frozen=GUEST/"src/frozen"
-    if frozen.exists():
-        shutil.rmtree(frozen)
-    shutil.copytree(ROOT/"src/frozen",frozen)
+    sync_tree(ROOT / "src/frozen", frozen)
     subprocess.run(["rustup","target","add",TARGET],check=True,timeout=300)
     env = forge_guest_environment(GUEST_TARGET)
-    subprocess.run(["cargo","build","--locked","--manifest-path",str(GUEST/"Cargo.toml"),
+    subprocess.run(["cargo","build","--locked","--manifest-path",str(GUEST/"Cargo.toml"), "--profile", "guest",
                     "--target",TARGET,"--features","source-input"],env=env,check=True,timeout=1500)
-    raw=(GUEST_TARGET/TARGET/"debug/forge_wasm_fixtures.wasm").read_bytes()
+    raw=(GUEST_TARGET/TARGET/"guest/forge_wasm_fixtures.wasm").read_bytes()
     module=OUT/"forge_source_input.wasm"
     restricted,inventory=restrict_exports(raw,source_input=True,source_check=True)
     module.write_bytes(restricted)
@@ -135,7 +133,7 @@ def build_guest():
 
 def main():
     OUT.mkdir(exist_ok=True)
-    locks=[ROOT/"Cargo.lock",GUEST/"Cargo.lock",HOST/"Cargo.lock"]
+    locks=[ROOT/"Cargo.lock"]
     before=[p.read_bytes() for p in locks]
     report=OUT/"wasm-source-input-results.json"
     verification=OUT/"wasm-source-input-verification.json"
@@ -143,11 +141,11 @@ def main():
         path.unlink(missing_ok=True)
     try:
         module,raw,restricted,inventory=build_guest()
-        subprocess.run(["cargo","build","--locked","--manifest-path",str(HOST/"Cargo.toml")],
+        subprocess.run(["cargo","build","--locked","--manifest-path",str(HOST/"Cargo.toml"), "--profile", "host", "--features", "qualification", "--bin", "forge-wasmtime-probe"],
                        env=dict(os.environ,CARGO_TARGET_DIR=str(HOST_TARGET)),check=True,timeout=1500)
-        subprocess.run(["cargo","test","--locked","--lib","--manifest-path",str(HOST/"Cargo.toml")],
+        subprocess.run(["cargo","test","--locked","--lib","--manifest-path",str(HOST/"Cargo.toml"), "--profile", "host"],
                        env=dict(os.environ,CARGO_TARGET_DIR=str(HOST_TARGET)),check=True,timeout=300)
-        binary=HOST_TARGET/"debug/forge-wasmtime-probe"
+        binary=HOST_TARGET/"host/forge-wasmtime-probe"
         cache=ROOT/".cache"
         cache.mkdir(exist_ok=True)
         with sandbox_canaries.host_targets(cache) as (targets,environment):

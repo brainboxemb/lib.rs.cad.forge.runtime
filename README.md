@@ -19,6 +19,10 @@ For WASM validation use the development profile `validation-worker-platform`. Se
 
 ## Documentation
 
+This checkout documents its own stable/development snapshot. For the current development plan, handoff and design, read [dev documentation](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/tree/dev/docs) (or the active track named in its handoff). Do not independently maintain a second live plan on main.
+
+
+- [Rust repository standard](docs/rust_standard.md)
 - [Design and integration](docs/design.md)
 - [Developer manual](docs/developer_manual.md)
 - [Development plan](docs/plan.md)

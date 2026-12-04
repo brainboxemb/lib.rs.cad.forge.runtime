@@ -60,6 +60,10 @@ class StructureTests(unittest.TestCase):
         self.assertEqual(triggers["pull_request"]["types"], ["opened", "synchronize", "reopened"])
         self.assertEqual(triggers["push"]["branches"], ["dev"])
         jobs = workflow["jobs"]
+        plan_steps = jobs["plan"]["steps"]
+        self.assertEqual(plan_steps[0]["with"]["fetch-depth"], 2)
+        selection = next(step for step in plan_steps if step.get("id") == "plan")
+        self.assertIn("BUILD_DIFF_BASE", selection["env"])
         self.assertEqual(jobs["verify"]["needs"], "plan")
         self.assertEqual(jobs["qualify"]["needs"], "plan")
         self.assertEqual(set(jobs["result"]["needs"]), {"plan", "verify", "qualify"})
@@ -79,8 +83,7 @@ class StructureTests(unittest.TestCase):
         self.assertEqual(build["cache_paths"], [])
         self.assertEqual(build["shared_input_paths"], [".cache/python-sources"])
         self.assertEqual(len(build["shared_input_key"]), 64)
-        self.assertIn("experiments/wasm-forge-fixtures -> ../../.cache/wasm-forge-target", build["rust_workspaces"])
-        self.assertIn("experiments/wasmtime-probe -> ../../.cache/wasmtime-probe-target", build["rust_workspaces"])
+        self.assertEqual(build["rust_workspaces"], [". -> target"])
         self.assertNotIn(".cache", build["cache_paths"])
         self.assertIn("wasmtime-resource-build", config["profiles"][config["extended_profile"]]["actions"])
 
@@ -139,3 +142,27 @@ class StructureTests(unittest.TestCase):
             changed["runner"]["shared_input_cache"]["identity_files"] = ["../outside"]
             with self.assertRaisesRegex(ValueError, "identity file"):
                 runner_plan(root, changed, base)
+
+    def test_default_branch_warm_cache_matches_extended_build_identity(self):
+        """Warm expensive dependencies on main, without altering the required PR gate."""
+        workflow = yaml.safe_load(Path(".github/workflows/warm-cache.yml").read_text(encoding="utf-8"))
+        triggers = workflow.get("on", workflow.get(True))
+        self.assertEqual(set(triggers), {"push", "workflow_dispatch"})
+        self.assertEqual(triggers["push"]["branches"], ["main"])
+        self.assertIn("Cargo.lock", triggers["push"]["paths"])
+        self.assertIn(".github/workflows/warm-cache.yml", triggers["push"]["paths"])
+        self.assertNotIn("docs/**", triggers["push"]["paths"])
+        job = workflow["jobs"]["warm"]
+        self.assertEqual(job["if"], "github.ref == 'refs/heads/main'")
+        self.assertEqual(job["strategy"]["matrix"]["os"], ["ubuntu-latest", "windows-latest"])
+        self.assertEqual(workflow["permissions"], {"contents": "read"})
+        from buildctl.config import load, select
+        config = load(Path("build.yml"))
+        warm_profile = job["steps"][1]["with"]["profile"]
+        warm = runner_plan(Path("."), config, select(config, warm_profile))
+        full = runner_plan(Path("."), config, select(config, config["extended_profile"]))
+        for key in ("cache_lane", "rust", "rust_workspaces", "shared_input_key", "shared_input_paths"):
+            self.assertEqual(warm[key], full[key], key)
+        self.assertTrue(set(warm["actions"]) < set(full["actions"]))
+        self.assertIn("runtime", warm["actions"])
+        self.assertIn("validation-worker-build", warm["actions"])

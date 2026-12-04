@@ -1,12 +1,14 @@
 """Deterministic source-fetch retry and exact-byte verification tests."""
 import io
+import json
+import os
 import tempfile
 import unittest
 import urllib.error
 from pathlib import Path
 from unittest.mock import patch
 
-from buildctl.sources import git_blob, materialize
+from buildctl.sources import git_blob, materialize, prepare
 
 
 class SourceDownloadTests(unittest.TestCase):
@@ -74,3 +76,44 @@ class SourceDownloadTests(unittest.TestCase):
         sleep.assert_not_called()
         self.assertFalse(self.target.exists())
         self.assertFalse(self.cached.exists())
+
+
+class SourcePreparationTests(unittest.TestCase):
+    def test_repeat_preparation_preserves_verified_frozen_tree(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "src").mkdir()
+            local = root / "python/_forge_runtime"
+            local.mkdir(parents=True)
+            (local / "runner.py").write_bytes(b"pass\n")
+            cache = root / ".cache/python-sources"
+            cache.mkdir(parents=True)
+            data = b"x = 1\n"
+            blob = git_blob(data)
+            (cache / blob).write_bytes(data)
+            manifest = {
+                "stdlib": {"repo": "example/python", "commit": "a"*40, "files": []},
+                "forge": {"repo": "example/forge", "commit": "b"*40, "step": "step0001",
+                          "package_version": "0.1.0", "files": [
+                              {"target": "forge/a.py", "path": "a.py", "blob": blob, "bytes": len(data)}
+                          ]},
+            }
+            (root / "inventory.json").write_text(json.dumps(manifest), encoding="utf-8")
+            (root / "patches.json").write_text("[]", encoding="utf-8")
+            config = {"inventory": "inventory.json", "patches": "patches.json", "destination": "src/frozen"}
+            evidence = root / "report.json"
+            with patch("buildctl.sources._fetch") as fetch:
+                prepare(root, config, evidence)
+                frozen = root / "src/frozen/forge/a.py"
+                os.utime(frozen, (1000000000, 1000000000))
+                before = frozen.stat().st_mtime_ns
+                old_report = evidence.read_bytes()
+                prepare(root, config, evidence)
+                self.assertEqual(frozen.stat().st_mtime_ns, before)
+                self.assertEqual(evidence.read_bytes(), old_report)
+                fetch.assert_not_called()
+                # A changed generated destination must be restored from verified bytes.
+                frozen.write_bytes(b"x = 9\n")
+                prepare(root, config, evidence)
+                self.assertEqual(frozen.read_bytes(), data)
+                fetch.assert_not_called()

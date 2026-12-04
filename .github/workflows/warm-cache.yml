@@ -1,0 +1,40 @@
+name: Warm default branch cache
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - Cargo.lock
+      - Cargo.toml
+      - 'crates/**/Cargo.lock'
+      - 'crates/**/Cargo.toml'
+      - rust-toolchain.toml
+      - .github/actions/build/action.yml
+      - .github/workflows/warm-cache.yml
+permissions:
+  contents: read
+concurrency:
+  group: warm-default-branch-cache
+  cancel-in-progress: true
+jobs:
+  warm:
+    # Only trusted main checkouts may seed default-branch caches.
+    # This is not a PR gate or release workflow.
+    if: github.ref == 'refs/heads/main'
+    name: warm cache (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/build
+        with:
+          # Native + validation worker covers the expensive dependency graphs.
+          # Same lane and workspaces as extended, without running staging again.
+          profile: validation-worker-extended-platform
+          target: ${{ matrix.os }}

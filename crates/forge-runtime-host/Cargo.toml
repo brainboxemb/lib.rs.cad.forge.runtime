@@ -1,0 +1,46 @@
+[package]
+license.workspace = true
+name = "forge-wasmtime-probe"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+autobins = false
+
+[features]
+staged-abi = []
+validation-worker = []
+qualification = []
+
+[[bin]]
+name = "forge-wasmtime-probe"
+path = "tests/qualification/fixed_guest.rs"
+required-features = ["qualification"]
+
+[[bin]]
+name = "staged-abi"
+path = "tests/qualification/staged_abi.rs"
+required-features = ["staged-abi"]
+
+[[bin]]
+name = "staged-source"
+path = "tests/qualification/staged_source.rs"
+required-features = ["staged-abi"]
+
+[[bin]]
+name = "forge-validation-worker"
+path = "src/bin/validation_worker.rs"
+required-features = ["validation-worker"]
+
+[[example]]
+name = "validate"
+path = "../../examples/wasm/validate.rs"
+
+[dependencies]
+wasmtime = { workspace = true }
+serde_json = { workspace = true }
+getrandom = { workspace = true }
+
+[lints.rust]
+unsafe_code = "forbid"
+

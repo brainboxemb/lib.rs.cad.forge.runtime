@@ -1,0 +1,27 @@
+[package]
+license.workspace = true
+name = "forge-wasm-fixtures"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[features]
+staged-callback = []
+source-input = []
+
+[dependencies]
+serde_json = { workspace = true }
+rustpython-stdlib = { workspace = true }
+rustpython-vm = { workspace = true }
+malachite-bigint = { workspace = true }
+rustpython-ruff_python_ast = { workspace = true }
+rustpython-ruff_python_parser = { workspace = true }
+rustpython-ruff_python_trivia = { workspace = true }
+rustpython-ruff_source_file = { workspace = true }
+rustpython-ruff_text_size = { workspace = true }
+
+

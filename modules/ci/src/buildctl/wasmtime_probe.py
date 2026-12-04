@@ -1,59 +1,34 @@
 """Isolated Wasmtime host lock and fixed guest qualification, no native dependency changes."""
 import argparse
-import base64
 import hashlib
 import json
 import os
 from pathlib import Path
 import subprocess
-import tomllib
 
-from .wasm_bootstrap import ROOT, OUT, packages
+from .guest_build import ROOT, OUT
 from . import sandbox_canaries, resource_canaries
 
-PROBE = ROOT / "experiments/wasmtime-probe"
-TARGET = ROOT / ".cache/wasmtime-probe-target"
+PROBE = ROOT / "crates/forge-runtime-host"
+TARGET = ROOT / "target"
 
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("action", choices=("lock", "probe", "capabilities", "resources"))
+    parser.add_argument("action", choices=("probe", "capabilities", "resources"))
     args = parser.parse_args()
     OUT.mkdir(exist_ok=True)
     native = (ROOT / "Cargo.lock").read_bytes()
-    guest = (ROOT / "experiments/wasm-forge-fixtures/Cargo.lock").read_bytes()
     try:
-        if args.action == "lock":
-            resolve(native)
-        elif args.action in ("capabilities","resources"):
+        if args.action in ("capabilities","resources"):
             capability_gate(resources=args.action=="resources")
         else:
             report = OUT / "wasmtime-verification.json"
             report.unlink(missing_ok=True)
             report.write_text(json.dumps(qualify(),indent=2))
     finally:
-        if (ROOT / "Cargo.lock").read_bytes() != native or (ROOT / "experiments/wasm-forge-fixtures/Cargo.lock").read_bytes() != guest:
+        if (ROOT / "Cargo.lock").read_bytes() != native:
             raise RuntimeError("Experiment changed an accepted lock")
-
-
-def resolve(native: bytes) -> None:
-    lock = PROBE / "Cargo.lock"
-    if lock.exists():
-        raise RuntimeError("Wasmtime probe lock exists")
-    lock.write_bytes(native)
-    metadata(False)
-    metadata(True)
-    data = lock.read_bytes()
-    (OUT / "wasmtime-Cargo.lock").write_bytes(data)
-    (OUT / "wasmtime-lock.json").write_text(json.dumps({
-        "sha256":hashlib.sha256(data).hexdigest(),
-        "added":sorted(packages(data)-packages(native)),
-        "removed":sorted(packages(native)-packages(data))}, indent=2))
-    print("WASMTIME_LOCK_BASE64_BEGIN")
-    encoded = base64.b64encode(data).decode("ascii")
-    for start in range(0,len(encoded),120):
-        print(encoded[start:start+120])
-    print("WASMTIME_LOCK_BASE64_END")
 
 
 def capability_gate(*, resources: bool = False) -> None:
@@ -95,10 +70,10 @@ def expected_cases(data: dict, capabilities: bool, resources: bool = False) -> l
 
 
 def qualify(*, capabilities: bool = False, resources: bool = False, environment: dict | None = None) -> dict:
-    lock = PROBE / "Cargo.lock"
+    lock = ROOT / "Cargo.lock"
     before = lock.read_bytes()
-    metadata(True)
-    subprocess.run(["cargo","build","--locked","--manifest-path",str(PROBE/"Cargo.toml")],
+    metadata()
+    subprocess.run(["cargo","build","--locked","--manifest-path",str(PROBE/"Cargo.toml"), "--profile", "host", "--features", "qualification", "--bin", "forge-wasmtime-probe"],
                    env=dict(os.environ,CARGO_TARGET_DIR=str(TARGET)),check=True,timeout=1500)
     if lock.read_bytes() != before:
         raise RuntimeError("Wasmtime lock changed")
@@ -112,7 +87,7 @@ def qualify(*, capabilities: bool = False, resources: bool = False, environment:
     output = OUT / "wasmtime-results.json"
     output.unlink(missing_ok=True)
     log = OUT / "wasmtime-host.log"
-    command = [str(TARGET/"debug/forge-wasmtime-probe"),str(module),str(references),str(output)]
+    command = [str(TARGET/"host/forge-wasmtime-probe"),str(module),str(references),str(output)]
     if resources:
         command.append("--resources")
     elif capabilities:
@@ -162,10 +137,8 @@ def matches(fixture: dict, result: dict) -> bool:
     return result.get("ok") is True and result.get("ir")==fixture["expected_ir"]
 
 
-def metadata(locked: bool) -> None:
-    command = ["cargo","metadata","--format-version","1","--manifest-path",str(PROBE/"Cargo.toml")]
-    if locked:
-        command.append("--locked")
+def metadata() -> None:
+    command = ["cargo","metadata","--locked","--format-version","1","--manifest-path",str(PROBE/"Cargo.toml")]
     with (OUT/"wasmtime-metadata.json").open("w",encoding="utf-8") as stream:
         subprocess.run(command,stdout=stream,check=True,timeout=300)
 
