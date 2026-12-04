@@ -6,14 +6,14 @@ use std::{sync::{Arc,Mutex},fs,path::PathBuf,time::Duration};
 const GOOD:&str=r#"from forge import Box
 from _forge_host import call
 import json
-assert json.loads(call('future.command','{"nested":{"list":[true,1,null]},"unknown":"value"}')) == [1,True,None]
+assert json.loads(call('future.command','{"nested":{"list":[true,1,null]},"unknown":"value","decimal":-14.981562499999999}')) == [1,True,None]
 print("consumer-output-marker")
 model = Box(1,2,3,name='FixtureBody')
 "#;
 const CAUGHT:&str=r#"from forge import Box
 from _forge_host import call
 try:
-    call('future.command','{"nested":{"list":[true,1,null]},"unknown":"value"}')
+    call('future.command','{"nested":{"list":[true,1,null]},"unknown":"value","decimal":-14.981562499999999}')
 except RuntimeError:
     pass
 model = Box(1,2,3,name='FixtureBody')
@@ -30,7 +30,7 @@ const QUOTA:&str=r#"from forge import Box
 from _forge_host import call
 for i in range(5):
     try:
-        call('future.command','{"nested":{"list":[true,1,null]},"unknown":"value"}')
+        call('future.command','{"nested":{"list":[true,1,null]},"unknown":"value","decimal":-14.981562499999999}')
     except RuntimeError:
         pass
 model = Box(1,2,3,name='FixtureBody')
@@ -59,8 +59,11 @@ impl CommandHandler for Handler{
         let parse=|text:&str|text.parse::<Value>().map_err(|e|HandlerError::Failed(e.to_string()));
         match request.command.as_str(){
             "future.command"=>{
-                let expected=parse(r#"{"nested":{"list":[true,1,null]},"unknown":"value"}"#)?;
+                let expected=parse(r#"{"nested":{"list":[true,1,null]},"unknown":"value","decimal":-14.981562499999999}"#)?;
                 if request.params!=expected{return Err(HandlerError::Failed("Changed generic request".into()));}
+                if request.params["decimal"].as_f64().map(f64::to_bits)!=Some(0xc02d_f68f_5c28_f5c2){
+                    return Err(HandlerError::Failed("JSON transport changed binary64 value".into()));
+                }
                 parse("[1,true,null]")
             },
             // Known independent test fixture; these are not runtime implementations.
