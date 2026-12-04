@@ -80,6 +80,21 @@ expose ambient capabilities to authored scripts. The plugin host owns its
 manifest/command permissions and transaction. Verify new-version actual
 WIT/import and capability behavior separately.
 
+The exact frozen Forge S77 connector was also inspected at
+b54cb6c0c267fe2c4a6695e985156bc78d1f9f34,
+step0077/src/forge/backend/solidcraft/embedded_connector.py
+(blob 76fea7d8ae4f8df9b3a82071c2c46712036115b0).
+It already forwards the actual command name and JSON parameters to an
+injected callback; only normalizes replies, records trace, and maps
+permission/command failure. Host owns document and rollback. Actual
+command builders for Box, Hole, parameters, sketch, extrude and combine
+already exist in the frozen Python package. They require no new Rust
+modeling semantics. A source scan alone is not an authoritative allowlist;
+collect actual native traces from existing Forge fixtures, then review
+the corresponding capability/schema entries. Treat direct guest access
+to the low-level callback as untrusted too; the host cannot assume a call
+originated in a Forge translator.
+
 ## Proposed boundaries
 
 ```text
@@ -166,6 +181,36 @@ containment needs separate analysis before removing process isolation.
    BoxTransaction/TopHole/parameter modes and numeric ID dispatch after
    parity; keep their test cases. Retire native trusted-only execution
    after the general WASM path is accepted.
+
+## Modular preparation completed independently
+
+- Runtime #76 merged into dev at ea55cf07: qualification-only fixture
+  and evidence code moved out of SourceValidator; 57 dynamic source and
+  ten syntax cases, existing ABI/resource/recovery gates green
+  (47296452620). Public validation interface unchanged.
+- Runtime #78 independently qualified Linux and Windows
+  (47297551184): `validate_source(&mut SourceValidator, ValidationMode, &str)`
+  is a reusable library function, worker delegates to it. Library and
+  stdio framing tested separately, all 11 serial cases retained.
+  Integration of #78 is separate from this design PR.
+- Remote #160 merged at 260093eb: document command handler is headless,
+  independently tested, actual Linux mcp-ui gate green (47296700462).
+
+The library integration can therefore use a direct function call rather
+than reimplementing the validation contract. Recommended next dependency
+design: expose a single opt-in Wasmtime host feature of the shared
+`forge-runtime` library (or a tightly scoped internal host crate if
+target/lock evidence requires it); keep the current bare contract/fast
+build independent of heavy features. Avoid a new crate per small
+module. Reconcile exact Wasmtime/Cranelift dependency identities with
+the Remote lock via an explicitly selected lock-bootstrap gate, not
+an opportunistic Cargo update. The pinned guest is still compiled
+for wasm32 separately; that is a different target, not a second
+user-facing application. Generate verified guest bytes/identity once
+per build and embed them in the linked host for the default portable
+configuration. Retain the old worker until the direct integration and
+native host containment comparison have passed. Do not select a final
+process model solely from convenience or build time.
 
 ## Open evidence / decisions
 
