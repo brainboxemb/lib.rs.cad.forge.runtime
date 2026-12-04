@@ -29,6 +29,7 @@ def main():
                    "--features", "validation-worker", "--bin", NAME]
         subprocess.run(command, env=env, check=True, timeout=1500)
         command[1] = "test"
+        command.append("--lib")  # Exercise the reusable validator and transport independently.
         subprocess.run(command, env=env, check=True, timeout=300)
         binary = HOST_TARGET / "debug" / (NAME + (".exe" if os.name == "nt" else ""))
         qualify(binary, identity)
