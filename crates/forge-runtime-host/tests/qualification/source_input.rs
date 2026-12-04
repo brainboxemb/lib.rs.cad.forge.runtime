@@ -2,7 +2,7 @@
 use super::{SourceValidator,MAX_SOURCE,EXPORTS,on_worker};
 use crate::{checkpoint,policy::{FUEL,MEMORY,MAX_RESULT,STACK,TIMEOUT,store,watchdog,string}};
 use serde_json::{Value,json};
-use std::{fs,path::Path};
+use std::{fs,path::Path,time::Instant};
 use wasmtime::{Engine,Module,Instance};
 
 #[doc(hidden)]
@@ -18,11 +18,13 @@ pub fn run(module_path:&Path,reference_path:&Path,evidence_path:&Path)->Result<(
 
 fn qualify(module_path:&Path,reference_path:&Path,evidence_path:&Path,report:&mut Value)->Result<(),String>{
     let bytes=fs::read(module_path).map_err(string)?;
+    let started=Instant::now();
     let mut validator=SourceValidator::from_trusted_wasm(&bytes)?;
+    report["host_initialization_ms"]=json!(started.elapsed().as_millis());
     report["imports"]=json!([]);report["exports"]=json!(EXPORTS);
     let refs:Value=serde_json::from_slice(&fs::read(reference_path).map_err(string)?).map_err(string)?;
     let rows=refs["cases"].as_array().ok_or("Missing source inputs")?;
-    if rows.len()!=57{return Err("Expected 49 reference models, seven diagnostics/output and capability case".into());}
+    if rows.len()!=61{return Err("Expected 53 reference models, seven diagnostics/output and capability case".into());}
     let mut baseline=None;
     for row in rows{
         let name=row["name"].as_str().ok_or("Missing case name")?;

@@ -62,6 +62,10 @@ Runtime-local sequential IDs, independent of GitHub issue/PR and Forge DEV step 
 | [0056-standard-cache-and-concurrency](0056-standard-cache-and-concurrency.md) | [Issue #90](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/issues/90); [Issue #95](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/issues/95) | — |
 | [0057-cargo-consumer-footprint](0057-cargo-consumer-footprint.md) | [Issue #90](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/issues/90); [PR #105](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/pull/105) | — |
 | [0058-native-parity-parallel](0058-native-parity-parallel.md) | [Issue #90](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/issues/90); [PR #106](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/pull/106) | — |
+| [0059-wasmtime-parallel-compilation](0059-wasmtime-parallel-compilation.md) | [Issue #90](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/issues/90); [PR #107](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/pull/107) | — |
+| [0060-forge-root-snapshot](0060-forge-root-snapshot.md) | [Issue #111](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/issues/111); [PR #112](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/pull/112) | — |
+| [0061-forge-step0085](0061-forge-step0085.md) | [Issue #111](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/issues/111); [PR #113](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/pull/113) | — |
+| [0062-generic-staged-callback](0062-generic-staged-callback.md) | [Issue #73](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/issues/73); [PR #114](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/pull/114) | — |
 
 ## Legacy work without an individual change file
 

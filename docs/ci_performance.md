@@ -126,3 +126,29 @@ Aggregate wall (plan start to required ci completion): 1119 s cold, 401 s warm (
 ## Change0058 native parity execution
 
 [PR #106 preview 47336074729](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47336074729) passed both platforms. Four disjoint standard Rust test functions cover the same 49 models; 26 total native tests instead of 23. Test execution 37.09 s Linux / 60.12 s Windows, compared with warm prior 69.66 / 117.78 s (46.8% / 49.0% shorter). Cold native Cargo compiles are not comparable with the warm run; the next integrated warm extended run is needed for full wall benefit. No new scheduler or omitted case. Parallel Wasmtime feature remains a separate experiment (#107 / Change0059); no default feature or lock change on dev.
+
+## Integrated native partition warm gate
+
+[Dev 47337626569](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47337626569) after #106 passed both platforms. Identical accepted cache keys and extended profiles to prior warm dev 47336005655. Timings are observed on separate runners, not a controlled CPU experiment.
+
+| Observation | Before partition | After partition |
+| --- | ---: | ---: |
+| Linux native test execution | 69.66 s | 34.42 s |
+| Windows native test execution | 117.78 s | 39.87 s |
+| Linux job wall | 377 s | 321 s |
+| Windows job wall | 274 s | 204 s |
+| Aggregate required wall | 401 s | 334 s |
+
+All 26 tests passed, including every one of the 49 original fresh model evaluations. Main #108 uses the same exact tree (54eb043d) as qualified dev and runs its full required gate independently. The 3-minute extended target remains advisory; no test has been skipped. Remaining warm Linux cost includes sequential guest JIT and multiple distinct ABI/resource/worker qualifications.
+
+## Main promotion and standard compiler experiments
+
+[Main promotion #108, full run 47337708164](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47337708164) passed both platforms and merged at cec0cd3c. Exact PR merge-ref tree equals accepted dev tree 54eb043d; no gate reuse shortcut. Main PR was cold on both OS (Linux 887 s, Windows 961 s; aggregate 974 s). Old default-branch cache used cache-bin=true; new policy excludes Cargo bin paths, so the cache version may be incompatible even with same key prefix. New trusted main warm workflow is expected on action/manifest changes; check its actual status rather than claiming warm result. No release.
+
+[Wasmtime Change0059 #107](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/pull/107): actual candidate extended 47337589956 passed both OS. Same-run ABBA compiler comparison 47338923197 on four-CPU runners, identical guest bytes and binary per OS, no serialization/cache: Linux serial mean 29.7865 s, parallel 10.952 s (63.23% reduction); Windows 25.0375 s vs 9.2885 s (62.90%). Exact standard Cargo lock adds four identities (346→350) and no prior changes. Actual candidate independent consumer/notice run 47339548435 passed both OS; linked executable increase ~0.31/0.17 MiB, new packages have MIT/Apache-2.0 notice hashes. Peak host RSS not measured. Final fast 47340285371 passed, #107 squash merged at 25ebe14a after #108 promotion; full warm integrated evidence still needed. Details in PR #107; no new cache system or reduced gates.
+
+[Native profile comparison #109](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/pull/109), Linux same-run 47338411990: all 26 native tests passed four invocations. Cold ordinary test Cargo 113 s, tests 47.10 s; cold existing host profile Cargo 251 s, tests 4.54 s. Warm ordinary test Cargo 0.12 s, tests 46.79 s; warm existing host profile Cargo 0.13 s, tests 4.65 s. About 10x faster warm test execution, but extra cold compile 138 s on this runner. Windows comparison pending, no accepted production profile change. Evaluate combined full gate and cache footprint before changing the standard native test profile. Keep core fast unchanged.
+
+## End of focused infrastructure work
+
+Integrated #107 dev [47340562510](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47340562510) passed Linux/Windows (312 s aggregate; fallback cache, not controlled exact warm comparison). Main trusted warm workflow 47340345518 passed both OS. Windows native profile experiment #109 [47340056817](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47340056817) passed all 26 native tests in all four invocations: ordinary cold Cargo 203 s/tests 60.04 s, optimized existing host cold Cargo 419 s/tests 5.80 s; repeat Cargo 0.43/0.39 s, tests 59.54/5.73 s. ~10.39x warm test execution speed, extra 216 s cold compile. No profile change integrated. Maintainer redirected priority to actual runtime/source work; keep performance evidence, do not prolong infrastructure experiments without a concrete functional blocker. Existing gates unchanged.

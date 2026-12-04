@@ -43,8 +43,8 @@ def prepare(root: Path) -> None:
         shutil.copytree(root / config["destination"] / "forge", reference / "forge")
         records = []
         models = sorted(fixtures.glob("*/model.py"))
-        if len(models) != 46 or len(items) != 91:
-            raise ValueError("Incomplete Step0077 frozen fixture set")
+        if len(models) != 49 or len(items) != 97:
+            raise ValueError("Incomplete Step0085 frozen fixture set")
         # These three additional references are explicitly derived/local, not
         # committed upstream expected IR. Retain the exact chamfer source too.
         enum_source = (fixtures / "component_enum_chamfer/model.py").read_text(encoding="utf-8")
@@ -61,9 +61,13 @@ def prepare(root: Path) -> None:
         path.parent.mkdir()
         shutil.copyfile(root / "runtime/fixtures/component_int_enum.py", path)
         models.append(path)
+        path = fixtures / "ordinary_literal_constants" / "model.py"
+        path.parent.mkdir()
+        shutil.copyfile(root / "runtime/fixtures/ordinary_literal_constants.py", path)
+        models.append(path)
         models.sort()
-        if len(models) != 49:
-            raise ValueError("Incomplete Step0077 reference cases")
+        if len(models) != 53:
+            raise ValueError("Incomplete Step0085 reference cases")
         for model in models:
             observed = _compile(reference, model)
             if model.parent.name == "bolted_flange":
@@ -73,6 +77,9 @@ def prepare(root: Path) -> None:
                 verify_enum_intent(observed, model.parent.name.removeprefix("component_enum_"))
             elif model.parent.name == "component_int_enum":
                 verify_int_enum_intent(observed)
+            elif model.parent.name == "ordinary_literal_constants":
+                if {row["name"] for row in observed["parameters"]} != {"length_mm", "key_height_mm"}:
+                    raise ValueError("Ordinary literal dimensions became extra parameters")
             else:
                 expected = yaml.safe_load(model.with_name("expected-ir.yml").read_text(encoding="utf-8"))
                 if observed != expected:
@@ -163,13 +170,36 @@ def verify_int_enum_intent(ir: dict) -> None:
 
 
 def _compile(reference: Path, model: Path) -> dict:
-    script = (
-        "import json, sys; from pathlib import Path; "
-        "sys.path.insert(0, sys.argv[1]); from forge.forge import Forge; "
-        "f=Forge(); file_ir=f.load_file_model(Path(sys.argv[2])).to_dict(); f.close(); "
-        "f=Forge(); memory_ir=f.load_model(Path(sys.argv[2]).read_bytes(), filename='<bundled>').to_dict(); "
-        "f.close(); print(json.dumps([file_ir,memory_ir]))"
-    )
+    script = """
+import json, sys
+from pathlib import Path
+sys.path.insert(0, sys.argv[1])
+from forge.forge import Forge
+
+path = Path(sys.argv[2])
+def check(model):
+    if path.parent.name != "ordinary_literal_constants":
+        return
+    assert {parameter.name for parameter in model.parameters} == {"length_mm", "key_height_mm"}
+    component, = model.objects
+    body, = component.objects
+    g = body.geometry
+    assert g.length.evaluate() == 20
+    assert g.width.evaluate() == 9
+    assert g.height.evaluate() == 12.5
+
+f = Forge()
+model = f.load_file_model(path)
+check(model)
+file_ir = model.to_dict()
+f.close()
+f = Forge()
+model = f.load_model(path.read_bytes(), filename="<bundled>")
+check(model)
+memory_ir = model.to_dict()
+f.close()
+print(json.dumps([file_ir, memory_ir]))
+"""
     result = subprocess.run([sys.executable, "-I", "-c", script, str(reference), str(model)],
                             check=True, capture_output=True, encoding="utf-8", timeout=60)
     file_ir, memory_ir = json.loads(result.stdout)

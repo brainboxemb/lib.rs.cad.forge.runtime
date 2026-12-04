@@ -1,5 +1,7 @@
 //! Checked WASM-to-CAD callback boundary. The consumer owns staging and actual CAD I/O.
-use crate::staged_box::{BoxTransaction,DesktopBinding,Failure,StageCommand};
+use crate::staged_box::{BoxTransaction,DesktopBinding,StageCommand};
+use crate::staged_contract::Failure;
+use crate::named_policy::{NamedCommand,NamedTransaction,BackendIdentity};
 use serde_json::Value;
 use std::{sync::mpsc,thread,time::Duration};
 use crate::named_callback::{read_call,BoundaryError};
@@ -14,31 +16,71 @@ const EXPORTS:[&str;4]=["forge_fixed_fixture","forge_fixed_result_len","forge_fi
 const SOURCE_EXPORTS:[&str;5]=["forge_fixed_result_len","forge_fixed_result_ptr","forge_source_prepare","forge_source_run","memory"];
 const MAX_SOURCE:usize=64*1024;
 
-/// A trusted adapter receives only a validated typed operation. It must enforce
+/// A trusted adapter receives only a policy-approved command. It must enforce
 /// the supplied end-to-end deadline (including host transport) and discard its
 /// staging transaction on any failure. A WASM epoch cannot interrupt a blocking
-/// native callback. No raw native command name, filesystem path or document ID.
-pub trait StagePeer:'static{
-    fn call(&mut self,command:StageCommand,remaining:Duration)->Result<Vec<u8>,Failure>;
+/// native callback. Named commands are authorized before dispatch; no guest
+/// filesystem path or document ID is granted by the experimental policies.
+pub trait StagePeer<C=StageCommand>:'static{
+    fn call(&mut self,command:C,remaining:Duration)->Result<Vec<u8>,Failure>;
+}
+
+/// Experimental named peer: trusted owner supplies its checked backend identity.
+/// No ambient document access or publication is authorized by this interface.
+pub trait NamedPeer:StagePeer<NamedCommand>{
+    fn backend_identity(&self)->BackendIdentity;
+}
+
+// Internal only: public entry points select a reviewed policy, not guest code.
+trait Transaction:'static{
+    type Command;
+    fn failure(&self)->Option<Failure>;
+    fn begin(&mut self,name:&str,raw:&[u8])->Result<(Self::Command,Duration),Failure>;
+    fn complete(&mut self,raw:Result<&[u8],Failure>)->Result<(),Failure>;
+    fn engine_finished(&mut self,successful:bool)->Result<(),Failure>;
+    fn abort(&mut self,reason:Failure);
+}
+
+impl Transaction for BoxTransaction{
+    type Command=StageCommand;
+    fn failure(&self)->Option<Failure>{self.failure()}
+    fn begin(&mut self,name:&str,raw:&[u8])->Result<(StageCommand,Duration),Failure>{self.begin(name,raw)}
+    fn complete(&mut self,raw:Result<&[u8],Failure>)->Result<(),Failure>{self.complete(raw)}
+    fn engine_finished(&mut self,successful:bool)->Result<(),Failure>{self.engine_finished(successful)}
+    fn abort(&mut self,reason:Failure){self.abort(reason)}
+}
+
+impl Transaction for NamedTransaction{
+    type Command=NamedCommand;
+    fn failure(&self)->Option<Failure>{self.failure()}
+    fn begin(&mut self,name:&str,raw:&[u8])->Result<(NamedCommand,Duration),Failure>{self.begin(name,raw)}
+    fn complete(&mut self,raw:Result<&[u8],Failure>)->Result<(),Failure>{self.complete(raw)}
+    fn engine_finished(&mut self,successful:bool)->Result<(),Failure>{self.engine_finished(successful)}
+    fn abort(&mut self,reason:Failure){self.abort(reason)}
 }
 
 /// Experimental host-owned transaction state; not a guest-visible API.
-pub struct State<P:StagePeer>{
-    pub policy:BoxTransaction,
+pub struct State<P,T=BoxTransaction>{
+    pub policy:T,
     pub peer:P,
     pub limits:StoreLimits,
     pub peer_calls:usize,
     pub attempts:usize,
     pub delivered:usize,
 }
-impl<P:StagePeer> State<P>{
-    pub fn new(policy:BoxTransaction,peer:P,limits:StoreLimits)->Self{
+impl<P,T> State<P,T>{
+    pub fn new(policy:T,peer:P,limits:StoreLimits)->Self{
         Self{policy,peer,limits,peer_calls:0,attempts:0,delivered:0}
     }
 }
 
 /// Common checked callback used by the actual WAT and RustPython gates.
-pub fn callback<P:StagePeer>(mut caller:Caller<'_,State<P>>,name:u32,name_len:u32,ptr:u32,len:u32,out:u32,cap:u32)->i32{
+pub fn callback<P:StagePeer>(caller:Caller<'_,State<P>>,name:u32,name_len:u32,ptr:u32,len:u32,out:u32,cap:u32)->i32{
+    mediate::<P,BoxTransaction>(caller,name,name_len,ptr,len,out,cap)
+}
+
+fn mediate<P,T>(mut caller:Caller<'_,State<P,T>>,name:u32,name_len:u32,ptr:u32,len:u32,out:u32,cap:u32)->i32
+where T:Transaction,P:StagePeer<T::Command>{
     caller.data_mut().attempts+=1;
     if caller.data().policy.failure().is_some(){return -1;}
     let Some(mem)=caller.get_export("memory").and_then(|e|e.into_memory())else{return deny(&mut caller,Failure::Policy);};
@@ -86,9 +128,9 @@ struct PythonHost{engine:Engine,module:Module}
 #[derive(Clone,Copy)]
 enum Input<'a>{Fixed(u32),Source(&'a [u8])}
 
-pub struct FixedRun<P:StagePeer>{
+pub struct FixedRun<P,T=BoxTransaction>{
     pub guest:Result<Value,String>,
-    pub state:State<P>,
+    pub state:State<P,T>,
     pub fuel_used:u64,
 }
 
@@ -116,7 +158,15 @@ impl SourcePythonHost{
         self.run_source(source,BoxTransaction::with_top_holes(binding),peer)
     }
 
-    fn run_source<P:StagePeer>(&mut self,source:&[u8],policy:BoxTransaction,peer:P)->Result<FixedRun<P>,String>{
+    /// Same guest, limits and callback transport; explicit experimental named policy.
+    /// A successful result grants no publication authority.
+    pub fn run_named<P:NamedPeer>(&mut self,source:&[u8],peer:P)->Result<FixedRun<P,NamedTransaction>,String>{
+        let policy=NamedTransaction::new(peer.backend_identity()).map_err(|e|format!("Backend identity rejected: {e:?}"))?;
+        self.run_source(source,policy,peer)
+    }
+
+    fn run_source<P,T>(&mut self,source:&[u8],policy:T,peer:P)->Result<FixedRun<P,T>,String>
+    where T:Transaction,P:StagePeer<T::Command>{
         if source.is_empty()||source.len()>MAX_SOURCE||
             std::str::from_utf8(source).map_or(true,|s|s.trim().is_empty()){
             return Err("Invalid model source".into());
@@ -156,9 +206,10 @@ impl PythonHost{
     /// existing policy, not an expected test flag or guest authorization.
     /// The caller still must save/reopen independently and authorize the exact
     /// current binding before publication; failure never permits publication.
-    fn run<P:StagePeer>(&mut self,input:Input<'_>,policy:BoxTransaction,peer:P)->Result<FixedRun<P>,String>{
+    fn run<P,T>(&mut self,input:Input<'_>,policy:T,peer:P)->Result<FixedRun<P,T>,String>
+    where T:Transaction,P:StagePeer<T::Command>{
         let mut linker=Linker::new(&self.engine);
-        linker.func_wrap("forge_stage","call",callback::<P>).map_err(string)?;
+        linker.func_wrap("forge_stage","call",mediate::<P,T>).map_err(string)?;
         let mut store=Store::new(&self.engine,State::new(policy,peer,
             StoreLimitsBuilder::new().memory_size(MEMORY).table_elements(10000)
                 .instances(1).tables(1).memories(1).trap_on_grow_failure(true).build()));
@@ -226,7 +277,7 @@ fn signature(ty:&wasmtime::FuncType,params:usize)->bool{
         &&ty.results().count()==1&&ty.results().all(|v|matches!(v,ValType::I32))
 }
 
-fn deny<P:StagePeer>(caller:&mut Caller<'_,State<P>>,reason:Failure)->i32{
+fn deny<P,T:Transaction>(caller:&mut Caller<'_,State<P,T>>,reason:Failure)->i32{
     caller.data_mut().policy.abort(reason);
     -1
 }

@@ -2,7 +2,7 @@
   "schema": 1,
   "forge_dev": {
     "license": "UNKNOWN",
-    "revision": "b54cb6c0c267fe2c4a6695e985156bc78d1f9f34",
+    "revision": "c3458f1360f5f3eaba64eef70535c8489f975e6c",
     "status": "pending upstream declaration",
     "issue": "https://github.com/brainboxemb/lib.py.cad.forge.DEV/issues/359",
     "redistribution_approved": false
