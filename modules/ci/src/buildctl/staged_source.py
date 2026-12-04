@@ -66,10 +66,11 @@ def main():
     before = [p.read_bytes() for p in locks]
     report = OUT / "staged-source-results.json"
     verification = OUT / "staged-source-verification.json"
-    for path in (report, verification):
+    capabilities = OUT / "cad-capability-verification.json"
+    for path in (report, verification, capabilities):
         path.unlink(missing_ok=True)
     try:
-        verify_cad_capabilities(ROOT, OUT / "cad-capability-verification.json")
+        verify_cad_capabilities(ROOT, capabilities)
         frozen = GUEST / "src/frozen"
         sync_tree(ROOT / "src/frozen", frozen)
         subprocess.run(["rustup", "target", "add", TARGET], check=True, timeout=300)

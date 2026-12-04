@@ -24,15 +24,21 @@ pub struct BackendIdentity{
     pub registry_sha256:String,
 }
 
+/// Reviewed effect class for peer-side result normalization, not a shape kind.
+#[derive(Clone,Copy,Debug,PartialEq,Eq)]
+pub enum CommandEffect{CreateBody,Measure}
+
 /// A named command approved by the host. Constructed only by the policy.
 #[derive(Debug)]
 pub struct NamedCommand{
     name:String,
     params:Value,
+    effect:CommandEffect,
 }
 impl NamedCommand{
     pub fn name(&self)->&str{&self.name}
     pub fn params(&self)->&Value{&self.params}
+    pub fn effect(&self)->CommandEffect{self.effect}
 }
 
 enum Pending{Create(String),Measure}
@@ -83,10 +89,11 @@ impl NamedTransaction{
             if self.owned.contains(body){return self.fail(Failure::Policy);}
             Pending::Create(body.to_owned())
         };
+        let effect=match &pending{Pending::Create(_)=>CommandEffect::CreateBody,Pending::Measure=>CommandEffect::Measure};
         self.pending=Some(pending);
         self.calls+=1;
         self.call_started=Some(Instant::now());
-        Ok((NamedCommand{name:name.into(),params:Value::Object(params)},
+        Ok((NamedCommand{name:name.into(),params:Value::Object(params),effect},
             MAX_CALL.min(MAX_RUN.saturating_sub(self.started.elapsed()))))
     }
 
@@ -301,11 +308,14 @@ mod tests{
         let mut t=transaction();
         let (cmd,_)=t.begin("solid.box",BOX).unwrap();
         assert_eq!(cmd.name(),"solid.box");
+        assert_eq!(cmd.effect(),CommandEffect::CreateBody);
         t.complete(Ok(&response("BoxBody",&["BoxBody"]))).unwrap();
         let (cmd,_)=t.begin("solid.sphere",SPHERE).unwrap();
         assert_eq!(cmd.params()["radius"],3);
+        assert_eq!(cmd.effect(),CommandEffect::CreateBody);
         t.complete(Ok(&response("Round",&["Round","BoxBody"]))).unwrap();
-        t.begin("inspect.measure",b"{}").unwrap();
+        let (cmd,_)=t.begin("inspect.measure",b"{}").unwrap();
+        assert_eq!(cmd.effect(),CommandEffect::Measure);
         t.complete(Ok(&measure(&["BoxBody","Round"]))).unwrap();
         t.engine_finished(true).unwrap();
         assert!(t.finished());
