@@ -25,7 +25,7 @@ A single Cargo workspace owns the root contract, guest and host. Native dev/test
 | src/interpreter.rs | Native compile/evaluate/execute, trusted source only |
 | python/_forge_runtime | Forge model runner and bounded output |
 | runtime/sources.json | Immutable Forge/stdlib source inventory |
-| crates/forge-runtime-guest | Reusable WASM guest and transitional qualification harness |
+| crates/forge-runtime-guest | Reusable WASM source-input guest by default; opt-in fixed fixture qualification under tests/qualification |
 | crates/forge-runtime-host | Reusable Wasmtime host, validation and opt-in compatibility worker; qualification targets in tests/qualification |
 | src/staged_*.rs | Experimental fixture-shaped policy; not target geometry implementation |
 
@@ -35,4 +35,4 @@ Syntax checking compiles without executing authored code. IR validation evaluate
 
 Remote fetches an exact runtime revision into .deps/forge-runtime, prepares frozen sources, links the interpreter feature, and currently packages a separate validation worker from the same pin. See [Remote Cargo manifest](https://github.com/brainboxemb/tool.cad.forge.remote/blob/dev/Cargo.toml) and [runtime dependency build helper](https://github.com/brainboxemb/tool.cad.forge.remote/blob/dev/modules/ci/src/buildctl/runtime_dependency.py). The plugin has an older independent WASM/WIT implementation; shared version parity is pending.
 
-Target: one reusable Rust Wasmtime host library (static linking is sufficient for logical modularity), shared guest source and version identity, Remote MCP adapter and plugin WIT adapter. Direct linking versus separate process is a containment decision, not a modeling feature. Keep fixture and geometry verification in tests. See [Change 0037](changes/0037-named-wasm-callback.md) and [Change 0038](changes/0038-validation-guest-preparation.md).
+The reusable Wasmtime host and root contract are now independently qualified as ordinary Cargo Git/rev source dependencies on Linux and Windows, with a separately prepared trusted guest and no worker or native fallback. That validates the isolated source-consumer interface, not actual Remote/plugin CAD migration or release authorization. Target: one reusable Rust Wasmtime host library (static linking is sufficient for logical modularity), shared guest source and version identity, Remote MCP adapter and plugin WIT adapter. Direct linking versus separate process is a containment decision, not a modeling feature. Keep fixture and geometry verification in tests. See [Change 0037](changes/0037-named-wasm-callback.md) and [Change 0038](changes/0038-validation-guest-preparation.md).

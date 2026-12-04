@@ -1,14 +1,16 @@
-//! Shared experimental WASM VM entry: fixture mode or bounded source input.
+//! Shared WASM VM; bounded source input is the ordinary build.
 use rustpython_vm::{Interpreter, compiler::Mode};
-#[cfg(not(feature = "source-input"))]
-use serde_json::Value;
 use std::cell::{Cell, RefCell};
 
 #[cfg(not(target_arch = "wasm32"))]
 compile_error!("Build for wasm32-unknown-unknown only.");
 
-#[cfg(not(feature = "source-input"))]
-const SOURCES: &str = include_str!("fixtures/sources.json");
+#[cfg(all(feature = "source-input", feature = "fixed-fixtures"))]
+compile_error!("Select only one guest source ABI");
+#[cfg(not(any(feature = "source-input", feature = "fixed-fixtures")))]
+compile_error!("Select source-input or fixed-fixtures");
+#[cfg(feature = "fixed-fixtures")]
+mod fixed_fixture;
 #[cfg(feature = "source-input")]
 mod source_input;
 #[cfg(all(feature = "source-input",not(feature = "staged-callback")))]
@@ -17,33 +19,14 @@ mod syntax;
 #[cfg(feature = "staged-callback")]
 mod staged_guest;
 
-#[cfg(not(feature = "source-input"))]
-const RUN: &str = "import encodings\nfrom _forge_runtime.runner import run\nresult = run(source, '<bundled>', False)";
 thread_local! {
     static USED: Cell<bool> = const { Cell::new(false) };
     static RESULT: RefCell<Vec<u8>> = const { RefCell::new(Vec::new()) };
 }
 
-// SAFETY: standalone unique ABI symbol, accepting no host pointers.
-#[unsafe(no_mangle)]
-#[cfg(not(feature = "source-input"))]
-pub extern "C" fn forge_fixed_fixture(index: u32, seed: u32) -> u32 {
-    if seed == 0 || USED.with(|used| used.replace(true)) { return 1; }
-    let Ok(data) = serde_json::from_str::<Value>(SOURCES) else { return 2; };
-    let Some(fixture) = data.get(index as usize) else { return 2; };
-    let Some(source) = fixture["source"].as_str() else { return 2; };
-    let resource = fixture["resource"] == true;
-    #[cfg(not(feature = "staged-callback"))]
-    if fixture["stage"] == true { return 2; }
-    let script = if fixture["stage"] == true {
-        "import encodings\nfrom _forge_runtime.runner import run\nresult = run(source, '<bundled>', True)".to_owned()
-    } else if fixture["ast"] == true {
-        format!("__name__ = '_embedded_probe'\n{source}\nresult = json.dumps(result)\n")
-    } else { RUN.to_owned() };
-    run_source(source, seed, &script, resource)
-}
-
 fn run_source(source:&str,seed:u32,script:&str,resource:bool)->u32 {
+    #[cfg(not(feature = "fixed-fixtures"))]
+    let _ = resource;
     let mut settings = rustpython_vm::Settings::default();
     settings.hash_seed = Some(seed);
     settings.isolated = true;
@@ -64,6 +47,7 @@ fn run_source(source:&str,seed:u32,script:&str,resource:bool)->u32 {
             let scope = vm.new_scope_with_builtins();
             if scope.globals.set_item("source", vm.ctx.new_str(source).into(), vm).is_err() { return 3; }
             let Ok(code) = vm.compile(script, Mode::Exec, "<forge-fixed-fixtures>") else { return 4; };
+            #[cfg(feature = "fixed-fixtures")]
             if resource {
                 // Execute a real Python prelude after VM boot and successful compilation.
                 let Ok(prelude) = vm.compile("import encodings\nimport json\nassert sum([1, 2, 3]) == 6", Mode::Exec, "<resource-prelude>") else { return 4; };

@@ -43,7 +43,7 @@ Use the root workspace's default member for the lightweight Rust contract. Build
 | `python modules/ci/run.py --profile validation-guest` | Verify sources, build and restrict guest ABI |
 | `python modules/ci/run.py --profile fast` | Fast controller and Rust tests (same as CI) |
 
-Use Cargo's normal target/ reuse. Guest and host retain distinct named codegen profiles; no standalone nested Cargo target directories. Version/dependency pins are centralized in root Cargo.toml and Cargo.lock.
+Use Cargo's normal target/ reuse. Guest source-input is the default ABI, with historical fixed-fixtures explicitly opt-in. The two guest modes are mutually exclusive; do not build all guest features together. Guest and host retain distinct named codegen profiles; no standalone nested Cargo target directories. Version/dependency pins are centralized in root Cargo.toml and Cargo.lock.
 
 ## Run the standalone examples
 
@@ -135,4 +135,4 @@ Read [AGENTS.md](../AGENTS.md), [plan](plan.md) and [handoff](handoff.md). Open 
 
 ## Independent Cargo consumer
 
-For the release-candidate source-consumption smoke gate run `python modules/ci/run.py --profile git-consumer-platform` on your current OS. It prepares the exact trusted WASM guest and uses Cargo's ordinary Git dependency resolution in a temporary independent project. The example is [examples/git_consumer/main.rs](../examples/git_consumer/main.rs). It does not prepare a frozen interpreter in the consumer or launch a worker. See [release policy](release_policy.md) for the eventual tag/rev syntax and limitations.
+For the release-candidate source-consumption smoke gate run `python modules/ci/run.py --profile git-consumer-platform` on your current OS. It prepares the exact trusted WASM guest and uses Cargo's ordinary Git dependency resolution in a temporary independent project. The example is [examples/git_consumer/main.rs](../examples/git_consumer/main.rs). It does not prepare a frozen interpreter in the consumer or launch a worker. The report build/git-consumer.json contains the exact guest/lock identity, three-case result and actual Cargo-reported member library, dependency and executable sizes. These logical file sizes are not the compressed build cache or linked-size attribution. See [release policy](release_policy.md) for the eventual tag/rev syntax and limitations.

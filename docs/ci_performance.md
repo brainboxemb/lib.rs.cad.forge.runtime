@@ -49,3 +49,80 @@ Change 0051/0052 [extended CI 47323199942](https://github.com/brainboxemb/lib.rs
 Change 0053 [fast CI 47323414690](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47323414690) passed in 61 s. Verify a real narrative-only PR after integration; its required aggregate status must remain present.
 
 Change 0054 [Git consumer 47325333944](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47325333944) passed both platforms. Linux guest compile 158 s, independent host consumer 94 s; cold candidate graph. This is a separate release-candidate smoke test, not part of ordinary fast or extended gates.
+
+Narrative-only [PR #101, run 47327094797](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47327094797) selected plan with rust_enabled=false and no secondary platform. Required aggregate ci passed in 27 s (11 s primary job, 82 Python tests). No Cargo/Rust build or dependency restore. Change0056 has since separated narrative and heavy dev scheduling; actual concurrent event proof follows. See #90 and Remote #179.
+
+Warm final dev [47326961482](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47326961482) passed in 480 s. Linux exact cache restored 942,458,848 bytes, initial native/guest/host compilation 4.67/3.75/3.29 s; Windows exact cache restored 1,040,688,010 bytes but rebuilt six Cranelift/Wasmtime crates, host 118 s. Preceding cancelled Windows run 47326250137 saved that exact new key before host compilation due to cache-on-failure:true. Change0056 uses standard successful-build-only cache options and separates docs-only dev scheduling. No new cache system. Shared workflow and action blobs match Remote dev. PR #104 fast run 47331947402 passed and #104 integrated at 96e72dc2; actual extended dev run 47332821415 is pending.
+
+## Actual binary sizes versus dependency cache
+
+Inspected the ZIP contents of [extended CI 47323199942](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47323199942) and [Git consumer CI 47325333944](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47325333944); these are actual artifact sizes, not estimates. MiB = 1,048,576 bytes.
+
+| Item | Linux | Windows |
+| --- | ---: | ---: |
+| Current validation guest (raw WASM) | 28.47 MiB | 28.47 MiB |
+| Validation guest (ZIP member) | 7.83 MiB | 7.83 MiB |
+| Compatibility worker (raw, guest embedded) | 47.93 MiB | 41.98 MiB |
+| Compatibility worker (ZIP member) | 13.17 MiB | 12.40 MiB |
+| Compressed Cargo dependency cache saved by extended #98 | 902.28 MiB | 1011.98 MiB |
+
+The archive is not the shipped runtime. Four guest variants in the Linux extended evidence are about 28.5 MiB each; only the current validation guest is needed for the independent source consumer. Git consumer locks contained 115 external package identities on each platform (no native interpreter feature). The separate host .rlib and individual dependency cache contents were not included in evidence, so no claimed size breakdown for those. Use Cargo's standard dependency/fingerprint cache; no Git cache branch or new binary package manager. Inspect actual cache size and warm compilation next.
+
+Extended #98 controller timings (Linux): native runtime 274.67 s, fixed resource qualification 422.15 s, current source input 73.61 s, staged fixed 51.97 s, staged source 56.72 s, worker 49.61 s. The cold native test compilation took 130 s and its test execution 144.11 s. Later guest variants built in roughly 4.8 s each in the same job, host builds in 0.09–3.68 s, showing dependency reuse within the workspace. Cold cross-run cache misses and overlapping historical qualification still dominate the slow gate. Do not equate repeated local recompilation with actual test time.
+
+## Warm Linux extended gate: actual controller and execution evidence
+
+From [dev run 47326961482](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47326961482), evidence-Linux-X64 artifact 15838800405, report.json and qualification JSON files. All gates passed. The full wall time was 480 s; these are controller timings, excluding runner/cache setup and artifact upload.
+
+| Action | Controller seconds | Cargo build seconds | Observed additional execution |
+| --- | ---: | ---: | --- |
+| Native runtime | 96.147 | 4.67 | Native tests 91.37 s |
+| Fixed resource | 94.777 | 7.04 | Wasmtime JIT 35.456 s; 58 cases 25.974 s; four resource probes 3.798 s |
+| Current source input | 67.851 | 4.48 | 57 IR cases 26.092 s; ten syntax-only cases 0 ms reported; JIT not separately recorded |
+| Staged fixed | 48.352 | 9.09 | Wasmtime JIT 35.061 s; nine cases 3.576 s |
+| Staged source | 52.512 | 5.75 | JIT and individual case times not separately recorded |
+| Validation worker | 46.352 | 7.10 | Actual worker startup and 11 serial cases; no separate JIT measurement |
+
+At least 70.517 s was actual Wasmtime guest compilation, distinct from Cargo. Native parity is dominated by a single test executing all 49 independent reference models serially with fresh interpreters. Fixed and dynamic guest regressions use different ABIs; similar fixture names do not prove redundant coverage. Retain the resource, diagnostic, fresh-instance and recovery checks.
+
+Next bounded optimization: qualify standard Rust test-harness parallelism for disjoint native model partitions without changing the model inventory or interpreter lifetime. Then measure JIT separately for remaining harnesses; consider only standard Wasmtime capabilities if evidence justifies them, and preserve the trusted module and fresh store boundaries. No new cache system or reduced qualification. Change0057 (#105) collects actual Cargo member/dependency output sizes from the independent consumer build.
+
+## Change0056 narrative event proof
+
+[Actual dev push 47333201049](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47333201049) after #101 merge 749682aa: 50 s from plan start to aggregate completion, plan-only, 84 Python tests, no Rust or secondary platform. At completion, both Linux and Windows jobs of earlier extended dev run 47332821415 remained active (not cancelled). Full heavy outcome and cache timings still pending at recording. The new job-level concurrency separation works for this actual event.
+
+## Change0057 actual Cargo footprint
+
+[CI 47332884968](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47332884968), both Linux and Windows passed three actual independent Git consumer cases. Read artifacts 15840775824 and 15840928254 (git-consumer.json).
+
+| Actual Git consumer compiler output | Linux | Windows |
+| --- | ---: | ---: |
+| forge-runtime .rlib | 429,886 B | 477,014 B |
+| forge-runtime .rmeta | 135,959 B | 135,477 B |
+| forge-wasmtime-probe .rlib | 997,766 B | 1,310,822 B |
+| forge-wasmtime-probe .rmeta | 48,252 B | 47,833 B |
+| External library output (logical bytes) | 562,580,885 B (536.52 MiB) | 566,350,955 B (540.11 MiB) |
+| Unique external output files | 193 | 198 |
+| External package identities with library output | 91 | 91 |
+| Final linked consumer executable | 20,296,048 B (19.36 MiB) | 14,071,296 B (13.42 MiB) |
+
+The root/host library outputs are small relative to their dependency graph. This is the actual consumer build graph, not the shared target directory or compressed cache. See [Change0057](changes/0057-cargo-consumer-footprint.md) for per-dependency examples. Native parity candidate Change0058 partitions all 49 fresh model cases across standard libtest tests; actual qualification still required. Wasmtime metadata in the prior warm artifact shows standard parallel-compilation is disabled; enabling it would add Rayon-related dependencies not present in the accepted lock. Measure separately only with an explicit reviewed lock delta; do not silently enable defaults or add a bespoke compiled-code cache.
+
+## Change0056 complete cold and warm extended qualification
+
+Cold [dev 47332821415](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47332821415) and warm [dev 47336005655](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47336005655) both passed all Linux/Windows gates. Same lock, manifests, toolchain, shared workflow/action and profile; intervening changes are documentation and opt-in consumer measurement. Cold run missed both Rust caches, saved 945,012,124 B Linux and 1,045,688,929 B Windows only after successful jobs; warm run restored both exact keys. Actual concurrent docs-only event also passed. No change to the required gate.
+
+| Observation | Cold Linux | Warm Linux | Cold Windows | Warm Windows |
+| --- | ---: | ---: | ---: | ---: |
+| Platform job wall | 650 s | 377 s | 1105 s | 274 s |
+| Core Cargo test compile | 12.48 s | 0.77 s | 32.09 s | 2.86 s |
+| Native runtime Cargo | 79 s | 3.63 s | 213 s | 19.45 s |
+| Native test execution | 69.25 s | 69.66 s | 112.61 s | 117.78 s |
+| First guest Cargo | 126 s | 2.75 s | 339 s | 5.59 s |
+| First host Cargo | 87 s | 2.40 s | 240 s | 7.69 s |
+
+Aggregate wall (plan start to required ci completion): 1119 s cold, 401 s warm (6m41s). The earlier partial Windows cache with host rebuild 118 s is no longer reproduced: the warm host compile is 7.69 s. Cold/warm differences include runner variation; no claim that cache flags alone account for all improvement. Warm Linux artifacts 15841868960: controller native 73.37 s, fixed resource 74.723 s, source-input 49.959 s, staged fixed 35.544 s, staged source 38.695 s, worker 33.991 s. Fixed and staged fixed guest compile/host construction 25.860 s each. Warm Windows artifact 15840413755: native 137.375 s, worker 59.25 s. Main default-branch cache warm workflow 47331482252 also passed, but uses the earlier manifest key; verify the next main promotion and trusted main cache save independently.
+
+## Change0058 native parity execution
+
+[PR #106 preview 47336074729](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47336074729) passed both platforms. Four disjoint standard Rust test functions cover the same 49 models; 26 total native tests instead of 23. Test execution 37.09 s Linux / 60.12 s Windows, compared with warm prior 69.66 / 117.78 s (46.8% / 49.0% shorter). Cold native Cargo compiles are not comparable with the warm run; the next integrated warm extended run is needed for full wall benefit. No new scheduler or omitted case. Parallel Wasmtime feature remains a separate experiment (#107 / Change0059); no default feature or lock change on dev.

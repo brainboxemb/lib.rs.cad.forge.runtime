@@ -123,7 +123,7 @@ def build_guest():
     subprocess.run(["rustup","target","add",TARGET],check=True,timeout=300)
     env = forge_guest_environment(GUEST_TARGET)
     subprocess.run(["cargo","build","--locked","--manifest-path",str(GUEST/"Cargo.toml"), "--profile", "guest",
-                    "--target",TARGET,"--features","source-input"],env=env,check=True,timeout=1500)
+                    "--target",TARGET],env=env,check=True,timeout=1500)
     raw=(GUEST_TARGET/TARGET/"guest/forge_wasm_fixtures.wasm").read_bytes()
     module=OUT/"forge_source_input.wasm"
     restricted,inventory=restrict_exports(raw,source_input=True,source_check=True)

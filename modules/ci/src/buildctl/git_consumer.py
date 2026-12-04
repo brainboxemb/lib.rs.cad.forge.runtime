@@ -41,22 +41,29 @@ def main():
             cargo = ["cargo", "+" + toolchain]
             host = next(line.split(": ", 1)[1] for line in subprocess.check_output(
                 ["rustc", "+" + toolchain, "-vV"], text=True).splitlines() if line.startswith("host: "))
-            subprocess.run([*cargo, "metadata", "--format-version", "1", "--filter-platform", host],
-                           cwd=consumer, env=env, stdout=subprocess.DEVNULL, check=True, timeout=600)
+            metadata = json.loads(subprocess.check_output(
+                [*cargo, "metadata", "--format-version", "1", "--filter-platform", host],
+                cwd=consumer, env=env, encoding="utf-8", timeout=600))
             resolved = consumer_lock.read_bytes()
             rows = tomllib.loads(resolved.decode())["package"]
             count = verify_lock(workspace, rows, revision)
             if subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip() != revision:
                 raise RuntimeError("Runtime revision changed during consumer resolution")
-            subprocess.run([*cargo, "run", "--locked", "--profile", "host", "--", str(guest)],
-                           cwd=consumer, env=env, check=True, timeout=1500)
+            messages = subprocess.check_output(
+                [*cargo, "build", "--locked", "--profile", "host",
+                 "--message-format=json-render-diagnostics"],
+                cwd=consumer, env=env, encoding="utf-8", timeout=1500)
+            executable, footprint = measure_artifacts(
+                metadata, [json.loads(line) for line in messages.splitlines() if line.strip()])
+            subprocess.run([str(executable), str(guest)], cwd=consumer, env=env,
+                           check=True, timeout=300)
             if consumer_lock.read_bytes() != resolved:
                 raise RuntimeError("Locked consumer build modified its own lock")
         (OUT / "git-consumer.json").write_text(json.dumps({
             "result": "passed", "runtime_revision": revision,
             "guest_sha256": manifest["identity"]["guest_sha256"],
             "workspace_lock_sha256": hashlib.sha256(original).hexdigest(),
-            "external_packages": count, "cases": 3,
+            "external_packages": count, "cases": 3, "footprint": footprint,
             "consumer_lock_sha256": hashlib.sha256(resolved).hexdigest(),
             "scope": "local Git dependency; no release or CAD acceptance",
         }, indent=2), encoding="utf-8")
@@ -90,6 +97,76 @@ def verify_lock(workspace: list[dict], consumer: list[dict], revision: str) -> i
     if seen != MEMBERS or local_count != 1:
         raise ValueError("Consumer did not resolve both exact runtime Git members")
     return external
+
+
+def measure_artifacts(metadata: dict, messages: list[dict]) -> tuple[Path, dict]:
+    """Measure only the compiler outputs selected by the actual consumer build.
+
+    Fresh and rebuilt artifacts have the same accounting. Sizes are logical
+    file lengths, not compressed cache size or linked executable contributions.
+    """
+    packages = {package["id"]: package for package in metadata["packages"]}
+    libraries = {}
+    owners = {}
+    executables = set()
+    for message in messages:
+        if message.get("reason") != "compiler-artifact":
+            continue
+        package_id = message["package_id"]
+        package = packages[package_id]
+        target = message["target"]
+        if package["name"] == CONSUMER and package["source"] is None:
+            if "bin" in target["kind"] and message.get("executable"):
+                executables.add(Path(message["executable"]).resolve())
+            continue
+        if not set(target["kind"]) & {"lib", "rlib", "dylib", "cdylib", "staticlib", "proc-macro"}:
+            continue
+        for filename in message["filenames"]:
+            path = Path(filename).resolve()
+            if path.suffix not in {".rlib", ".rmeta", ".so", ".dll", ".dylib", ".a", ".lib"}:
+                continue
+            if path in owners:
+                if owners[path] != package_id:
+                    raise ValueError("Compiler output shared by different package identities")
+                continue
+            owners[path] = package_id
+            libraries.setdefault(package_id, []).append(
+                {"filename": path.name, "bytes": _file_size(path)})
+    if len(executables) != 1:
+        raise ValueError("Expected exactly one consumer executable")
+    executable = executables.pop()
+    members, external = {}, []
+    for package_id, files in sorted(libraries.items()):
+        package = packages[package_id]
+        files.sort(key=lambda row: row["filename"])
+        row = {"name": package["name"], "version": package["version"], "files": files,
+               "bytes": sum(file["bytes"] for file in files)}
+        if package["name"] in MEMBERS and (package["source"] or "").startswith("git+file:"):
+            if package["name"] in members:
+                raise ValueError("Duplicate runtime library package")
+            members[package["name"]] = row
+        else:
+            external.append(row)
+    if set(members) != MEMBERS or any(
+            not any(file["filename"].endswith(".rlib") for file in row["files"])
+            for row in members.values()):
+        raise ValueError("Missing runtime member rlib")
+    if not external:
+        raise ValueError("Missing external library outputs")
+    return executable, {
+        "consumer_executable_bytes": _file_size(executable),
+        "runtime_member_libraries": members,
+        "external_library_bytes": sum(row["bytes"] for row in external),
+        "external_library_files": sum(len(row["files"]) for row in external),
+        "external_libraries": external,
+        "scope": "unique Cargo-reported library files; logical bytes, not cache or linked size",
+    }
+
+
+def _file_size(path: Path) -> int:
+    if not path.is_file() or path.stat().st_size <= 0:
+        raise ValueError(f"Missing or empty compiler output: {path.name}")
+    return path.stat().st_size
 
 
 def _manifest(uri: str, revision: str) -> str:
