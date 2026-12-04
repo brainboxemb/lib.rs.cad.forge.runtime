@@ -107,8 +107,6 @@ actions:
     needs: [validate]
     command: [python, -m, buildctl.diagnostics]
 profiles:
-  parallel-consumer-review: {actions: [git-consumer-build, dependency-licenses], platforms: [linux, windows], secondary_profile: parallel-consumer-review-platform, cache: wasmtime-probe}
-  parallel-consumer-review-platform: {actions: [git-consumer-build, dependency-licenses], platforms: [linux], cache: wasmtime-probe}
   plan: {actions: [validate], platforms: [linux], cache: plan}
   fast: {actions: [unit], platforms: [linux], cache: core}
   forge-inventory: {actions: [forge-inventory], platforms: [linux], cache: plan}

@@ -38,3 +38,15 @@ Pinned Wasmtime v48.0.10 crates/wasmtime/src/config.rs documents `Config::parall
 | Reduction | 63.23% | 62.90% |
 
 This is 2.72x / 2.70x module compilation throughput on the measured four-CPU runners, not a 2.7x speedup of the entire runtime or CI. The candidate full regression already passed. Remove temporary benchmark mode/profile. Qualify actual independent Git consumer and locked dependency notice inventory together on Linux/Windows using the existing actions; then remove the one-shot selection profile and restore fast. Candidate remains separate from #108 stable promotion; no silent lock upgrade or publication.
+
+## Independent consumer, dependency notices and footprint
+[Candidate consumer/notice run 47339548435](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47339548435) passed Linux/Windows, each three actual public validation cases and all six target/feature metadata graphs. Exact candidate workspace lock SHA unchanged; independent consumer retains 120 external identities (115 prior, four new locked identities and previously locked crossbeam-utils now used). All new packages declare MIT OR Apache-2.0 and each has package-local LICENSE-MIT and LICENSE-APACHE hashes recorded in both actual artifacts (15842946768 and 15844157175). No missing declared licensing metadata. This is not a complete redistribution audit.
+
+| Actual linked consumer / logical outputs | Prior Linux | Candidate Linux | Prior Windows | Candidate Windows |
+| --- | ---: | ---: | ---: | ---: |
+| Consumer executable bytes | 20296048 | 20623472 | 14071296 | 14254080 |
+| External compiler output bytes | 562580885 | 577549098 | 566350955 | 582554206 |
+| External output files | 193 | 203 | 198 | 208 |
+| Compatibility worker bytes (extended artifacts) | 50254688 | 50580928 | 44021248 | 44204032 |
+
+Worker and consumer executable increases are approximately 0.31 MiB Linux and 0.17 MiB Windows; external compiler output increase 14.28/15.45 MiB. Guest raw size is unchanged within each platform (29,851,113 / 29,854,085 bytes), but actual SHA changes across builds; do not reuse an old guest identity or consumer pin. Peak host RSS under parallel compilation on larger CPU counts was not measured; no change in guest fuel/memory/epoch/ABI policy and actual negative/recovery tests passed. Remove temporary consumer/notice selection profiles and restore normal fast CI. No integration before stable #108 promotion; independently measure full warm dev after any accepted merge. No release authorization.
