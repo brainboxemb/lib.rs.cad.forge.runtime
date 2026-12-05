@@ -17,7 +17,7 @@ Review-only [47573902375](https://github.com/brainboxemb/lib.rs.cad.forge.runtim
 
 ## Status
 
-Candidate source adoption in progress; no runtime execution or geometry qualification yet.
+Source, extended runtime and transport qualification passed; permanent-lane promotion and Remote CAD/package acceptance remain. Historical failed runs are recorded below.
 
 First extended run [47574113829](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47574113829) stopped at validation: the exact pin assertions and source-bound UNKNOWN license record still named S85. Update those exact expectations to the verified S103 revision/module count; retain all license restrictions, fixture count, stdlib/patch assertions and all existing tests. No interpreter result yet.
 
@@ -34,3 +34,7 @@ The optional execution-replay profile enforces exact source identity. The S103 G
 Expanded gate 47575120647 stopped in infrastructure validation: the resource-canary test still constructed a synthetic 61-case baseline. Update exact fixture count to 69 and capability count to 70; all prior resource limits, denial and recovery checks remain. No interpreter result on this failed head.
 
 Run 47575561951: Windows extended passed; Linux 61 native model references and all 69 fixed WASM cases plus capability and resource checks passed. Dynamic WASM source-input gate stopped at its stale 61-total input count before model execution; synchronize it to 69 (61 model references plus 8 retained diagnostics/output/capability inputs). Keep ten syntax-only cases and all resource bounds unchanged. No completed extended Linux claim yet.
+
+## Accepted candidate evidence
+
+Exact head `df9d49d43d1ad46e172d27ab86ff74fdb176b360`: [47576173472](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47576173472) passed all selected Linux and Windows jobs. 93 infrastructure tests and 26 interpreter runtime tests each; 61 independent model references each; Linux 69 fixed and 69 dynamic WASM source cases, resource/capability, staged and worker gates passed. Combined transport and execution replay [47575330660](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47575330660) passed both platforms at review head `5f93a0c7d85c0e4c5f0bdde407f08cc692efbe2f` (review #147 closed unmerged; only subsequent fixture-cardinality checks differ). Restore default fast, integrate and promote without adding more functionality. Remote #254 owns real CAD and package checks. No distribution or new execution authorization.

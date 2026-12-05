@@ -76,7 +76,7 @@ Runtime-local sequential IDs, independent of GitHub issue/PR and Forge DEV step 
 
 | [0070-exact-json-floats](0070-exact-json-floats.md) | [Issue #125](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/issues/125); [Candidate PR #139](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/pull/139); [PR #140](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/pull/140) | — |
 
-| [0071-forge-step0103](0071-forge-step0103.md) | [Issue #143](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/issues/143); [Review PR #145](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/pull/145) | — |
+| [0071-forge-step0103](0071-forge-step0103.md) | [Issue #143](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/issues/143); [Review PR #145](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/pull/145); [PR #146](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/pull/146); [Transport review #147](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/pull/147) | — |
 
 ## Legacy work without an individual change file
 
