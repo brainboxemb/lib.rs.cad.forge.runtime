@@ -36,7 +36,7 @@ def build(*, capability_fixture: dict | None = None, resources: bool = False) ->
     metadata(probe=PROBE, prefix=PREFIX)
     references = OUT / "ir-references.json"
     cases = json.loads(references.read_text(encoding="utf-8"))["cases"]
-    if len(cases) != 53:
+    if len(cases) != 61:
         raise ValueError("Incomplete independent fixture set")
     # Expected IR and diagnostics remain outside the guest.
     data = json.loads(references.read_text(encoding="utf-8"))
