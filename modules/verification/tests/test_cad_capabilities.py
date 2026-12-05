@@ -10,6 +10,7 @@ class CadCapabilityTests(unittest.TestCase):
     def test_literal_creation_subset(self):
         def ref(name):
             return {"$ref": "#/$defs/" + name}
+
         row = {
             "effect": "create_body",
             "variants": [{"radius": "length", "center": "point"}],

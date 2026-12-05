@@ -10,6 +10,7 @@ import tempfile
 from pathlib import Path
 
 from .wasm_source_input import HOST, HOST_TARGET, OUT, ROOT, build_guest
+from .wasm_source_input import GUEST as GUEST  # Existing fixture patch seam.
 
 NAME = "forge-validation-worker"
 

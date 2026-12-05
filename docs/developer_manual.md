@@ -16,12 +16,17 @@ python modules/ci/run.py --profile fast
 
 On Windows use `py -3.12` in place of `python` if necessary. On Linux use `python3.12` or activate a Python 3.12 virtual environment. For stable development select main; for exact reproduction checkout an immutable qualified SHA. The Rust toolchain file selects 1.99.1. Do not change lockfiles to fix a local failure.
 
+## Python infrastructure
+
+The four owners in [modules](../modules/README.md) have their own source, tests, metadata and dependencies. Install the local editable packages through `requirements-build.txt`; do not run standalone scripts from arbitrary directories. From the repository root, `python -m buildctl.checks --module build` runs only the build module tests, and `python -m buildctl.checks --style` checks tooling. The checkout launcher remains available for pinned consumer use and does not require installing these editable packages into a consumer environment. Frozen/generated Python, embedded runtime code and source-location probes are not rewritten by the tooling formatter.
+
 ## Test profiles
 
 | Command (after python modules/ci/run.py) | Scope |
 | --- | --- |
-| --profile plan | Python build/controller tests |
-| --profile fast | Controller and light Rust contract tests |
+| --profile plan | Product and module-owned Python unit tests |
+| --profile python-style | Python unit tests and maintained tooling Ruff lint/format checks |
+| --profile fast | Python tests, lint/format and light Rust contract tests |
 | --profile runtime | Frozen sources, independent CPython references, native interpreter and diagnostics |
 | --profile validation-worker-platform | Local WASM guest and packaged worker, including real serial validation cases |
 | --profile wasmtime-source-input | Bounded source/IR and syntax-only qualification, Linux gate |

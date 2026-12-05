@@ -1,8 +1,8 @@
 """Run the product and independently owned infrastructure unit tests."""
 
+import argparse
 import subprocess
 import sys
-import argparse
 from pathlib import Path
 
 import yaml
@@ -44,8 +44,11 @@ def main() -> None:
         return
     directories = test_directories(ROOT)
     if args.module:
-        directories = [path for path in directories if path.parent.name == args.module
-                       and path.parent.parent == ROOT / "modules"]
+        directories = [
+            path
+            for path in directories
+            if path.parent.name == args.module and path.parent.parent == ROOT / "modules"
+        ]
         if not directories:
             parser.error(f"Unknown Python module: {args.module}")
     for directory in directories:
@@ -72,9 +75,7 @@ def main() -> None:
 def check_style(root: Path) -> None:
     """Check maintained infrastructure only; never format frozen inputs."""
     for command in (["check", "modules"], ["format", "--check", "modules"]):
-        subprocess.run(
-            [sys.executable, "-m", "ruff", *command], cwd=root, check=True
-        )
+        subprocess.run([sys.executable, "-m", "ruff", *command], cwd=root, check=True)
 
 
 if __name__ == "__main__":
