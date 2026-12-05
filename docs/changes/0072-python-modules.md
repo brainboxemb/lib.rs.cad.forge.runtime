@@ -15,4 +15,4 @@ Each infrastructure module owns `ci.yml`, `pyproject.toml`, `src/`, `tests/` and
 
 ## Status
 
-Design recorded; implementation and qualification pending.
+First relocation commit c335ac19 creates the four owners and relocates 57 files (54 byte-identical). The remaining three path-sensitive moves retain their behavior. Existing root lock test is separated from embedded Python output without changing either assertion. Add ownership tests for exact checkout imports, unique physical owner, test discovery and explicit inter-module dependencies. Qualification pending.
