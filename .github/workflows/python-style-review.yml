@@ -1,0 +1,45 @@
+name: Review Python formatting (temporary)
+on:
+  push:
+    branches: [issue/151-style-review]
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install ruff==0.11.13
+      - name: Review format and lint without changing the branch
+        run: |
+          python - <<'PY'
+          import ast
+          import json
+          from pathlib import Path
+          import subprocess
+          paths = sorted(Path("modules").glob("*/src/**/*.py")) + sorted(Path("modules").glob("*/tests/test_*.py")) + [Path("modules/ci/run.py")]
+          before = {p: p.read_text(encoding="utf-8") for p in paths}
+          subprocess.run(["ruff", "check", "--target-version", "py312", "--select", "I", "--fix", *map(str, paths)], check=True)
+          subprocess.run(["ruff", "format", "--target-version", "py312", *map(str, paths)], check=True)
+          def signature(source):
+              tree = ast.parse(source)
+              imports = []
+              for item in tree.body:
+                  if isinstance(item, ast.Import):
+                      imports.extend(("import", alias.name, alias.asname) for alias in item.names)
+                  elif isinstance(item, ast.ImportFrom):
+                      imports.extend(("from", item.level, item.module, alias.name, alias.asname) for alias in item.names)
+              tree.body = [item for item in tree.body if not isinstance(item, (ast.Import, ast.ImportFrom))]
+              return ast.dump(tree), sorted(map(repr, imports))
+          for path, old in before.items():
+              new = path.read_text(encoding="utf-8")
+              if new == old:
+                  continue
+              same = signature(old) == signature(new)
+              print("STYLE_FILE " + json.dumps({"path": path.as_posix(), "same_ast": same, "source": new}, ensure_ascii=True), flush=True)
+          print("STYLE_TOTAL " + str(len(paths)), flush=True)
+          subprocess.run(["ruff", "check", "--target-version", "py312", "--select", "E4,E7,E9,F,I,D", "--config", 'lint.pydocstyle.convention="google"', "--output-format", "json", *map(str, paths)], check=False)
+          PY
