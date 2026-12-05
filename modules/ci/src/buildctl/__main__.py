@@ -1,11 +1,18 @@
 """Select a build and invoke the modular Runtime controller."""
+
 import argparse
 import json
 import os
 from pathlib import Path
 
 from .change_scope import select_profile
-from .ci_support import ci_profile, dispatch_profile, provision_runner, runner_plan, write_outputs
+from .ci_support import (
+    ci_profile,
+    dispatch_profile,
+    provision_runner,
+    runner_plan,
+    write_outputs,
+)
 from .config import load, resolve, select
 from .runner import Runner
 
@@ -13,9 +20,14 @@ ROOT = Path(__file__).resolve().parents[4]
 
 
 def main() -> int:
+    """Select, display or execute the requested repository build plan."""
     parser = argparse.ArgumentParser()
     parser.add_argument("--profile", default=os.environ.get("BUILD_PROFILE", ""))
-    parser.add_argument("--extended", action="store_true", default=os.environ.get("BUILD_EXTENDED") == "1")
+    parser.add_argument(
+        "--extended",
+        action="store_true",
+        default=os.environ.get("BUILD_EXTENDED") == "1",
+    )
     parser.add_argument("--target", default=os.environ.get("BUILD_TARGET", ""))
     parser.add_argument("--action", action="append")
     parser.add_argument("--dry-run", action="store_true")
@@ -27,8 +39,15 @@ def main() -> int:
     config = load(ROOT / "build.yml")
     normal = ci_profile(config, args.profile, args.extended)
     if args.dry_run and args.github_output:
-        normal = select_profile(config, normal, args.profile, args.target, args.action,
-                                ROOT, os.environ.get("BUILD_DIFF_BASE", ""))
+        normal = select_profile(
+            config,
+            normal,
+            args.profile,
+            args.target,
+            args.action,
+            ROOT,
+            os.environ.get("BUILD_DIFF_BASE", ""),
+        )
     base = select(config, dispatch_profile(config, normal, args.target))
     if args.target:
         base["matrix"] = []

@@ -1,0 +1,11 @@
+schema: 1
+id: ci
+kind: python
+impact: full
+watch:
+  - .github/actions/build/action.yml
+  - .github/workflows/ci.yml
+  - build.yml
+  - ci.yml
+  - requirements-build.txt
+  - ruff.toml

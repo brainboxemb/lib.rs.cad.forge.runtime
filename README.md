@@ -24,6 +24,7 @@ This checkout documents its own stable/development snapshot. For the current dev
 
 - [Public consumer API](docs/api.md)
 - [Logging, tracing and probes](docs/observability.md)
+- [Python infrastructure modules](modules/README.md)
 - [Rust repository standard](docs/rust_standard.md)
 - [Design and integration](docs/design.md)
 - [Developer manual](docs/developer_manual.md)
