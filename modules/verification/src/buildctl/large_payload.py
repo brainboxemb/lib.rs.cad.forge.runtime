@@ -8,12 +8,13 @@ import random
 import struct
 import subprocess
 import zlib
+from pathlib import Path
 
 from .guest_build import OUT, ROOT
 from .sources import materialize
 
 
-def prepare():
+def prepare() -> tuple[Path, dict, list[dict]]:
     """Build deterministic and recorded image payload fixtures for transport qualification."""
     lock = (ROOT / "Cargo.lock").read_bytes()
     try:
@@ -159,7 +160,7 @@ def prepare():
             raise RuntimeError("Large payload candidate changed committed lock")
 
 
-def verify(report, identity, fixtures):
+def verify(report: dict, identity: dict, fixtures: list[dict]) -> None:
     """Verify payload boundaries, delivery integrity, recovery and default log redaction."""
     if (
         report["scope"] != "synthetic complete PNG transport; no native CAD"
@@ -211,7 +212,7 @@ def verify(report, identity, fixtures):
             raise ValueError("Default logs exposed payload")
 
 
-def _png(width, height):
+def _png(width: int, height: int) -> bytes:
     # Deterministic complete RGB PNG, intentionally not an easily compressed blank.
     random_bytes = random.Random(137 + width).randbytes(width * height * 3)
     pixels = b"".join(

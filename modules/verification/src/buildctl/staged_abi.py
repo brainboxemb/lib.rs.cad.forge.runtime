@@ -65,7 +65,7 @@ def verify(report: dict) -> bool:
     return True
 
 
-def main():
+def main() -> None:
     """Build and run the staged callback ABI qualification."""
     OUT.mkdir(exist_ok=True)
     lock = ROOT / "Cargo.lock"

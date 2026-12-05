@@ -16,7 +16,7 @@ CONSUMER = "forge-runtime-consumer-smoke"
 MEMBERS = {"forge-runtime", "forge-wasmtime-probe"}
 
 
-def main():
+def main() -> None:
     """Build and qualify an independent Cargo consumer with the selected guest."""
     parser = argparse.ArgumentParser()
     modes = parser.add_mutually_exclusive_group()

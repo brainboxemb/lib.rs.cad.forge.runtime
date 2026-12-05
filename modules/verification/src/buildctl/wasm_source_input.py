@@ -5,6 +5,7 @@ import json
 import os
 import subprocess
 import textwrap
+from pathlib import Path
 
 from . import sandbox_canaries
 from .generated import sync_tree
@@ -19,7 +20,7 @@ GUEST_TARGET = ROOT / "target"
 HOST_TARGET = ROOT / "target"
 
 
-def inputs(targets):
+def inputs(targets: sandbox_canaries.Targets) -> list[dict]:
     """Construct dynamic source inputs from the independent model references."""
     rows = json.loads((OUT / "ir-references.json").read_text(encoding="utf-8"))["cases"]
     if len(rows) != 61:
@@ -47,7 +48,7 @@ def inputs(targets):
     )
 
 
-def syntax_inputs(targets):
+def syntax_inputs(targets: sandbox_canaries.Targets) -> list[dict]:
     """Construct syntax-only cases and independent CPython compile expectations."""
     # Independent CPython compile-only oracle; never execute these sources.
     sources = {
@@ -78,7 +79,7 @@ def syntax_inputs(targets):
     return rows
 
 
-def verify_syntax(rows, report):
+def verify_syntax(rows: list[dict], report: dict) -> None:
     """Check each syntax result against its independent expected outcome."""
     actual = report.get("syntax_cases", [])
     if len(actual) != len(rows):
@@ -115,7 +116,7 @@ def verify_syntax(rows, report):
                 raise RuntimeError(f"Syntax diagnostic mismatch: {row['name']}: {d}")
 
 
-def verify(rows, report, syntax_rows):
+def verify(rows: list[dict], report: dict, syntax_rows: list[dict]) -> None:
     """Check the dynamic source and syntax qualification report."""
     if (
         report.get("result") != "passed"
@@ -155,7 +156,7 @@ def verify(rows, report, syntax_rows):
             raise RuntimeError(f"Dynamic source mismatch: {row['name']}")
 
 
-def build_guest():
+def build_guest() -> tuple[Path, bytes, bytes, list[dict]]:
     """Build the exact zero-import guest used by both qualification and packaging."""
     OUT.mkdir(exist_ok=True)
     frozen = GUEST / "src/frozen"
@@ -185,7 +186,7 @@ def build_guest():
     return module, raw, restricted, inventory
 
 
-def main():
+def main() -> None:
     """Build and qualify the dynamic source input guest and host."""
     OUT.mkdir(exist_ok=True)
     locks = [ROOT / "Cargo.lock"]

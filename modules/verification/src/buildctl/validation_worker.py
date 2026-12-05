@@ -15,7 +15,7 @@ from .wasm_source_input import HOST, HOST_TARGET, OUT, ROOT, build_guest
 NAME = "forge-validation-worker"
 
 
-def prepare_guest():
+def prepare_guest() -> tuple[Path, dict]:
     """Prepare the common immutable guest, without a native host build.
 
     This manifest records identity, not acceptance. Every consumer must
@@ -59,7 +59,7 @@ def prepare_guest():
             raise RuntimeError("Validation guest preparation changed a committed lock")
 
 
-def main():
+def main() -> None:
     """Build the validation guest or qualify the matching native worker."""
     if sys.argv[1:] == ["--guest-only"]:
         prepare_guest()
@@ -124,7 +124,7 @@ def main():
             raise RuntimeError("Validation worker changed a committed lock")
 
 
-def qualify(binary: Path, identity: dict):
+def qualify(binary: Path, identity: dict) -> None:
     """Check actual worker requests, resource boundaries and recovery behavior."""
     with tempfile.TemporaryDirectory() as directory:
         marker = Path(directory) / "unexpected.txt"

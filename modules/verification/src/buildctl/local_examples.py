@@ -9,7 +9,7 @@ from pathlib import Path
 from .wasm_source_input import HOST, HOST_TARGET, OUT, ROOT
 
 
-def main():
+def main() -> None:
     """Qualify sample native and isolated WASM calls with independent expectations."""
     manifest = json.loads((OUT / "validation-guest.json").read_text(encoding="utf-8"))
     guest = OUT / manifest["guest"]

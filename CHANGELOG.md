@@ -31,6 +31,7 @@ All notable changes to the shared Forge runtime are recorded here. No published 
 - Isolated fixed-source WASM bootstrap and 32-case Forge Step0056 IR parity experiment (#22, #24). Separate locks and explicit profiles; no production sandbox or arbitrary source execution.
 
 ### Changed
+- Split Python tooling into owned build, CI, verification and release modules with explicit local package dependencies and module tests; enforce shared Ruff and definition-order conventions while retaining the existing consumer checkout launcher (#151).
 - Freeze Forge DEV Step0103: 205 modules and 61 independently checked model references, preserving all prior fixtures and adding eight model/IR pairs. No transport permission or dependency changes (#143).
 - Preserve correctly rounded binary64 values in JSON decoding using the existing locked serde_json feature; exact transport regression (#125).
 - Freeze accepted Forge DEV Step0085: Revolve, Loft, composed Hole and ordinary dimensional literal inference; preserve prior source/IR references and qualify new cases (#111). Isolated model validation only, not real CAD publication.

@@ -39,7 +39,7 @@ CASES = {
 }
 
 
-def fixtures():
+def fixtures() -> list[dict]:
     """Construct the fixed Python staged execution fixtures."""
 
     def stage(source):
@@ -80,7 +80,7 @@ def fixtures():
     ]
 
 
-def verify(report):
+def verify(report: dict) -> bool:
     """Check staged Python execution, denial and resource outcomes."""
     if report.get("result") != "passed" or report.get("imports") != [
         "forge_stage.call"
@@ -134,7 +134,7 @@ def verify(report):
     return True
 
 
-def main():
+def main() -> None:
     """Build and qualify the staged Python guest and host pair."""
     OUT.mkdir(exist_ok=True)
     locks = [ROOT / "Cargo.lock"]

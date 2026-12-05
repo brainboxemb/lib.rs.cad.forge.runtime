@@ -9,6 +9,7 @@ import secrets
 import socket
 import sys
 import tempfile
+from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
@@ -64,7 +65,7 @@ def matches(result: object) -> bool:
 
 
 @contextmanager
-def host_targets(root: Path):
+def host_targets(root: Path) -> Iterator[tuple[Targets, dict[str, str]]]:
     """Create controlled, disposable host-side canaries; never log secret bytes."""
     with tempfile.TemporaryDirectory(prefix="capability-", dir=root) as directory:
         folder = Path(directory).resolve(strict=True)

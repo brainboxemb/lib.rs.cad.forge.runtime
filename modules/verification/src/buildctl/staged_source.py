@@ -111,7 +111,7 @@ LENGTH_COUNTS = {
 }
 
 
-def verify_named(proof):
+def verify_named(proof: dict) -> bool:
     """Check the named callback protocol and its independent denial expectations."""
     if proof.get("named_backend_mismatch_denied") is not True:
         return False
@@ -157,7 +157,7 @@ def verify_named(proof):
     return True
 
 
-def main():
+def main() -> None:
     """Qualify the staged source guest and generic named command callbacks."""
     OUT.mkdir(exist_ok=True)
     locks = [ROOT / "Cargo.lock"]

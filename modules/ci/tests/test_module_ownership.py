@@ -42,6 +42,30 @@ class ModuleOwnershipTests(unittest.TestCase):
                         self.assertIn(f"forge-runtime-{other}", declared, str(path))
 
 
+    def test_public_definitions_precede_private_helpers(self):
+        for path in sorted((ROOT / "modules").glob("*/src/**/*.py")):
+            tree = ast.parse(path.read_text(encoding="utf-8"))
+            scopes = [("<module>", tree.body)] + [
+                (node.name, node.body)
+                for node in tree.body
+                if isinstance(node, ast.ClassDef)
+            ]
+            for name, body in scopes:
+                private = []
+                for node in body:
+                    if not isinstance(
+                        node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)
+                    ):
+                        continue
+                    if node.name.startswith("_") and not node.name.startswith("__"):
+                        private.append(node.name)
+                    elif not node.name.startswith("_"):
+                        self.assertFalse(
+                            private,
+                            f"{path.relative_to(ROOT)}:{name}.{node.name} follows {private}",
+                        )
+
+
 def source_owners(modules: list[Path]) -> dict[str, Path]:
     """Map all tooling modules to their unique physical owner."""
     result = {}
