@@ -5,7 +5,7 @@ Leading development roadmap lives on dev (or an explicitly identified active tra
 | Milestone | Status | Acceptance / dependencies |
 | --- | --- | --- |
 | Rust standard and architecture consolidation (#95) | Standard workspace, host library, Git consumer and narrative CI on main #102; current default guest on dev #103 | Shared cache policy and footprint #105 qualified; preserve standard infrastructure; no speculative performance work; preserve independent consumer gates |
-| Native shared contract / pinned sources | Root snapshot #112 and S85 #113 integrated; dev extended passed | 53 independent references; native trusted preview only until WASM migration |
+| Native shared contract / pinned sources | Step0103 #146/#148 on dev and main; exact paired consumer green | 61 independent references; native trusted preview only until WASM migration |
 | WASM bootstrap, bounded source and validation | Integrated experimental | Zero-import syntax/IR, resource and recovery gates, Linux/Windows worker acceptance |
 | Repository usability (#83) | In progress | Core docs, examples, source/dependency inventory and UNKNOWN status on main (#92); remaining notice review |
 | P0 Consumer contract (#73, Remote #123/#157) | Qualified Linux/Windows; #118 on dev, #119 on main | [API](api.md), [observability](observability.md): one generic host interface, no CAD registry or effect types; independent Cargo consumer, exact guest pairing, real event/trace/probe evidence on Linux/Windows; exact main `24351490` qualified Linux/Windows 47389575738; Remote migration pending |
@@ -13,7 +13,7 @@ Leading development roadmap lives on dev (or an explicitly identified active tra
 | Real CAD generic execution | Pending | Consumer-owned generic handler; existing Forge examples are qualification only; real CAD, rollback and publication gates in consumer |
 | Resource headroom (#120) | Eight S85 recorded construction replays qualified Linux/Windows; actual CAD and larger models pending | Keep existing limits; measure fuel, time, callback count and message sizes before proposing any ABI change; coordinate real CAD with Remote |
 | Request headroom (#127) | Changes 0066/0067: stable main and exact consumer qualification complete | Default and legacy behavior preserved; native RPC qualification in Remote remains |
-| Negotiated transport / full images (#137) | Change 0069 ABI 2: source-corrected candidate qualified Linux/Windows; integration checkpoint | Full native image retrieval / host artifacts Remote #236, explicit exact paired gate before pin |
+| Negotiated transport / full images (#137) | Changes 0069/0070 and S103 exact consumer pair qualified Linux/Windows | Full native image retrieval / host artifacts Remote #236, explicit exact paired gate before pin |
 | Transport diagnostics (#131) | Change 0068 qualified Linux/Windows; Linux generic WAT tests passed | Additive declared sizes, effective limits and rejection categories; no quota/permission change |
 | Multi-file source (#125) | Branch-only validation/execution, exact modular IR and malformed-input gates qualified Linux/Windows; #139 precision candidate qualified independently | Formal combined project ABI design approval, helper runtime location #411 and exact paired integration remain required |
 | Plugin migration (plugin #9) | Design only | Shared guest/source runner, thin WIT adapter, current WIT version, command grants, component size/resource and rollback acceptance |
