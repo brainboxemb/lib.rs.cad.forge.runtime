@@ -1,10 +1,16 @@
-from pathlib import Path
 import os
 import socket
 import tempfile
 import unittest
+from pathlib import Path
 
-from buildctl.sandbox_canaries import ENV_KEY, OPERATIONS, fixture, host_targets, matches
+from buildctl.sandbox_canaries import (
+    ENV_KEY,
+    OPERATIONS,
+    fixture,
+    host_targets,
+    matches,
+)
 
 
 class SandboxCanaryContractTests(unittest.TestCase):
@@ -18,7 +24,9 @@ class SandboxCanaryContractTests(unittest.TestCase):
                 self.assertTrue(matches(row["expected"]))
                 self.assertNotIn(environment[ENV_KEY], row["source"])
                 self.assertNotIn(environment[ENV_KEY], str(row["expected"]))
-                self.assertEqual(set(environment) - set(os.environ), {ENV_KEY} - set(os.environ))
+                self.assertEqual(
+                    set(environment) - set(os.environ), {ENV_KEY} - set(os.environ)
+                )
                 self.assertFalse(matches({"read_file": "denied"}))
                 for operation in OPERATIONS:
                     changed = dict(row["expected"], **{operation: "allowed"})
@@ -37,5 +45,7 @@ class SandboxCanaryContractTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as root:
             with self.assertRaisesRegex(RuntimeError, "socket canary"):
                 with host_targets(Path(root)) as (targets, _):
-                    with socket.create_connection(("127.0.0.1", targets.port), timeout=1):
+                    with socket.create_connection(
+                        ("127.0.0.1", targets.port), timeout=1
+                    ):
                         pass

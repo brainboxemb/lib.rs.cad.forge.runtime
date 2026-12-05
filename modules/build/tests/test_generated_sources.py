@@ -1,8 +1,9 @@
 """Generated source equality uses bytes, not timestamps or a cached manifest."""
+
 import os
-from pathlib import Path
 import tempfile
 import unittest
+from pathlib import Path
 
 from buildctl.generated import sync_tree
 

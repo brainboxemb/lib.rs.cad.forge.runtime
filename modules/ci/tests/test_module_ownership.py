@@ -1,9 +1,10 @@
 """Check owned source/test layout and declared Python module dependencies."""
+
 import ast
 import importlib.util
-from pathlib import Path
 import tomllib
 import unittest
+from pathlib import Path
 
 from buildctl.checks import test_directories
 
@@ -12,11 +13,11 @@ ROOT = Path(__file__).resolve().parents[3]
 
 class ModuleOwnershipTests(unittest.TestCase):
     def test_each_module_has_one_owner_and_discoverable_tests(self):
-        modules = sorted(path for path in (ROOT / "modules").iterdir()
-                         if path.is_dir())
+        modules = sorted(path for path in (ROOT / "modules").iterdir() if path.is_dir())
         directories = test_directories(ROOT)
-        self.assertEqual(directories, [ROOT / "tests",
-                         *(module / "tests" for module in modules)])
+        self.assertEqual(
+            directories, [ROOT / "tests", *(module / "tests" for module in modules)]
+        )
         owners = source_owners(modules)
         for name, path in owners.items():
             qualified = "buildctl" if name == "__init__" else f"buildctl.{name}"
@@ -25,12 +26,12 @@ class ModuleOwnershipTests(unittest.TestCase):
             self.assertEqual(Path(spec.origin).resolve(), path.resolve(), qualified)
 
     def test_cross_module_imports_require_declared_dependencies(self):
-        modules = sorted(path for path in (ROOT / "modules").iterdir()
-                         if path.is_dir())
+        modules = sorted(path for path in (ROOT / "modules").iterdir() if path.is_dir())
         owners = source_owners(modules)
         for module in modules:
-            metadata = tomllib.loads((module / "pyproject.toml").read_text(
-                encoding="utf-8"))["project"]
+            metadata = tomllib.loads(
+                (module / "pyproject.toml").read_text(encoding="utf-8")
+            )["project"]
             self.assertEqual(metadata["name"], f"forge-runtime-{module.name}")
             declared = {value.split("==")[0] for value in metadata["dependencies"]}
             for path in (module / "src/buildctl").glob("*.py"):
@@ -65,6 +66,9 @@ def local_imports(path: Path) -> set[str]:
             elif node.module and node.module.startswith("buildctl."):
                 result.add(node.module.split(".")[1])
         elif isinstance(node, ast.Import):
-            result.update(alias.name.split(".")[1] for alias in node.names
-                          if alias.name.startswith("buildctl."))
+            result.update(
+                alias.name.split(".")[1]
+                for alias in node.names
+                if alias.name.startswith("buildctl.")
+            )
     return result

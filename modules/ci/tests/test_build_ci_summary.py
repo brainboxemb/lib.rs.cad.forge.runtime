@@ -1,19 +1,35 @@
 """Timing evidence remains readable without becoming an alternative CI gate."""
+
 import tempfile
-from pathlib import Path
 import unittest
+from pathlib import Path
 
 from buildctl.ci_summary import duration, read_json, render
 
 
 class SummaryTests(unittest.TestCase):
     def test_build_and_native_timing(self):
-        report = {"profile": "assistant-preview", "platform": "Linux", "result": "passed",
-                  "actions": [{"name": "desktop-native", "seconds": 43.7, "result": "passed"},
-                              {"name": "runtime", "seconds": 60, "result": "passed"}]}
-        setup = {"result": "passed", "seconds": 12.6, "requested_packages": 7, "missing_packages": 2}
-        native = {"workers": 3, "case_wall_seconds": 43.7, "case_sum_seconds": 125,
-                  "cases": {"box": {"result": "passed"}, "bracket": {"result": "failed"}}}
+        report = {
+            "profile": "assistant-preview",
+            "platform": "Linux",
+            "result": "passed",
+            "actions": [
+                {"name": "desktop-native", "seconds": 43.7, "result": "passed"},
+                {"name": "runtime", "seconds": 60, "result": "passed"},
+            ],
+        }
+        setup = {
+            "result": "passed",
+            "seconds": 12.6,
+            "requested_packages": 7,
+            "missing_packages": 2,
+        }
+        native = {
+            "workers": 3,
+            "case_wall_seconds": 43.7,
+            "case_sum_seconds": 125,
+            "cases": {"box": {"result": "passed"}, "bracket": {"result": "failed"}},
+        }
         text = render(report, setup, native, "fast")
         self.assertIn("assistant-preview", text)
         self.assertIn("12.6s", text)
@@ -22,8 +38,22 @@ class SummaryTests(unittest.TestCase):
         self.assertIn("1m 43.7s", text)
 
     def test_partial_failed_evidence_and_untrusted_labels(self):
-        text = render({"profile": "<script>", "actions": [{"name": "raw|data", "seconds": -1,
-                         "result": "failed", "error": "private source"}]}, {}, {}, "fast")
+        text = render(
+            {
+                "profile": "<script>",
+                "actions": [
+                    {
+                        "name": "raw|data",
+                        "seconds": -1,
+                        "result": "failed",
+                        "error": "private source",
+                    }
+                ],
+            },
+            {},
+            {},
+            "fast",
+        )
         self.assertIn("not-recorded", text)
         self.assertIn("failed", text)
         self.assertNotIn("<script>", text)
@@ -38,8 +68,12 @@ class SummaryTests(unittest.TestCase):
             self.assertEqual(read_json(path), {})
 
     def test_advisory_budget_only_for_complete_success(self):
-        report = {"profile": "fast", "result": "passed", "action_budget_seconds": 60,
-                  "actions": [{"name": "unit", "result": "passed", "seconds": 61}]}
+        report = {
+            "profile": "fast",
+            "result": "passed",
+            "action_budget_seconds": 60,
+            "actions": [{"name": "unit", "result": "passed", "seconds": 61}],
+        }
         self.assertIn("above target", render(report, {}, {}, "fast"))
         report["actions"][0]["seconds"] = 1
         self.assertIn("within target", render(report, {}, {}, "fast"))

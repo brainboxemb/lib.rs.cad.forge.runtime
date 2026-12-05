@@ -7,7 +7,7 @@ name = "forge-runtime-ci"
 version = "0.1.0"
 description = "CI orchestration and developer entrypoint"
 requires-python = ">=3.12"
-dependencies = ["forge-runtime-build==0.1.0","forge-runtime-verification==0.1.0","forge-runtime-release==0.1.0","PyYAML==6.0.2"]
+dependencies = ["forge-runtime-build==0.1.0","forge-runtime-verification==0.1.0","forge-runtime-release==0.1.0","PyYAML==6.0.2","ruff==0.11.13"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

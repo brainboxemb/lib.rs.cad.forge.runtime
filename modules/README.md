@@ -10,3 +10,5 @@
 Each module owns its own metadata, source and unit tests. Dependencies are declared in its pyproject.toml. The existing `buildctl` namespace and checkout launcher are retained for consumer compatibility. Product Rust and embedded Python tests remain in root tests and crates. Do not put product implementation here or add CAD command behavior to the Runtime.
 
 From repository root: `python -m pip install -r requirements-build.txt` then `python modules/ci/run.py --profile plan`. Individual modules can be tested using their documented unittest discovery command.
+
+Run a single owner with `python -m buildctl.checks --module build` (replace `build` with the module ID). Use `python -m buildctl.checks --style` or `python modules/ci/run.py --profile python-style` for the maintained tooling lint/format gate. The default fast and extended profiles include this check; explicit consumer build actions do not require the developer-only Ruff tool. Formatting and lint follow the same pinned Ruff version, Python target and Google docstring conventions as Forge DEV.

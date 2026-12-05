@@ -1,6 +1,7 @@
 """Retain unchanged generated build inputs without trusting their timestamps."""
-from pathlib import Path
+
 import shutil
+from pathlib import Path
 
 
 def sync_tree(source: Path, destination: Path) -> bool:

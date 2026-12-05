@@ -1,7 +1,9 @@
 """Run the product and independently owned infrastructure unit tests."""
-from pathlib import Path
+
 import subprocess
 import sys
+import argparse
+from pathlib import Path
 
 import yaml
 
@@ -15,7 +17,11 @@ def test_directories(root: Path) -> list[Path]:
         if not module.is_dir():
             continue
         config = yaml.safe_load((module / "ci.yml").read_text(encoding="utf-8"))
-        if config["schema"] != 1 or config["id"] != module.name or config["kind"] != "python":
+        if (
+            config["schema"] != 1
+            or config["id"] != module.name
+            or config["kind"] != "python"
+        ):
             raise ValueError(f"Invalid module declaration: {module}")
         directory = module / "tests"
         if not (module / "pyproject.toml").is_file() or not (module / "src").is_dir():
@@ -27,12 +33,47 @@ def test_directories(root: Path) -> list[Path]:
 
 
 def main() -> None:
-    """Use normal unittest discovery for each owner; any failure fails CI."""
-    for directory in test_directories(ROOT):
-        print(f"=== Python tests: {directory.relative_to(ROOT).as_posix()} ===", flush=True)
+    """Run all tests, a single owning module, or the repository style gate."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--module")
+    mode.add_argument("--style", action="store_true")
+    args = parser.parse_args()
+    if args.style:
+        check_style(ROOT)
+        return
+    directories = test_directories(ROOT)
+    if args.module:
+        directories = [path for path in directories if path.parent.name == args.module
+                       and path.parent.parent == ROOT / "modules"]
+        if not directories:
+            parser.error(f"Unknown Python module: {args.module}")
+    for directory in directories:
+        print(
+            f"=== Python tests: {directory.relative_to(ROOT).as_posix()} ===",
+            flush=True,
+        )
         subprocess.run(
-            [sys.executable, "-m", "unittest", "discover", "-s", str(directory), "-p", "test_*.py"],
-            cwd=ROOT, check=True,
+            [
+                sys.executable,
+                "-m",
+                "unittest",
+                "discover",
+                "-s",
+                str(directory),
+                "-p",
+                "test_*.py",
+            ],
+            cwd=ROOT,
+            check=True,
+        )
+
+
+def check_style(root: Path) -> None:
+    """Check maintained infrastructure only; never format frozen inputs."""
+    for command in (["check", "modules"], ["format", "--check", "modules"]):
+        subprocess.run(
+            [sys.executable, "-m", "ruff", *command], cwd=root, check=True
         )
 
 

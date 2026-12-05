@@ -43,6 +43,9 @@ actions:
   validate:
     needs: []
     command: [python, -m, buildctl.checks]
+  python-style:
+    needs: [validate]
+    command: [python, -m, buildctl.checks, --style]
   dependencies:
     needs: [validate]
     handler: lock
@@ -123,7 +126,8 @@ actions:
     command: [python, -m, buildctl.diagnostics]
 profiles:
   plan: {actions: [validate], platforms: [linux], cache: plan}
-  fast: {actions: [unit], platforms: [linux], cache: core}
+  python-style: {actions: [python-style], platforms: [linux], cache: plan}
+  fast: {actions: [python-style, unit], platforms: [linux], cache: core}
   forge-inventory: {actions: [forge-inventory], platforms: [linux], cache: plan}
   runtime: {actions: [runtime], platforms: [linux], cache: runtime}
   wasm-forge: {actions: [wasm-forge-build], platforms: [linux], cache: wasm-forge}
@@ -136,7 +140,7 @@ profiles:
   wasmtime-staged-source: {actions: [wasmtime-staged-source-build], platforms: [linux], cache: wasmtime-probe}
   wasmtime-source-input: {actions: [wasmtime-source-input-build], platforms: [linux], cache: wasmtime-probe}
   wasmtime-qualify: {actions: [wasmtime-resource-build, wasmtime-source-input-build, wasmtime-staged-python-build, wasmtime-staged-source-build], platforms: [linux], cache: wasmtime-probe}
-  extended: {actions: [runtime, wasmtime-resource-build, wasmtime-source-input-build, wasmtime-staged-python-build, wasmtime-staged-source-build, validation-worker-build], platforms: [linux, windows], secondary_profile: validation-worker-extended-platform, cache: wasmtime-probe}
+  extended: {actions: [python-style, runtime, wasmtime-resource-build, wasmtime-source-input-build, wasmtime-staged-python-build, wasmtime-staged-source-build, validation-worker-build], platforms: [linux, windows], secondary_profile: validation-worker-extended-platform, cache: wasmtime-probe}
   execution-consumer-qualification: {actions: [wasmtime-staged-python-build, wasmtime-staged-source-build, git-consumer-build], platforms: [linux, windows], secondary_profile: git-consumer-platform, cache: wasmtime-probe}
   git-consumer: {actions: [git-consumer-build], platforms: [linux, windows], secondary_profile: git-consumer-platform, cache: wasmtime-probe}
   git-consumer-platform: {actions: [git-consumer-build], platforms: [linux], cache: wasmtime-probe}

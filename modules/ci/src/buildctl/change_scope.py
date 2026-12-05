@@ -1,15 +1,23 @@
 """Conservative narrative-only selection; never substitute for binary qualification."""
+
 import re
 import subprocess
 
 # Deliberately exclude packaged manuals, CHANGELOG, licenses, release policy,
 # preview instructions, generated references, build and machine-readable inputs.
-NARRATIVE = frozenset({
-    "README.md", "AGENTS.md", "docs/design.md", "docs/plan.md",
-    "docs/handoff.md", "docs/log.md", "docs/changes/README.md",
-    "docs/ci_performance.md",
-    "docs/rust_standard.md",
-})
+NARRATIVE = frozenset(
+    {
+        "README.md",
+        "AGENTS.md",
+        "docs/design.md",
+        "docs/plan.md",
+        "docs/handoff.md",
+        "docs/log.md",
+        "docs/changes/README.md",
+        "docs/ci_performance.md",
+        "docs/rust_standard.md",
+    }
+)
 CHANGE = re.compile(r"docs/changes/[0-9]{4}-[a-z0-9][a-z0-9-]*\.md\Z")
 SHA = re.compile(r"[0-9a-f]{40}\Z")
 
@@ -25,13 +33,20 @@ def is_narrative_only(root, base: str) -> bool:
         return False
     try:
         first_parent = subprocess.check_output(
-            ["git", "rev-parse", "HEAD^1"], cwd=root, stderr=subprocess.DEVNULL,
-            text=True, timeout=10).strip()
+            ["git", "rev-parse", "HEAD^1"],
+            cwd=root,
+            stderr=subprocess.DEVNULL,
+            text=True,
+            timeout=10,
+        ).strip()
         if first_parent != base:
             return False
         raw = subprocess.check_output(
             ["git", "diff", "--raw", "-z", "--no-renames", base, "HEAD", "--"],
-            cwd=root, stderr=subprocess.DEVNULL, timeout=10)
+            cwd=root,
+            stderr=subprocess.DEVNULL,
+            timeout=10,
+        )
         return _narrative_diff(raw)
     except (OSError, ValueError, UnicodeError, subprocess.SubprocessError):
         return False
@@ -39,9 +54,16 @@ def is_narrative_only(root, base: str) -> bool:
 
 def select_profile(config, normal, requested, target, actions, root, base):
     """Only automatic selection may choose the existing Python-only plan."""
-    if requested or target or actions or normal not in {
-        config["default_profile"], config["extended_profile"],
-    }:
+    if (
+        requested
+        or target
+        or actions
+        or normal
+        not in {
+            config["default_profile"],
+            config["extended_profile"],
+        }
+    ):
         return normal
     if is_narrative_only(root, base):
         return "plan"
@@ -60,7 +82,8 @@ def _narrative_diff(raw: bytes) -> bool:
         if len(fields) != 5 or fields[1] != b"100644":
             return False
         if (fields[0], fields[4]) not in {
-            (b":100644", b"M"), (b":000000", b"A"),
+            (b":100644", b"M"),
+            (b":000000", b"A"),
         }:
             return False
         try:

@@ -1,8 +1,9 @@
 """Isolate the declared compiler in a disposable GitHub runner."""
+
 import argparse
 import os
-from pathlib import Path
 import subprocess
+from pathlib import Path
 
 
 def configure(env):
@@ -27,10 +28,16 @@ def verify(env):
     expected_home = Path(env["RUNNER_TEMP"]) / "forge-rustup"
     if Path(env["RUSTUP_HOME"]) != expected_home:
         raise ValueError("Rustup home is not isolated")
-    versions = subprocess.check_output(["rustup", "toolchain", "list"], text=True).splitlines()
+    versions = subprocess.check_output(
+        ["rustup", "toolchain", "list"], text=True
+    ).splitlines()
     toolchains = [line.split()[0] for line in versions if line.strip()]
-    if len(toolchains) != 1 or not (toolchains[0] == version or toolchains[0].startswith(version + "-")):
-        raise ValueError(f"Expected only the pinned toolchain {version}, got {toolchains}")
+    if len(toolchains) != 1 or not (
+        toolchains[0] == version or toolchains[0].startswith(version + "-")
+    ):
+        raise ValueError(
+            f"Expected only the pinned toolchain {version}, got {toolchains}"
+        )
     active = subprocess.check_output(["rustc", "--version"], text=True).split()
     if len(active) < 2 or active[:2] != ["rustc", version]:
         raise ValueError(f"Unexpected active compiler: {active}")
@@ -38,6 +45,7 @@ def verify(env):
 
 
 def main():
+    """Configure or verify the isolated runner toolchain."""
     parser = argparse.ArgumentParser()
     parser.add_argument("action", choices=["configure", "verify"])
     args = parser.parse_args()

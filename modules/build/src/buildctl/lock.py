@@ -1,11 +1,13 @@
 """Cargo lock policy. All package pins are supplied by ci.yml."""
+
 import hashlib
-from pathlib import Path
 import shutil
 import tomllib
+from pathlib import Path
 
 
 def prepare(root: Path, config: dict, output: Path, command) -> str:
+    """Verify committed Cargo pins and copy the lock into build evidence."""
     path = root / config["path"]
     bootstrap = not path.exists()
     if bootstrap:
@@ -14,7 +16,10 @@ def prepare(root: Path, config: dict, output: Path, command) -> str:
         command("lock-bootstrap", ["cargo", "generate-lockfile"])
         for name, pin in config["pins"].items():
             for version in sorted(versions(path, name) - {pin}):
-                command("lock-align", ["cargo", "update", "-p", f"{name}@{version}", "--precise", pin])
+                command(
+                    "lock-align",
+                    ["cargo", "update", "-p", f"{name}@{version}", "--precise", pin],
+                )
     for name, pin in config["pins"].items():
         if versions(path, name) != {pin}:
             raise ValueError(f"{name}: incompatible resolved version; expected {pin}")
@@ -23,5 +28,6 @@ def prepare(root: Path, config: dict, output: Path, command) -> str:
 
 
 def versions(path: Path, name: str) -> set[str]:
+    """Return all resolved versions of a named package in a Cargo lock."""
     packages = tomllib.loads(path.read_text(encoding="utf-8"))["package"]
     return {package["version"] for package in packages if package["name"] == name}

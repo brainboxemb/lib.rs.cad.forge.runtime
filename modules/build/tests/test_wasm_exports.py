@@ -1,10 +1,19 @@
 from unittest import TestCase
-from buildctl.wasm_exports import ABI, SOURCE_ABI, SOURCE_CHECK_ABI, restrict_exports, _u32
+
+from buildctl.wasm_exports import (
+    ABI,
+    SOURCE_ABI,
+    SOURCE_CHECK_ABI,
+    _u32,
+    restrict_exports,
+)
 
 HEADER = b"\x00asm\x01\x00\x00\x00"
 
+
 def section(kind, payload):
     return bytes([kind]) + _u32(len(payload)) + payload
+
 
 def exports(entries):
     payload = _u32(len(entries))
@@ -12,6 +21,7 @@ def exports(entries):
         name = name.encode("utf-8")
         payload += _u32(len(name)) + name + bytes([kind]) + _u32(index)
     return section(7, payload)
+
 
 class WasmExportTests(TestCase):
     def test_only_export_section_changes(self):
@@ -41,22 +51,36 @@ class WasmExportTests(TestCase):
                     restrict_exports(raw)
 
     def test_source_mode_has_separate_exact_exports(self):
-        required = [(name, kind, i) for i, (name, kind) in enumerate(SOURCE_ABI.items())]
+        required = [
+            (name, kind, i) for i, (name, kind) in enumerate(SOURCE_ABI.items())
+        ]
         raw = HEADER + exports(required + [("lzma_alloc", 0, 9)])
-        self.assertEqual(restrict_exports(raw, source_input=True)[0], HEADER + exports(required))
+        self.assertEqual(
+            restrict_exports(raw, source_input=True)[0], HEADER + exports(required)
+        )
         with self.assertRaises(ValueError):
             restrict_exports(raw)
         with self.assertRaises(ValueError):
-            restrict_exports(HEADER + exports(required + [("forge_fixed_fixture",0,10)]),source_input=True)
+            restrict_exports(
+                HEADER + exports(required + [("forge_fixed_fixture", 0, 10)]),
+                source_input=True,
+            )
 
     def test_syntax_export_is_exclusive_to_zero_import_source_gate(self):
-        required=[(name,kind,i) for i,(name,kind) in enumerate(SOURCE_CHECK_ABI.items())]
-        raw=HEADER+exports(required)
-        self.assertEqual(restrict_exports(raw,source_input=True,source_check=True)[0],raw)
+        required = [
+            (name, kind, i) for i, (name, kind) in enumerate(SOURCE_CHECK_ABI.items())
+        ]
+        raw = HEADER + exports(required)
+        self.assertEqual(
+            restrict_exports(raw, source_input=True, source_check=True)[0], raw
+        )
         with self.assertRaises(ValueError):
-            restrict_exports(raw,source_input=True)
+            restrict_exports(raw, source_input=True)
         with self.assertRaises(ValueError):
-            restrict_exports(raw,source_check=True)
+            restrict_exports(raw, source_check=True)
         with self.assertRaises(ValueError):
-            restrict_exports(HEADER+exports([r for r in required if r[0]!="forge_source_check"]),
-                             source_input=True,source_check=True)
+            restrict_exports(
+                HEADER + exports([r for r in required if r[0] != "forge_source_check"]),
+                source_input=True,
+                source_check=True,
+            )

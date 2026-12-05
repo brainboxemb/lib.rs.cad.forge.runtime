@@ -1,4 +1,5 @@
 """Deterministic source-fetch retry and exact-byte verification tests."""
+
 import io
 import json
 import os
@@ -21,7 +22,11 @@ class SourceDownloadTests(unittest.TestCase):
         self.target = root / "target.py"
         self.data = b"pass\n"
         self.source = {"repo": "example/example", "commit": "a" * 40}
-        self.row = {"path": "target.py", "bytes": len(self.data), "blob": git_blob(self.data)}
+        self.row = {
+            "path": "target.py",
+            "bytes": len(self.data),
+            "blob": git_blob(self.data),
+        }
         self.cached = self.cache / self.row["blob"]
 
     def run_download(self):
@@ -92,15 +97,29 @@ class SourcePreparationTests(unittest.TestCase):
             blob = git_blob(data)
             (cache / blob).write_bytes(data)
             manifest = {
-                "stdlib": {"repo": "example/python", "commit": "a"*40, "files": []},
-                "forge": {"repo": "example/forge", "commit": "b"*40, "step": "step0001",
-                          "package_version": "0.1.0", "files": [
-                              {"target": "forge/a.py", "path": "a.py", "blob": blob, "bytes": len(data)}
-                          ]},
+                "stdlib": {"repo": "example/python", "commit": "a" * 40, "files": []},
+                "forge": {
+                    "repo": "example/forge",
+                    "commit": "b" * 40,
+                    "step": "step0001",
+                    "package_version": "0.1.0",
+                    "files": [
+                        {
+                            "target": "forge/a.py",
+                            "path": "a.py",
+                            "blob": blob,
+                            "bytes": len(data),
+                        }
+                    ],
+                },
             }
             (root / "inventory.json").write_text(json.dumps(manifest), encoding="utf-8")
             (root / "patches.json").write_text("[]", encoding="utf-8")
-            config = {"inventory": "inventory.json", "patches": "patches.json", "destination": "src/frozen"}
+            config = {
+                "inventory": "inventory.json",
+                "patches": "patches.json",
+                "destination": "src/frozen",
+            }
             evidence = root / "report.json"
             with patch("buildctl.sources._fetch") as fetch:
                 prepare(root, config, evidence)
