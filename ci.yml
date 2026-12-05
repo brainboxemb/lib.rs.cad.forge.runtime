@@ -145,8 +145,8 @@ profiles:
   payload-audit: {actions: [payload-audit-build], platforms: [linux, windows], secondary_profile: payload-audit-platform, cache: wasmtime-probe}
   payload-audit-platform: {actions: [payload-audit-build], platforms: [linux], cache: wasmtime-probe}
   execution-guest-v2: {actions: [execution-guest-v2-build], platforms: [linux], cache: wasmtime-probe}
-  large-payload: {actions: [large-payload-build], platforms: [linux, windows], secondary_profile: large-payload-platform, cache: wasmtime-probe}
-  large-payload-platform: {actions: [large-payload-build], platforms: [linux], cache: wasmtime-probe}
+  large-payload: {actions: [large-payload-build, execution-replay-build], platforms: [linux, windows], secondary_profile: large-payload-platform, cache: wasmtime-probe}
+  large-payload-platform: {actions: [large-payload-build, execution-replay-build], platforms: [linux], cache: wasmtime-probe}
   local-examples: {actions: [local-examples-build], platforms: [linux, windows], secondary_profile: local-examples-platform, cache: wasmtime-probe}
   local-examples-platform: {actions: [local-examples-build], platforms: [linux], cache: wasmtime-probe}
   validation-guest: {actions: [validation-guest-build], platforms: [linux], cache: wasmtime-probe}
