@@ -1,0 +1,18 @@
+# Change 0072 — Python infrastructure module ownership
+
+Refs #151; maintainer request 2026-12-05. Pause Remote delivery until the Runtime repository is properly arranged. Follow the [shared Python coding style](https://github.com/brainboxemb/meta.cad.solidcraft/blob/main/docs/python-coding-style.md) and existing Forge DEV independently owned module layout.
+
+## Structure
+
+Each infrastructure module owns `ci.yml`, `pyproject.toml`, `src/`, `tests/` and a short README. CI owns profile orchestration, GitHub setup and reporting. Build owns configuration, exact source preparation, Cargo locks and guest construction. Verification owns test runners and qualification evidence. Release owns source and dependency inventories, not distribution authorization. Keep actual Rust and embedded Python runtime product code and tests in their existing locations. Use one shared Python namespace for the existing buildctl command interface, with independently installable src-layout distributions and explicit dependencies. No duplicate implementations. Keep the existing checkout-local entrypoint for dependent Remote checkouts; workflows remain thin and shared.
+
+## Acceptance
+
+1. Inventory source and test ownership; move existing files without changing behavior or removing any tests. Only modify paths, bootstrap, discovery and provenance references required for relocation.
+2. Run each module's own tests and the retained root product tests through the existing validate action. Verify module-local packaging, dependency ownership and all previous tests (93 baseline) with no silent omissions.
+3. Apply shared public/high-level-first and Google-style Python conventions to maintained scripts; frozen Python and historical fixtures excluded. Audit definition-time exceptions; no changes to public runtime behavior, dependency pins, ABI, security policy or released consumer pins.
+4. Qualify fast and extended on Linux/Windows before integrating; retain existing independent consumer/transport checks. Do not mix Remote repair or extra CAD features into this work.
+
+## Status
+
+Design recorded; implementation and qualification pending.
