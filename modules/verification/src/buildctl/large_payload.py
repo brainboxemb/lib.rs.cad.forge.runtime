@@ -12,16 +12,6 @@ from .guest_build import ROOT, OUT
 from .sources import materialize
 
 
-def _png(width, height):
-    # Deterministic complete RGB PNG, intentionally not an easily compressed blank.
-    random_bytes = random.Random(137 + width).randbytes(width * height * 3)
-    pixels = b"".join(b"\0" + random_bytes[i:i+width*3] for i in range(0, len(random_bytes), width*3))
-    def chunk(kind, data):
-        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
-    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0))
-            + chunk(b"IDAT", zlib.compress(pixels, 6)) + chunk(b"IEND", b""))
-
-
 def prepare():
     lock = (ROOT / "Cargo.lock").read_bytes()
     try:
@@ -102,3 +92,13 @@ def verify(report, identity, fixtures):
     for row in rows:
         if row["raw_payload_logged"]:
             raise ValueError("Default logs exposed payload")
+
+
+def _png(width, height):
+    # Deterministic complete RGB PNG, intentionally not an easily compressed blank.
+    random_bytes = random.Random(137 + width).randbytes(width * height * 3)
+    pixels = b"".join(b"\0" + random_bytes[i:i+width*3] for i in range(0, len(random_bytes), width*3))
+    def chunk(kind, data):
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0))
+            + chunk(b"IDAT", zlib.compress(pixels, 6)) + chunk(b"IEND", b""))

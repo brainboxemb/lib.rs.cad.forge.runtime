@@ -15,37 +15,6 @@ import urllib.request
 from .generated import sync_tree
 
 
-def git_blob(data: bytes) -> str:
-    return hashlib.sha1(f"blob {len(data)}\0".encode() + data).hexdigest()
-
-
-def safe_path(root: Path, target: str) -> Path:
-    relative = PurePosixPath(target)
-    if not relative.parts or relative.is_absolute() or ".." in relative.parts or "\\" in target or ":" in target:
-        raise ValueError(f"Invalid source path: {target}")
-    path = root.joinpath(*relative.parts)
-    if not path.resolve().is_relative_to(root.resolve()) or path.is_symlink():
-        raise ValueError(f"Escaping source path: {target}")
-    return path
-
-
-def verify(data: bytes, row: dict) -> None:
-    if len(data) != row["bytes"] or git_blob(data) != row["blob"]:
-        raise ValueError(f"Source mismatch: {row['path']}")
-
-
-def patch_bytes(data: bytes, row: dict) -> bytes:
-    if git_blob(data) != row["blob"]:
-        raise ValueError(f"Patch source mismatch: {row['path']}")
-    source = data.decode("utf-8")
-    for edit in row["edits"]:
-        if source.count(edit["old"]) != 1:
-            raise ValueError(f"Ambiguous patch: {row['path']}")
-        source = source.replace(edit["old"], edit["new"], 1)
-    ast.parse(source, filename=row["path"])
-    return source.encode("utf-8")
-
-
 def prepare(root: Path, config: dict, evidence: Path) -> None:
     manifest = json.loads((root / config["inventory"]).read_text(encoding="utf-8"))
     patches = json.loads((root / config["patches"]).read_text(encoding="utf-8"))
@@ -81,6 +50,35 @@ def prepare(root: Path, config: dict, evidence: Path) -> None:
                                     "forge_step": manifest["forge"]["step"], "forge_package_version": manifest["forge"]["package_version"],
                                     "files": records, "patches": patched}, indent=2), encoding="utf-8")
 
+def git_blob(data: bytes) -> str:
+    return hashlib.sha1(f"blob {len(data)}\0".encode() + data).hexdigest()
+
+
+def safe_path(root: Path, target: str) -> Path:
+    relative = PurePosixPath(target)
+    if not relative.parts or relative.is_absolute() or ".." in relative.parts or "\\" in target or ":" in target:
+        raise ValueError(f"Invalid source path: {target}")
+    path = root.joinpath(*relative.parts)
+    if not path.resolve().is_relative_to(root.resolve()) or path.is_symlink():
+        raise ValueError(f"Escaping source path: {target}")
+    return path
+
+
+def verify(data: bytes, row: dict) -> None:
+    if len(data) != row["bytes"] or git_blob(data) != row["blob"]:
+        raise ValueError(f"Source mismatch: {row['path']}")
+
+
+def patch_bytes(data: bytes, row: dict) -> bytes:
+    if git_blob(data) != row["blob"]:
+        raise ValueError(f"Patch source mismatch: {row['path']}")
+    source = data.decode("utf-8")
+    for edit in row["edits"]:
+        if source.count(edit["old"]) != 1:
+            raise ValueError(f"Ambiguous patch: {row['path']}")
+        source = source.replace(edit["old"], edit["new"], 1)
+    ast.parse(source, filename=row["path"])
+    return source.encode("utf-8")
 
 def materialize(source: dict, row: dict, target: Path, cache: Path) -> None:
     blob = row["blob"]

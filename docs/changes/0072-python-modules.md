@@ -16,3 +16,5 @@ Each infrastructure module owns `ci.yml`, `pyproject.toml`, `src/`, `tests/` and
 ## Status
 
 First relocation commit c335ac19 creates the four owners and relocates 57 files (54 byte-identical). The remaining three path-sensitive moves retain their behavior. Existing root lock test is separated from embedded Python output without changing either assertion. Add ownership tests for exact checkout imports, unique physical owner, test discovery and explicit inter-module dependencies. Qualification pending.
+
+Fast gate 47579492392 passed Linux: 8 product, 25 build, 26 CI, 8 release, 28 verification Python tests (95 total, original 93 plus two ownership tests), 17 core Rust and 2 exact JSON float tests. Reorder primary definitions ahead of helper detail in selected modules; no signature or logic changes. Run extended gate next.

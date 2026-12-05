@@ -18,36 +18,6 @@ ROOT = Path(__file__).resolve().parents[4]
 REPO = "brainboxemb/lib.py.cad.forge.DEV"
 
 
-def fixture_paths(previous: dict, new_cases: list[str]) -> dict[str, str]:
-    """Retain every prior fixture target, including test-only source locations."""
-    result = {}
-    prefix = previous["step"] + "/"
-    for row in previous["fixtures"]:
-        target = row["target"]
-        path = row["path"].removeprefix(prefix)
-        if target in result or not path.startswith(("examples/", "tests/")):
-            raise ValueError("Invalid or duplicate fixture mapping")
-        result[target] = path
-    for case in new_cases:
-        if not re.fullmatch(r"[a-z0-9_][a-z0-9_-]*", case):
-            raise ValueError("Expected an explicit example directory name")
-        for file in ("model.py", "expected-ir.yml"):
-            target = f"{case}/{file}"
-            if target in result:
-                raise ValueError("Fixture target already exists")
-            result[target] = f"examples/{target}"
-    return result
-
-
-def verify_snapshot(step: str, revision: str, listing: bytes) -> None:
-    """Require the exact immutable accepted snapshot tag, not a moving branch."""
-    if not re.fullmatch(r"step[0-9]{4}", step) or not re.fullmatch(r"[0-9a-f]{40}", revision):
-        raise ValueError("Expected a step label and full immutable commit")
-    expected = f"{revision}\trefs/tags/snapshot/{step}"
-    if listing.decode("ascii").strip() != expected:
-        raise ValueError("Accepted snapshot tag does not match the explicit revision")
-
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--step", help="Accepted snapshot label, e.g. step0084")
@@ -118,6 +88,34 @@ def main():
     if current.read_bytes() != before:
         raise ValueError("Candidate generation changed the active inventory")
 
+def fixture_paths(previous: dict, new_cases: list[str]) -> dict[str, str]:
+    """Retain every prior fixture target, including test-only source locations."""
+    result = {}
+    prefix = previous["step"] + "/"
+    for row in previous["fixtures"]:
+        target = row["target"]
+        path = row["path"].removeprefix(prefix)
+        if target in result or not path.startswith(("examples/", "tests/")):
+            raise ValueError("Invalid or duplicate fixture mapping")
+        result[target] = path
+    for case in new_cases:
+        if not re.fullmatch(r"[a-z0-9_][a-z0-9_-]*", case):
+            raise ValueError("Expected an explicit example directory name")
+        for file in ("model.py", "expected-ir.yml"):
+            target = f"{case}/{file}"
+            if target in result:
+                raise ValueError("Fixture target already exists")
+            result[target] = f"examples/{target}"
+    return result
+
+
+def verify_snapshot(step: str, revision: str, listing: bytes) -> None:
+    """Require the exact immutable accepted snapshot tag, not a moving branch."""
+    if not re.fullmatch(r"step[0-9]{4}", step) or not re.fullmatch(r"[0-9a-f]{40}", revision):
+        raise ValueError("Expected a step label and full immutable commit")
+    expected = f"{revision}\trefs/tags/snapshot/{step}"
+    if listing.decode("ascii").strip() != expected:
+        raise ValueError("Accepted snapshot tag does not match the explicit revision")
 
 def tree_rows(data: bytes) -> dict[str, str]:
     """Parse NUL-delimited git ls-tree output; no symlinks or submodules."""

@@ -6,29 +6,6 @@ from pathlib import Path
 import re
 
 
-def read_json(path):
-    try:
-        value = json.loads(path.read_text(encoding="utf-8"))
-        return value if isinstance(value, dict) else {}
-    except (OSError, ValueError):
-        return {}
-
-
-def label(value):
-    return value if isinstance(value, str) and re.fullmatch(r"[a-zA-Z0-9._-]{1,80}", value) else "unknown"
-
-
-def duration(value):
-    if type(value) not in (int, float) or not math.isfinite(value) or value < 0:
-        return "—"
-    seconds = float(value)
-    return f"{int(seconds // 60)}m {seconds % 60:04.1f}s" if seconds >= 60 else f"{seconds:.1f}s"
-
-
-def count(value):
-    return str(value) if type(value) is int and value >= 0 else "—"
-
-
 def render(report, setup, native, requested):
     profile = label(report.get("profile", requested))
     platform = label(report.get("platform", setup.get("platform")))
@@ -90,6 +67,28 @@ def main():
     else:
         print(content)
 
+
+def read_json(path):
+    try:
+        value = json.loads(path.read_text(encoding="utf-8"))
+        return value if isinstance(value, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def label(value):
+    return value if isinstance(value, str) and re.fullmatch(r"[a-zA-Z0-9._-]{1,80}", value) else "unknown"
+
+
+def duration(value):
+    if type(value) not in (int, float) or not math.isfinite(value) or value < 0:
+        return "—"
+    seconds = float(value)
+    return f"{int(seconds // 60)}m {seconds % 60:04.1f}s" if seconds >= 60 else f"{seconds:.1f}s"
+
+
+def count(value):
+    return str(value) if type(value) is int and value >= 0 else "—"
 
 if __name__ == "__main__":
     main()
