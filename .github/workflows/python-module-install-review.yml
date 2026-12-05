@@ -1,0 +1,71 @@
+name: Review owned Python module installation (temporary)
+on:
+  push:
+    branches: [issue/151-module-install-review]
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Review each installed owner and its own tests
+        run: |
+          unset PYTHONPATH
+          python -m pip install -e ./modules/build
+          python -m unittest discover -s modules/build/tests
+          python -m pip install -e ./modules/verification
+          python -m unittest discover -s modules/verification/tests
+          python -m pip install -e ./modules/release
+          python -m unittest discover -s modules/release/tests
+          python -m pip install -e ./modules/ci
+          python -m pip check
+          python -m buildctl.checks --module ci
+          python -m buildctl.checks --module build
+          python -m buildctl.checks --module verification
+          python -m buildctl.checks --module release
+      - name: Review remaining style, definition ordering and typed interfaces
+        if: always()
+        run: |
+          python - <<'PY'
+          import ast
+          import json
+          from pathlib import Path
+          import subprocess
+          paths = sorted(Path("modules").glob("*/src/**/*.py")) + sorted(Path("modules").glob("*/tests/test_*.py")) + [Path("modules/ci/run.py")]
+          before = {p: p.read_text(encoding="utf-8") for p in paths}
+          subprocess.run(["ruff", "check", "--select", "I", "--fix", "modules"], check=True)
+          subprocess.run(["ruff", "format", "modules"], check=True)
+          for path, old in before.items():
+              new = path.read_text(encoding="utf-8")
+              if new != old:
+                  print("STYLE_FILE " + json.dumps({"path": path.as_posix(), "source": new}, ensure_ascii=True), flush=True)
+          subprocess.run(["ruff", "check", "modules"], check=True)
+          for path in sorted(Path("modules").glob("*/src/**/*.py")):
+              tree = ast.parse(path.read_text(encoding="utf-8"))
+              for name, body in [("<module>", tree.body)] + [(n.name, n.body) for n in tree.body if isinstance(n, ast.ClassDef)]:
+                  private = []
+                  for node in body:
+                      if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                          continue
+                      if node.name.startswith("_") and not node.name.startswith("__"):
+                          private.append(node.name)
+                      elif not node.name.startswith("_") and private:
+                          print("STEPDOWN " + json.dumps({"path": path.as_posix(), "scope": name, "public": node.name, "private_before": private}), flush=True)
+                      if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and not node.name.startswith("_"):
+                          untyped = [a.arg for a in node.args.posonlyargs + node.args.args + node.args.kwonlyargs if a.arg not in ("self", "cls") and a.annotation is None]
+                          if untyped or node.returns is None:
+                              print("TYPES " + json.dumps({"path": path.as_posix(), "scope": name, "name": node.name, "args": untyped, "return_missing": node.returns is None}), flush=True)
+          PY
+      - name: Verify the consumer checkout bootstrap without installed Runtime tooling
+        if: always()
+        run: |
+          python -m venv "$RUNNER_TEMP/consumer"
+          "$RUNNER_TEMP/consumer/bin/python" -m pip install PyYAML==6.0.2
+          mkdir -p "$RUNNER_TEMP/foreign/buildctl"
+          printf 'raise RuntimeError("foreign buildctl must not be imported")\n' > "$RUNNER_TEMP/foreign/buildctl/__init__.py"
+          cd "$RUNNER_TEMP/foreign"
+          PYTHONPATH="$RUNNER_TEMP/foreign" "$RUNNER_TEMP/consumer/bin/python" "$GITHUB_WORKSPACE/modules/ci/run.py" --profile fast --action validate
