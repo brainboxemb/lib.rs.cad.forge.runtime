@@ -41,7 +41,6 @@ class ModuleOwnershipTests(unittest.TestCase):
                     if other != module.name:
                         self.assertIn(f"forge-runtime-{other}", declared, str(path))
 
-
     def test_public_definitions_precede_private_helpers(self):
         for path in sorted((ROOT / "modules").glob("*/src/**/*.py")):
             tree = ast.parse(path.read_text(encoding="utf-8"))

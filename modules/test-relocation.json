@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "source": "e24ce326021126e3d7da3dd831ffb2e912d33240",
+  "tests": {
+    "tests/test_build_change_scope.py": "modules/ci/tests/test_build_change_scope.py",
+    "tests/test_build_ci_summary.py": "modules/ci/tests/test_build_ci_summary.py",
+    "tests/test_build_console.py": "modules/ci/tests/test_build_console.py",
+    "tests/test_build_dispatch.py": "modules/ci/tests/test_build_dispatch.py",
+    "tests/test_build_sources.py": "modules/build/tests/test_build_sources.py",
+    "tests/test_build_structure.py": "modules/ci/tests/test_build_structure.py",
+    "tests/test_build_toolchain.py": "modules/ci/tests/test_build_toolchain.py",
+    "tests/test_cad_capabilities.py": "modules/verification/tests/test_cad_capabilities.py",
+    "tests/test_config.py": "modules/build/tests/test_config.py",
+    "tests/test_dependency_licenses.py": "modules/release/tests/test_dependency_licenses.py",
+    "tests/test_execution_replay.py": "modules/verification/tests/test_execution_replay.py",
+    "tests/test_forge_guest_build_env.py": "modules/build/tests/test_forge_guest_build_env.py",
+    "tests/test_generated_sources.py": "modules/build/tests/test_generated_sources.py",
+    "tests/test_git_consumer.py": "modules/verification/tests/test_git_consumer.py",
+    "tests/test_guest_build.py": "modules/build/tests/test_guest_build.py",
+    "tests/test_named_staged_source.py": "modules/verification/tests/test_named_staged_source.py",
+    "tests/test_payload_audit.py": "modules/verification/tests/test_payload_audit.py",
+    "tests/test_refresh_forge.py": "modules/build/tests/test_refresh_forge.py",
+    "tests/test_release_inventory.py": "modules/release/tests/test_release_inventory.py",
+    "tests/test_resource_canaries.py": "modules/verification/tests/test_resource_canaries.py",
+    "tests/test_sandbox_canaries.py": "modules/verification/tests/test_sandbox_canaries.py",
+    "tests/test_staged_abi.py": "modules/verification/tests/test_staged_abi.py",
+    "tests/test_staged_python.py": "modules/verification/tests/test_staged_python.py",
+    "tests/test_validation_guest.py": "modules/verification/tests/test_validation_guest.py",
+    "tests/test_wasm_diagnostics.py": "modules/verification/tests/test_wasm_diagnostics.py",
+    "tests/test_wasm_exports.py": "modules/build/tests/test_wasm_exports.py",
+    "tests/test_wasm_fixtures.py": "modules/verification/tests/test_wasm_fixtures.py",
+    "tests/test_wasmtime_probe.py": "modules/verification/tests/test_wasmtime_probe.py"
+  },
+  "split_tests": {
+    "tests/test_output.py::OutputTests.test_lock_version_inventory": "modules/build/tests/test_lock.py::LockTests.test_lock_version_inventory"
+  }
+}
