@@ -164,6 +164,9 @@ profiles:
   preview: {actions: [runtime], platforms: [linux, windows], secondary_profile: runtime, cache: runtime}
   qualify: {actions: [runtime], platforms: [linux, windows, macos], secondary_profile: runtime, cache: runtime}
 
+  module-review: {actions: [python-style, forge-inventory, release-inventory, large-payload-build, execution-replay-build], platforms: [linux, windows], secondary_profile: module-review-platform, cache: wasmtime-probe}
+  module-review-platform: {actions: [large-payload-build, execution-replay-build], platforms: [linux], cache: wasmtime-probe}
+
 runner:
   rust_actions: [execution-guest-v2-build, large-payload-build, payload-audit-build, execution-replay-build, execution-guest-build, git-consumer-build, dependency-licenses, local-examples-build, dependencies, unit, runtime, wasm-forge-build, wasmtime-build, wasmtime-capability-build, wasmtime-resource-build, wasmtime-staged-abi-build, wasmtime-staged-python-build, wasmtime-source-input-build, wasmtime-staged-source-build, validation-guest-build, validation-worker-build]
   cache_inputs: [ci.yml, runtime/sources.json, patches/rustpython/portable.json]

@@ -1,0 +1,73 @@
+name: Review relocated tooling qualification (temporary)
+on:
+  push:
+    branches: [issue/151-tooling-qualification-review]
+permissions:
+  contents: read
+jobs:
+  qualify:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            profile: module-review
+          - os: windows-latest
+            profile: module-review-platform
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: ./.github/actions/build
+        with:
+          profile: ${{ matrix.profile }}
+          target: ${{ matrix.os }}
+      - name: Verify the original test identities and unchanged product source
+        if: matrix.os == 'ubuntu-latest'
+        shell: bash
+        run: |
+          python - <<'PY'
+          import ast
+          import json
+          from pathlib import Path
+          import subprocess
+
+          mapping = json.loads(Path("modules/test-relocation.json").read_text())
+          baseline = mapping["source"]
+          def methods(path, content):
+              return {f"{path}::{cls.name}.{method.name}"
+                      for cls in ast.parse(content).body if isinstance(cls, ast.ClassDef)
+                      for method in cls.body if isinstance(method, ast.FunctionDef)
+                      and method.name.startswith("test_")}
+          old_files = subprocess.check_output(
+              ["git", "ls-tree", "-r", "--name-only", baseline, "tests"], text=True
+          ).splitlines()
+          original = set()
+          for path in old_files:
+              if not (path.startswith("tests/test_") and path.endswith(".py")):
+                  continue
+              original.update(methods(path, subprocess.check_output(
+                  ["git", "show", f"{baseline}:{path}"], text=True
+              )))
+          expected = set()
+          for item in original:
+              path, method = item.split("::")
+              expected.add(mapping["split_tests"].get(
+                  item, mapping["tests"].get(path, path) + "::" + method))
+          files = sorted(Path("tests").glob("test_*.py")) + sorted(
+              Path("modules").glob("*/tests/test_*.py"))
+          actual = set().union(*(methods(p.as_posix(), p.read_text(encoding="utf-8")) for p in files))
+          assert len(original) == len(expected) == 93, (len(original), len(expected))
+          assert not expected - actual, sorted(expected - actual)
+          assert len(actual - expected) == 3, sorted(actual - expected)
+          assert len(actual) == 96
+          unchanged = ["Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "src", "crates", "python", "runtime", "patches", "LICENSES"]
+          changes = subprocess.check_output(
+              ["git", "diff", "--name-only", baseline, "HEAD", "--", *unchanged], text=True
+          )
+          assert not changes.strip(), changes
+          print("Original tests retained: 93; new ownership tests: 3; product and frozen inputs unchanged")
+          PY
