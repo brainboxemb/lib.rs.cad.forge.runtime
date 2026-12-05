@@ -20,3 +20,7 @@ Review-only [47573902375](https://github.com/brainboxemb/lib.rs.cad.forge.runtim
 Candidate source adoption in progress; no runtime execution or geometry qualification yet.
 
 First extended run [47574113829](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47574113829) stopped at validation: the exact pin assertions and source-bound UNKNOWN license record still named S85. Update those exact expectations to the verified S103 revision/module count; retain all license restrictions, fixture count, stdlib/patch assertions and all existing tests. No interpreter result yet.
+
+## Additional source coverage candidate
+
+After the retained S85 parity gate, add eight independent upstream source/expected-IR pairs from the exact S103 tree: `parameter_path_radius`, `component_constructor_model`, `assembly_decorator`, `assembly_alignment`, `occurrence_placement`, `configured_component`, `component_presentation`, `tapered_box`. Each of the 16 records has an exact Git tree blob/byte count; the existing materializer must verify the fetched bytes during CI. Retain all 97 prior records. Exact gates expand 49→57 source models, 53→61 CPython/native/WASM reference models and 61→69 fixed guest cases (70 with capability canary). No old assertions removed and no expected IR regenerated. This candidate is not yet qualified. Native Boss/plastic features and real CAD publication remain separate consumer geometry gates.

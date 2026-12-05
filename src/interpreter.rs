@@ -222,7 +222,7 @@ result = json.dumps({"ok":True})
     // The standard libtest harness schedules these independent partitions.
     // Every model still receives a fresh interpreter and an exact IR comparison.
     const PARITY_PARTITIONS: usize = 4;
-    const PARITY_MODELS: usize = 53;
+    const PARITY_MODELS: usize = 61;
 
     #[test]
     fn pinned_forge_models_match_independent_cpython_0() {

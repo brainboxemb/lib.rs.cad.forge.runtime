@@ -38,7 +38,7 @@ class ConfigurationTests(unittest.TestCase):
         self.assertEqual(manifest["forge"]["commit"], "4b14c5f7ca50a64c79bac759205d8f6207c45551")
         self.assertEqual(manifest["forge"]["package_version"], "0.1.0")
         self.assertEqual(len(manifest["forge"]["files"]), 205)
-        self.assertEqual(len(manifest["forge"]["fixtures"]), 97)
+        self.assertEqual(len(manifest["forge"]["fixtures"]), 113)
         self.assertTrue(all(row["path"] == "src/" + row["target"] for row in manifest["forge"]["files"]))
         self.assertTrue(all(row["path"].startswith(("examples/", "tests/")) for row in manifest["forge"]["fixtures"]))
         self.assertEqual(manifest["stdlib"]["commit"], "a38bf3b54f78e3346f5a64e8b1201caeea4cc14b")

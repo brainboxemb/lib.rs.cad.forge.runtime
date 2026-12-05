@@ -1773,6 +1773,30 @@
         "bytes": 248
       },
       {
+        "path": "examples/assembly_alignment/expected-ir.yml",
+        "target": "assembly_alignment/expected-ir.yml",
+        "blob": "0bb5ab387b63c537d0fe77e17828deb2146f31c8",
+        "bytes": 2582
+      },
+      {
+        "path": "examples/assembly_alignment/model.py",
+        "target": "assembly_alignment/model.py",
+        "blob": "e86f19e3187e9d7e54884ba819f2ff94da93c40e",
+        "bytes": 427
+      },
+      {
+        "path": "examples/assembly_decorator/expected-ir.yml",
+        "target": "assembly_decorator/expected-ir.yml",
+        "blob": "73bdf296ec249cd3bcbe0b1ec93557269e48199a",
+        "bytes": 842
+      },
+      {
+        "path": "examples/assembly_decorator/model.py",
+        "target": "assembly_decorator/model.py",
+        "blob": "a39590877af3340ad58d7484d4136b0d1ce04efb",
+        "bytes": 290
+      },
+      {
         "path": "tests/fixtures/bolted_flange.expected.json",
         "target": "bolted_flange/geometry-contract.json",
         "blob": "3529b58b9371d8ea85f6d94e7b59398bc4e196a8",
@@ -1821,6 +1845,18 @@
         "bytes": 186
       },
       {
+        "path": "examples/component_constructor_model/expected-ir.yml",
+        "target": "component_constructor_model/expected-ir.yml",
+        "blob": "05bcb86d5b13a8a50394c9e5fddb966051a61e66",
+        "bytes": 1541
+      },
+      {
+        "path": "examples/component_constructor_model/model.py",
+        "target": "component_constructor_model/model.py",
+        "blob": "5d18c699a0b4852f00de423b002c3d22685a17d0",
+        "bytes": 340
+      },
+      {
         "path": "examples/component_context/expected-ir.yml",
         "target": "component_context/expected-ir.yml",
         "blob": "15b7df8343ff186b408bc1db3b825adef56a4859",
@@ -1851,6 +1887,18 @@
         "bytes": 230
       },
       {
+        "path": "examples/component_presentation/expected-ir.yml",
+        "target": "component_presentation/expected-ir.yml",
+        "blob": "6f352e9bcafeecd9b7adc05a9ec5cfaaa508d976",
+        "bytes": 3702
+      },
+      {
+        "path": "examples/component_presentation/model.py",
+        "target": "component_presentation/model.py",
+        "blob": "04b8e628144066d37e976a4300cb08c67ed0a32a",
+        "bytes": 1033
+      },
+      {
         "path": "examples/cone/expected-ir.yml",
         "target": "cone/expected-ir.yml",
         "blob": "de90eccc30befcaecaabae259db4bace234f675e",
@@ -1861,6 +1909,18 @@
         "target": "cone/model.py",
         "blob": "b872717eac0036af0aec0e6ca0a6faf6573402ae",
         "bytes": 51
+      },
+      {
+        "path": "examples/configured_component/expected-ir.yml",
+        "target": "configured_component/expected-ir.yml",
+        "blob": "f592a70052817a452264ec77b09a9de9cedef973",
+        "bytes": 2352
+      },
+      {
+        "path": "examples/configured_component/model.py",
+        "target": "configured_component/model.py",
+        "blob": "1f408610bd2a0139a25fcd42d34e8f196a624acf",
+        "bytes": 702
       },
       {
         "path": "examples/consumer_plate/expected-ir.yml",
@@ -2067,6 +2127,18 @@
         "bytes": 1188
       },
       {
+        "path": "examples/occurrence_placement/expected-ir.yml",
+        "target": "occurrence_placement/expected-ir.yml",
+        "blob": "1ccdaffe89b5f39e18ebb213f7c55ca034aee2d4",
+        "bytes": 1411
+      },
+      {
+        "path": "examples/occurrence_placement/model.py",
+        "target": "occurrence_placement/model.py",
+        "blob": "24b7a9cf9825274d045ac517f1e65e6b9560829d",
+        "bytes": 305
+      },
+      {
         "path": "examples/overall_slot/expected-ir.yml",
         "target": "overall_slot/expected-ir.yml",
         "blob": "9b4bc2cc81b7ed832df876704a08a72e54fda087",
@@ -2089,6 +2161,18 @@
         "target": "parameter_box/model.py",
         "blob": "6948d9055b9eaae0cab83d35ec4341db5aa11404",
         "bytes": 310
+      },
+      {
+        "path": "examples/parameter_path_radius/expected-ir.yml",
+        "target": "parameter_path_radius/expected-ir.yml",
+        "blob": "b4c3d23adf018515a29cd9a285bbcd1dc25ef0a3",
+        "bytes": 3232
+      },
+      {
+        "path": "examples/parameter_path_radius/model.py",
+        "target": "parameter_path_radius/model.py",
+        "blob": "2c59b775222036cd19d9287e50e700d9f7505fb5",
+        "bytes": 321
       },
       {
         "path": "examples/parameter_plate/expected-ir.yml",
@@ -2257,6 +2341,18 @@
         "target": "sketch_plate/model.py",
         "blob": "502508307070197d1bcfd2c21b436b3b07c24f85",
         "bytes": 208
+      },
+      {
+        "path": "examples/tapered_box/expected-ir.yml",
+        "target": "tapered_box/expected-ir.yml",
+        "blob": "17898654c27b2256d6f9d2b4acfdb5851f9f02d2",
+        "bytes": 2825
+      },
+      {
+        "path": "examples/tapered_box/model.py",
+        "target": "tapered_box/model.py",
+        "blob": "a42810d9d55027fc7905aad992da5e82a005712c",
+        "bytes": 127
       },
       {
         "path": "examples/text2d/expected-ir.yml",
