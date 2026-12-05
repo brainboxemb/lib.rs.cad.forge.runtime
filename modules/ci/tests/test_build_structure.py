@@ -30,7 +30,7 @@ class StructureTests(unittest.TestCase):
                 "rust-toolchain.toml",
             )
         ]
-        for pattern in ("python/**/*.py", "src/**/*.rs", "modules/ci/**/*.py"):
+        for pattern in ("python/**/*.py", "src/**/*.rs", "modules/*/**/*.py"):
             paths.extend(root.glob(pattern))
         for path in paths:
             with self.subTest(path=path.as_posix()):

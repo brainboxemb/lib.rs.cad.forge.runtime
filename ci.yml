@@ -42,7 +42,7 @@ diagnostics_candidate:
 actions:
   validate:
     needs: []
-    command: [python, -m, unittest, discover, -s, tests, -p, "test_*.py"]
+    command: [python, -m, buildctl.checks]
   dependencies:
     needs: [validate]
     handler: lock

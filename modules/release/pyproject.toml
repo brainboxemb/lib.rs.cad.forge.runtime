@@ -1,0 +1,14 @@
+[build-system]
+requires = ["setuptools==80.9.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "forge-runtime-release"
+version = "0.1.0"
+description = "Source and dependency release inventory"
+requires-python = ">=3.12"
+dependencies = ["forge-runtime-build==0.1.0"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+namespaces = true

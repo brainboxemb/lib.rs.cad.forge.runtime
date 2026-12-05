@@ -37,7 +37,7 @@ class InventoryTests(unittest.TestCase):
                 verify_snapshot(step, revision, listing)
 
     def test_live_inventory_uses_root_relative_paths_and_bound_license(self):
-        root = Path(__file__).resolve().parents[1]
+        root = Path(__file__).resolve().parents[3]
         forge = json.loads((root / "runtime/sources.json").read_text())["forge"]
         self.assertTrue(all(row["path"] == "src/" + row["target"]
                             for row in forge["files"]))

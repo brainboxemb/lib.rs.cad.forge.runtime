@@ -20,7 +20,7 @@ INPUTS = (
     "rust-toolchain.toml", "ci.yml", ".cargo/config.toml", "LICENSE",
     "LICENSES/RustPython-MIT.txt", "LICENSES/Python-PSF.txt",
     "LICENSES/README.md", "LICENSES/source-status.json",
-    "modules/ci/src/buildctl/wasm_exports.py",
+    "modules/build/src/buildctl/wasm_exports.py",
 )
 
 
@@ -33,7 +33,7 @@ def inventory(root: Path, revision: str) -> dict:
         raise ValueError("Revision is not the exact commit")
     # The ABI constant is from this executable's checkout; forbid mixing it
     # with a different committed implementation when generating the inventory.
-    abi_path = "modules/ci/src/buildctl/wasm_exports.py"
+    abi_path = "modules/build/src/buildctl/wasm_exports.py"
     if (root / abi_path).read_bytes() != _git(root, "show", f"{revision}:{abi_path}"):
         raise ValueError("ABI definition differs from selected commit")
     return describe(revision, lambda path: _git(root, "show", f"{revision}:{path}"))
