@@ -4,7 +4,7 @@ Leading development roadmap lives on dev (or an explicitly identified active tra
 
 | Milestone | Status | Acceptance / dependencies |
 | --- | --- | --- |
-| Python infrastructure ownership (#151) | Current priority: Change 0072, PR #152 | Independent modules, shared Python style, all existing tests and consumer checkout compatibility; pause Remote release work until the repository cleanup qualifies |
+| Python infrastructure ownership (#151) | Current priority: Change 0072, PR #152; extended passed, final integration | Independent modules, shared Python style, all existing tests and consumer checkout compatibility; pause Remote release work until the repository cleanup qualifies |
 | Rust standard and architecture consolidation (#95) | Standard workspace, host library, Git consumer and narrative CI on main #102; current default guest on dev #103 | Shared cache policy and footprint #105 qualified; preserve standard infrastructure; no speculative performance work; preserve independent consumer gates |
 | Native shared contract / pinned sources | Step0103 #146/#148 on dev and main; exact paired consumer green | 61 independent references; native trusted preview only until WASM migration |
 | WASM bootstrap, bounded source and validation | Integrated experimental | Zero-import syntax/IR, resource and recovery gates, Linux/Windows worker acceptance |
