@@ -1,9 +1,10 @@
 """Echo diagnostics without losing the primary UTF-8 build log."""
 
 import sys
+from typing import TextIO
 
 
-def echo(text: str, stream=None) -> None:
+def echo(text: str, stream: TextIO | None = None) -> None:
     """Escape characters unsupported by a console, and tolerate closed output."""
     stream = sys.stdout if stream is None else stream
     try:

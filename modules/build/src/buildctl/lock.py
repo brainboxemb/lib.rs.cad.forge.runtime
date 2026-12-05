@@ -3,10 +3,13 @@
 import hashlib
 import shutil
 import tomllib
+from collections.abc import Callable
 from pathlib import Path
 
 
-def prepare(root: Path, config: dict, output: Path, command) -> str:
+def prepare(
+    root: Path, config: dict, output: Path, command: Callable[[str, list[str]], None]
+) -> str:
     """Verify committed Cargo pins and copy the lock into build evidence."""
     path = root / config["path"]
     bootstrap = not path.exists()

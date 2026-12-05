@@ -74,7 +74,7 @@ def summarize_graph(
     return sorted(rows, key=identity)
 
 
-def main():
+def main() -> None:
     """Record dependency identities and license notices for the exact checkout."""
     revision = _command(["git", "rev-parse", "HEAD"]).decode().strip()
     source = inventory(ROOT, revision)

@@ -3,10 +3,11 @@
 import argparse
 import os
 import subprocess
+from collections.abc import Mapping
 from pathlib import Path
 
 
-def configure(env):
+def configure(env: Mapping[str, str]) -> Path:
     """Write a deterministic runner-local Rustup home for subsequent steps."""
     if env.get("GITHUB_ACTIONS") != "true":
         raise ValueError("Toolchain isolation is only for GitHub Actions runners")
@@ -22,7 +23,7 @@ def configure(env):
     return home
 
 
-def verify(env):
+def verify(env: Mapping[str, str]) -> None:
     """Reject an unexpected compiler/toolchain before restoring Rust cache."""
     version = env["BUILD_RUST_VERSION"]
     expected_home = Path(env["RUNNER_TEMP"]) / "forge-rustup"
@@ -44,7 +45,7 @@ def verify(env):
     print("Isolated toolchain:", toolchains[0], flush=True)
 
 
-def main():
+def main() -> None:
     """Configure or verify the isolated runner toolchain."""
     parser = argparse.ArgumentParser()
     parser.add_argument("action", choices=["configure", "verify"])

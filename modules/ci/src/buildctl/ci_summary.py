@@ -7,7 +7,7 @@ import re
 from pathlib import Path
 
 
-def render(report, setup, native, requested):
+def render(report: dict, setup: dict, native: dict, requested: str) -> str:
     """Render build timing and native test evidence without changing gate outcomes."""
     profile = label(report.get("profile", requested))
     platform = label(report.get("platform", setup.get("platform")))
@@ -91,7 +91,7 @@ def render(report, setup, native, requested):
     return "\n".join(lines)
 
 
-def main():
+def main() -> None:
     """Write the current build summary to GitHub or standard output."""
     root = Path.cwd()
     report = read_json(root / "build/report.json")
@@ -106,7 +106,7 @@ def main():
         print(content)
 
 
-def read_json(path):
+def read_json(path: Path) -> dict:
     """Read an optional JSON object for the advisory build summary."""
     try:
         value = json.loads(path.read_text(encoding="utf-8"))
@@ -115,7 +115,7 @@ def read_json(path):
         return {}
 
 
-def label(value):
+def label(value: object) -> str:
     """Return a bounded display label or an unknown placeholder."""
     return (
         value
@@ -124,7 +124,7 @@ def label(value):
     )
 
 
-def duration(value):
+def duration(value: object) -> str:
     """Format a nonnegative finite duration for the timing table."""
     if type(value) not in (int, float) or not math.isfinite(value) or value < 0:
         return "—"
@@ -136,7 +136,7 @@ def duration(value):
     )
 
 
-def count(value):
+def count(value: object) -> str:
     """Format a nonnegative integer count or a missing-value placeholder."""
     return str(value) if type(value) is int and value >= 0 else "—"
 

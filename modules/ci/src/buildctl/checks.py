@@ -47,7 +47,8 @@ def main() -> None:
         directories = [
             path
             for path in directories
-            if path.parent.name == args.module and path.parent.parent == ROOT / "modules"
+            if path.parent.name == args.module
+            and path.parent.parent == ROOT / "modules"
         ]
         if not directories:
             parser.error(f"Unknown Python module: {args.module}")

@@ -15,7 +15,8 @@ class ConfigurationTests(unittest.TestCase):
         self.assertEqual(config["default_profile"], "fast")
         self.assertEqual(select(config)["profile"], config["selected_profile"])
         self.assertEqual(
-            select(config, "fast")["actions"], ["validate", "python-style", "dependencies", "unit"]
+            select(config, "fast")["actions"],
+            ["validate", "python-style", "dependencies", "unit"],
         )
         self.assertEqual(select(config, "fast")["matrix"], [])
         runtime = select(config, "runtime")["actions"]

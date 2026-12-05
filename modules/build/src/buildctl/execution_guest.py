@@ -4,13 +4,14 @@ import argparse
 import hashlib
 import json
 import subprocess
+from pathlib import Path
 
 from .generated import sync_tree
 from .guest_build import OUT, PROBE, ROOT, TARGET, forge_guest_environment
 from .wasm_exports import restrict_exports
 
 
-def prepare_guest(abi=1):
+def prepare_guest(abi: int = 1) -> tuple[Path, bytes, list[dict]]:
     """Build the selected execution ABI and record its exact guest identity."""
     if abi not in (1, 2):
         raise ValueError("Unsupported execution guest ABI")

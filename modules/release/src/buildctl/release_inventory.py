@@ -6,6 +6,7 @@ import json
 import re
 import subprocess
 import tomllib
+from collections.abc import Callable
 from pathlib import Path
 
 from .wasm_exports import SOURCE_CHECK_ABI
@@ -48,7 +49,7 @@ def inventory(root: Path, revision: str) -> dict:
     return describe(revision, lambda path: _git(root, "show", f"{revision}:{path}"))
 
 
-def describe(revision: str, read) -> dict:
+def describe(revision: str, read: Callable[[str], bytes]) -> dict:
     """Produce deterministic identity from a single source snapshot."""
     data = {path: read(path) for path in INPUTS}
     sources = json.loads(data["runtime/sources.json"])
@@ -145,7 +146,7 @@ def describe(revision: str, read) -> dict:
     }
 
 
-def main():
+def main() -> None:
     """Write the deterministic source inventory for the selected immutable revision."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(

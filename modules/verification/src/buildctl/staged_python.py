@@ -41,6 +41,7 @@ CASES = {
 
 def fixtures():
     """Construct the fixed Python staged execution fixtures."""
+
     def stage(source):
         return {"source": source, "stage": True, "ast": False, "resource": False}
 

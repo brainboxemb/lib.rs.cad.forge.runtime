@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parents[4]
 REPO = "brainboxemb/lib.py.cad.forge.DEV"
 
 
-def main():
+def main() -> None:
     """Review an immutable Forge snapshot without replacing the active inventory."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--step", help="Accepted snapshot label, e.g. step0084")

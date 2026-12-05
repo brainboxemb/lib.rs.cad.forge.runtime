@@ -191,6 +191,7 @@ def verify_flange_intent(ir: dict, contract: dict) -> None:
 
 def verify_enum_intent(ir: dict, variant: str) -> None:
     """Check the selected enum modifier and reachable numeric parameters."""
+
     def require(condition, label):
         if not condition:
             raise ValueError(f"Enum {variant} reference intent mismatch: {label}")

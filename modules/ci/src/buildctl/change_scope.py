@@ -2,6 +2,7 @@
 
 import re
 import subprocess
+from pathlib import Path
 
 # Deliberately exclude packaged manuals, CHANGELOG, licenses, release policy,
 # preview instructions, generated references, build and machine-readable inputs.
@@ -22,7 +23,7 @@ CHANGE = re.compile(r"docs/changes/[0-9]{4}-[a-z0-9][a-z0-9-]*\.md\Z")
 SHA = re.compile(r"[0-9a-f]{40}\Z")
 
 
-def is_narrative_only(root, base: str) -> bool:
+def is_narrative_only(root: Path, base: str) -> bool:
     """Require the exact event base as first parent of the checked-out tree.
 
     Shallow/missing/stale/forced/multi-commit history, empty diff, deletion,
@@ -52,7 +53,15 @@ def is_narrative_only(root, base: str) -> bool:
         return False
 
 
-def select_profile(config, normal, requested, target, actions, root, base):
+def select_profile(
+    config: dict,
+    normal: str,
+    requested: str,
+    target: str,
+    actions: list[str] | None,
+    root: Path,
+    base: str,
+) -> str:
     """Only automatic selection may choose the existing Python-only plan."""
     if (
         requested

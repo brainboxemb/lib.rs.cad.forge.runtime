@@ -16,7 +16,7 @@ from .console import echo
 class Runner:
     """Execute a resolved build plan and retain per-action evidence."""
 
-    def __init__(self, root: Path, config: dict, plan: dict):
+    def __init__(self, root: Path, config: dict, plan: dict) -> None:
         """Initialize the repository paths, plan and initial build report."""
         self.root, self.config, self.plan = root, config, plan
         self.output = root / "build"
