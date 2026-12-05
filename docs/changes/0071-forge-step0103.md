@@ -1,0 +1,20 @@
+# Change 0071 — Freeze qualified Forge DEV Step0103
+
+Refs #143, review PR #145 and brainboxemb/tool.cad.forge.remote#210. Maintainer request 2026-12-05: update the shared runtime and deliver a current Remote developer preview.
+
+## Source and contract
+
+Move from Step0085 to immutable `snapshot/step0103`, commit `4b14c5f7ca50a64c79bac759205d8f6207c45551` (accepted source `34a58bbcce5ed5d637b11b762a2b4fa6c47a0db2`, archived qualification evidence `ee339a591036b7c362d5398d4b22ba6fffb00e6b`). No moving dev reference. Keep the existing stdlib, RustPython, Wasmtime and Cargo.lock identities; no Forge source patches or CAD-specific runtime policy. Keep ABI 1/2, existing permissions and resource limits.
+
+Review-only [47573902375](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47573902375) on exact head `014ae46ff5647c3eb8905e981ab7ead19103ae0a` passed 93 infrastructure tests and existing inventory generator, verified tag and checkout bytes against Git blobs. Candidate: 205 Python modules (175 before, 30 added, 69 changed, none removed); all 97 prior fixture records are identical. Artifact 15954857861. The review did not execute Forge or change the live pin.
+
+## Qualification
+
+1. Preserve all 53 CPython reference cases and all native/WASM parity, diagnostics, recovery and permission regressions. Use independent upstream expected IR and explicit intent checks; any changed IR must be diagnosed and reviewed, not silently regenerated.
+2. Run retained extended and exact public host/guest ABI 1/2 large-payload gates on Linux and Windows. Add a bounded selection of new upstream model/IR pairs for S87–S103 features after old parity is established; do not remove old cases.
+3. Record exact candidate evidence, restore default fast profile, integrate to dev, qualify permanent main and exact consumer guest/host pairing. Remote owns its actual CAD/model/parameter acceptance, consistent reference/worker pins and package.
+4. Multi-file project execution ABI 3 remains a separate design/qualification track (#125/#142). Unknown Forge DEV distribution license remains a public release blocker (#83); do not imply release or expanded execution authorization.
+
+## Status
+
+Candidate source adoption in progress; no runtime execution or geometry qualification yet.
