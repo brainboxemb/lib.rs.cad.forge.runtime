@@ -7,3 +7,5 @@ watch:
   - .github/workflows/ci.yml
   - build.yml
   - ci.yml
+  - requirements-build.txt
+  - ruff.toml
