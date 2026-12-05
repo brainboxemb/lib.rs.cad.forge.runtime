@@ -30,3 +30,5 @@ Retained extended gate [47574288993](https://github.com/brainboxemb/lib.rs.cad.f
 ## Replay and large-payload qualification
 
 The optional execution-replay profile enforces exact source identity. The S103 Git tree contains all eight existing source files and eight connector trace files with identical Git blob IDs and byte counts to S85. Update only the replay inventory commit, retain all 34 original call comparisons and intentional final denial. Requalify actual independent consumer replay and ABI 1/2 large-payload on Linux/Windows; no regenerated traces or expanded authorization.
+
+Expanded gate 47575120647 stopped in infrastructure validation: the resource-canary test still constructed a synthetic 61-case baseline. Update exact fixture count to 69 and capability count to 70; all prior resource limits, denial and recovery checks remain. No interpreter result on this failed head.
