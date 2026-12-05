@@ -19,6 +19,7 @@
 
 ## Autonomous continuation
 
+- Maintainer instruction (2026-12-05): maximize uninterrupted useful work within the actual session budget; aim for roughly 30-minute work blocks when supported. Do not send routine intermediate progress reports or end a turn at a CI launch, poll, merge, or other ordinary checkpoint. Continue immediately with the next approved task; inspect completed gates, advance integration and packaging, and use independent work while CI runs. Report only completed outcomes, a real decision/blocker, or an unavoidable execution limit. Never claim background work or an elapsed duration that did not occur. For an approved preview, prioritize delivering the usable artifact over unrelated improvements.
 - Continue through as many approved steps as possible in each work session. Do not stop just to report progress or request approval already granted. Inspect CI, diagnose and repair failures, run risk-appropriate gates, update evidence and proceed when qualified.
 - While external tests run, use independent approved work without cancelling or bypassing the required gate. Stop only for a genuine user decision, missing access/evidence that cannot be resolved, manual acceptance, or execution limits. Clearly report remaining blockers and never imply unattended continuation.
 - Keep consumer-facing instructions and developer documentation current; preserve exact qualified consumer pins until a new runtime revision has independently passed the appropriate gate.
