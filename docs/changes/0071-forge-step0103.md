@@ -18,3 +18,5 @@ Review-only [47573902375](https://github.com/brainboxemb/lib.rs.cad.forge.runtim
 ## Status
 
 Candidate source adoption in progress; no runtime execution or geometry qualification yet.
+
+First extended run [47574113829](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47574113829) stopped at validation: the exact pin assertions and source-bound UNKNOWN license record still named S85. Update those exact expectations to the verified S103 revision/module count; retain all license restrictions, fixture count, stdlib/patch assertions and all existing tests. No interpreter result yet.
