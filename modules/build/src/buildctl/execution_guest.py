@@ -16,7 +16,9 @@ def prepare_guest(abi: int = 1) -> tuple[Path, bytes, list[dict]]:
     if abi not in (1, 2, 3):
         raise ValueError("Unsupported execution guest ABI")
     OUT.mkdir(exist_ok=True)
-    manifest = OUT / ("execution-guest.json" if abi == 1 else f"execution-guest-v{abi}.json")
+    manifest = OUT / (
+        "execution-guest.json" if abi == 1 else f"execution-guest-v{abi}.json"
+    )
     manifest.unlink(missing_ok=True)
     lock = (ROOT / "Cargo.lock").read_bytes()
     try:
@@ -35,7 +37,11 @@ def prepare_guest(abi: int = 1) -> tuple[Path, bytes, list[dict]]:
                 TARGET,
                 "--no-default-features",
                 "--features",
-                {1: "source-input,staged-callback", 2: "large-payload", 3: "large-payload,project-source"}[abi],
+                {
+                    1: "source-input,staged-callback",
+                    2: "large-payload",
+                    3: "large-payload,project-source",
+                }[abi],
             ],
             env=forge_guest_environment(ROOT / "target"),
             check=True,
