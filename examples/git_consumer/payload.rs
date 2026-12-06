@@ -100,7 +100,7 @@ fn run_cases(runtime:&mut Runtime,cases:Vec<Case>)->Result<Vec<Value>,String>{
         let expected = raw.parse::<Value>().map_err(string)?;
         // JSON string literal is also a Python string literal for these ASCII records.
         // Explicit final exception is the same diagnostic-marker technique as Runtime::probe.
-        let source = format!("import forge\nimport json\nfrom _forge_host import call\nassert len(json.loads(call('future.payload', {}))) == {}\nraise RuntimeError('PAYLOAD_PROBE_COMPLETE')\n",
+        let source = format!("import cbpf\nimport json\nfrom _forge_host import call\nassert len(json.loads(call('future.payload', {}))) == {}\nraise RuntimeError('PAYLOAD_PROBE_COMPLETE')\n",
             Value::from(raw.as_str()), reply_bytes - 2);
         let calls = Arc::new(Mutex::new(0));
         let events = Arc::new(Mutex::new(Vec::new()));

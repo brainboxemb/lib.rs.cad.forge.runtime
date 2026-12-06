@@ -19,7 +19,7 @@ fn main() -> Result<(), String> {
         return Err("Guest exceeds size quota".into());
     }
     let request = Request {
-        source: "from forge import Box\nmodel = Box(1,2,3)\n",
+        source: "from cbpf import Box\nmodel = Box(1,2,3)\n",
         filename: "document://consumer-smoke/model.py",
     };
     request.validate().map_err(|error| error.0)?;

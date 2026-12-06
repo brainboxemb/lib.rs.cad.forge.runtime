@@ -87,7 +87,7 @@ Example compile-only call (the native consumer owns the worker stack and lifecyc
 use forge_runtime::{compile, Request};
 
 fn main() -> Result<(), String> {
-    let source = "from forge import Box\nmodel = Box(20, 10, 5)\n";
+    let source = "from cbpf import Box\nmodel = Box(20, 10, 5)\n";
     let result = std::thread::Builder::new()
         .stack_size(32 * 1024 * 1024)
         .spawn(move || {
@@ -117,7 +117,7 @@ There are two failure layers: a Rust RuntimeError indicates a boundary/runtime f
 The experimental validation worker receives JSON lines. After building it, run in PowerShell:
 
 ```powershell
-'{"request_id":1,"mode":"syntax","source":"from forge import Box\nmodel = Box(20,10,5)\n"}' | .\build\validation-worker\forge-validation-worker.exe
+'{"request_id":1,"mode":"syntax","source":"from cbpf import Box\nmodel = Box(20,10,5)\n"}' | .\build\validation-worker\forge-validation-worker.exe
 ```
 
 Use mode model for isolated IR/model validation. Linux: pipe the same JSON line with printf '%s\n' into ./build/validation-worker/forge-validation-worker. Expect an identity handshake and a result with syntax_valid or model_valid respectively. The worker does not create actual geometry. Generic actual CAD execution, direct library linking and plugin migration have independent acceptance gates. See [design](design.md).
@@ -144,10 +144,10 @@ For the release-candidate source-consumption smoke gate run `python modules/ci/r
 
 ## Forge source inventory maintenance
 
-The canonical upstream repository is [CBPF](https://github.com/brainboxemb/lib.py.cad.cbpf), formerly Forge DEV. The active frozen S103 snapshot uses `src/forge`, `examples` and `tests`; current CBPF S107 uses `src/cbpf`. Existing legacy commits remain immutable. The current inventory controller reviews the historical `forge` layout; a new CBPF-package snapshot requires separate namespace/fixture qualification. Select an exact accepted snapshot tag and full commit, never a moving branch. To review the current source inventory use `python modules/ci/run.py --profile forge-inventory`. For an explicitly selected new snapshot, from the repository root with build dependencies installed:
+The canonical upstream repository is [CBPF](https://github.com/brainboxemb/lib.py.cad.cbpf), formerly Forge DEV. The S107 candidate uses `src/cbpf`, `examples` and `tests`. Historical snapshots retain `src/forge`. The inventory controller identifies the current namespace and requires an explicit snapshot for a namespace transition; `--package forge` and `--package cbpf` are the only supported package choices. Select an exact accepted snapshot tag and full commit, never a moving branch. To review the current source inventory use `python modules/ci/run.py --profile forge-inventory`. For an explicitly selected new snapshot, from the repository root with build dependencies installed:
 
 ```sh
-python -m buildctl.refresh_forge --step step0085 --revision c3458f1360f5f3eaba64eef70535c8489f975e6c --add-case hole_composition --add-case loft_frustum --add-case revolve_cylinder
+python -m buildctl.refresh_forge --step step0107 --revision dc18a8448bc26abc7b377490ef59a676cc71464c --package cbpf
 ```
 
 The same command works on PowerShell after installing the local packages from requirements-build.txt. The new example arguments are only appropriate when those targets do not already exist. The maintenance action checks the exact tag and produces candidate/review JSON in build; it never replaces runtime/sources.json. Review package/fixture delta, exact pin, UNKNOWN license record and all required runtime/consumer qualification together. Do not fetch a moving dev branch or construct source paths from the step label.

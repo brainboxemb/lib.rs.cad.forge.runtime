@@ -51,7 +51,7 @@ def main() -> None:
     rows = []
     with tempfile.TemporaryDirectory() as directory:
         invalid = Path(directory) / "invalid.py"
-        invalid.write_text("from forge import Box\nmodel = Box(\n", encoding="utf-8")
+        invalid.write_text("from cbpf import Box\nmodel = Box(\n", encoding="utf-8")
         for name, command, source, env, expected, ir in [
             ("native-model", native, model, None, True, True),
             ("native-invalid", native, invalid, None, False, False),

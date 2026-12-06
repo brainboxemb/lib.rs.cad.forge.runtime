@@ -1,5 +1,5 @@
 """Single-source parity of S85 ordinary numeric role inference, not host imports."""
-from forge import Box, component, cadmath
+from cbpf import Box, component, cadmath
 
 
 def dimensions(length_mm, key_height_mm):

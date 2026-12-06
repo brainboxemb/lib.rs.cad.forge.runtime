@@ -4,7 +4,13 @@ import json
 import unittest
 from pathlib import Path
 
-from buildctl.refresh_forge import REPO, fixture_paths, tree_rows, verify_snapshot
+from buildctl.refresh_forge import (
+    REPO,
+    fixture_paths,
+    package_namespace,
+    tree_rows,
+    verify_snapshot,
+)
 
 
 class InventoryTests(unittest.TestCase):
@@ -72,6 +78,14 @@ class InventoryTests(unittest.TestCase):
         self.assertEqual(status["revision"], forge["commit"])
         self.assertEqual(status["license"], "UNKNOWN")
         self.assertFalse(status["redistribution_approved"])
+
+    def test_package_namespace_is_explicit_and_unambiguous(self):
+        for name in ("forge", "cbpf"):
+            inventory = {"files": [{"target": f"{name}/__init__.py"}]}
+            self.assertEqual(package_namespace(inventory), name)
+        for targets in ([], ["other/a.py"], ["forge/a.py", "cbpf/a.py"]):
+            with self.assertRaises(ValueError):
+                package_namespace({"files": [{"target": target} for target in targets]})
 
     def test_exact_regular_git_objects_only(self):
         blob = "a" * 40

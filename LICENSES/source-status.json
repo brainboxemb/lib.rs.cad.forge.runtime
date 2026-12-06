@@ -2,7 +2,7 @@
   "schema": 1,
   "forge_dev": {
     "license": "UNKNOWN",
-    "revision": "4b14c5f7ca50a64c79bac759205d8f6207c45551",
+    "revision": "dc18a8448bc26abc7b377490ef59a676cc71464c",
     "status": "pending upstream declaration",
     "issue": "https://github.com/brainboxemb/lib.py.cad.cbpf/issues/359",
     "redistribution_approved": false

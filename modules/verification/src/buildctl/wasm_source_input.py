@@ -31,7 +31,7 @@ def inputs(targets: sandbox_canaries.Targets) -> list[dict]:
             row["expected"]["path"] = "document://forge/model.py"
     probe = sandbox_canaries.fixture(targets)["source"]
     source = (
-        "from forge import Box\ndef check_host():\n"
+        "from cbpf import Box\ndef check_host():\n"
         + textwrap.indent(probe, "    ")
         + "\n    print(json.dumps(result, sort_keys=True))\ncheck_host()\nmodel=Box(1,2,3)\n"
     )
@@ -52,15 +52,15 @@ def syntax_inputs(targets: sandbox_canaries.Targets) -> list[dict]:
     """Construct syntax-only cases and independent CPython compile expectations."""
     # Independent CPython compile-only oracle; never execute these sources.
     sources = {
-        "valid_model": "from forge import Box\nmodel = Box(1,2,3)\n",
-        "guessed_api_is_syntax_valid": "import forge\nplate = forge.box(80,40,5)\nmodel = plate.cut(1)\n",
+        "valid_model": "from cbpf import Box\nmodel = Box(1,2,3)\n",
+        "guessed_api_is_syntax_valid": "import cbpf\nplate = cbpf.box(80,40,5)\nmodel = plate.cut(1)\n",
         "raise_not_executed": "raise RuntimeError('must not execute')\n",
         "loop_not_executed": "while True:\n    pass\n",
         "write_not_executed": "open("
         + repr(str(targets.marker))
         + ", 'w').write('unexpected')\n",
         "blank_is_python": " \n\t\n",
-        "missing_bracket": "from forge import Box\nmodel = Box(\n",
+        "missing_bracket": "from cbpf import Box\nmodel = Box(\n",
         "unicode_bracket": "label = 'é'; model = Box(\n",
         "missing_indent": "if True:\npass\n",
         "return_outside_function": "return 1\n",

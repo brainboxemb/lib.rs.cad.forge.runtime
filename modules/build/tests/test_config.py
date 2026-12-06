@@ -40,16 +40,17 @@ class ConfigurationTests(unittest.TestCase):
 
     def test_source_pins_match_portable_patches(self):
         manifest = json.loads(Path("runtime/sources.json").read_text())
-        self.assertEqual(manifest["forge"]["step"], "step0103")
+        self.assertEqual(manifest["forge"]["step"], "step0107")
         self.assertEqual(
-            manifest["forge"]["commit"], "4b14c5f7ca50a64c79bac759205d8f6207c45551"
+            manifest["forge"]["commit"], "dc18a8448bc26abc7b377490ef59a676cc71464c"
         )
         self.assertEqual(manifest["forge"]["package_version"], "0.1.0")
-        self.assertEqual(len(manifest["forge"]["files"]), 205)
+        self.assertEqual(len(manifest["forge"]["files"]), 210)
         self.assertEqual(len(manifest["forge"]["fixtures"]), 113)
         self.assertTrue(
             all(
                 row["path"] == "src/" + row["target"]
+                and row["target"].startswith("cbpf/")
                 for row in manifest["forge"]["files"]
             )
         )
