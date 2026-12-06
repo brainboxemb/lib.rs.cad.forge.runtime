@@ -32,7 +32,7 @@ pub mod named_policy;
 
 mod source_input;
 mod validation_service;
-pub use validation_service::{ValidationMode,validate_source};
+pub use validation_service::{ValidationMode,validate_source,validate_project};
 #[doc(hidden)]
 pub mod policy;
 pub use source_input::{SourceValidator,ValidationError,ValidationResult};
