@@ -13,6 +13,13 @@ compile_error!("Select source-input or fixed-fixtures");
 mod fixed_fixture;
 #[cfg(feature = "source-input")]
 mod source_input;
+#[cfg(all(feature = "project-source", feature = "staged-callback"))]
+compile_error!("Project execution ABI is not part of this validation candidate");
+#[cfg(feature = "project-source")]
+#[path = "../../../src/project_source.rs"]
+mod project_source;
+#[cfg(feature = "project-source")]
+mod project_input;
 #[cfg(all(feature = "source-input",not(feature = "staged-callback")))]
 #[path = "../../../src/syntax.rs"]
 mod syntax;
