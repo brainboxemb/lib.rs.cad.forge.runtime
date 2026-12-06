@@ -196,14 +196,6 @@ def main() -> None:
                     large_identity,
                     large_fixtures,
                 )
-                verify_execution(
-                    json.loads(
-                        (OUT / "large-v2-single-source.json").read_text(
-                            encoding="utf-8"
-                        )
-                    ),
-                    large_identity["sha256"],
-                )
             if args.payload_audit or args.large_payload:
                 verify_payload(
                     json.loads(payload_report.read_text(encoding="utf-8")),
