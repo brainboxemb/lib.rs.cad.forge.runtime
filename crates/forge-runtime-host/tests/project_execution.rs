@@ -6,8 +6,8 @@ use serde_json::json;
 use sha2::{Digest,Sha256};
 use std::{fs,path::Path,sync::{Arc,Mutex}};
 
-fn load(abi:u32)->(Vec<u8>,RuntimeConfig){
-    let name=if abi==1{"execution-guest.json".to_owned()}else{format!("execution-guest-v{abi}.json")};
+fn load()->(Vec<u8>,RuntimeConfig){
+    let name="execution-guest.json";
     let root=std::env::var("FORGE_EXECUTION_GUEST_DIR").unwrap();
     let dir=Path::new(&root);
     let doc:Value=serde_json::from_slice(&fs::read(dir.join(name)).unwrap()).unwrap();
@@ -19,7 +19,7 @@ fn load(abi:u32)->(Vec<u8>,RuntimeConfig){
         sha256:id["sha256"].as_str().unwrap().into(),
         abi:id["abi"].as_u64().unwrap() as u32,
     });
-    assert_eq!(config.guest.abi,abi);
+    assert_eq!(config.guest.abi,PROJECT_ABI);
     (bytes,config)
 }
 struct Handler{width:f64,denied:bool}
@@ -83,25 +83,21 @@ fn run(runtime:&mut Runtime,project:&ProjectSource,width:f64,denied:bool,expecte
     report.guest.unwrap_or(Value::Null)
 }
 #[test]
-#[ignore="requires exact separately built ABI 1, 2 and 3 guests"]
-fn public_project_execution_and_compatibility(){
-    let (bytes,config)=load(PROJECT_ABI);
+#[ignore="requires the exact product execution guest"]
+fn public_project_execution_and_single_source(){
+    let (bytes,config)=load();
     let good=project(1);
-    for abi in [1,2]{
-        let (old,old_config)=load(abi);
+    for abi in [0,1,2,4]{
         let mut wrong=config.clone();wrong.guest.abi=abi;
-        assert!(Runtime::load(&bytes,wrong).is_err());
-        let mut wrong=old_config.clone();wrong.guest.abi=PROJECT_ABI;
-        assert!(Runtime::load(&old,wrong).is_err());
-        let mut runtime=Runtime::load(&old,old_config).unwrap();
-        let rejected=runtime.run_project(ProjectRunRequest{project:&good,correlation_id:None},Handler{width:1.,denied:false},NoEvents);
-        assert_eq!(rejected.status,RunStatus::InvalidRequest);
-        assert_eq!(rejected.metrics.dispatched,0);
-        let source="from cbpf import Box\nmodel = Box(1,2,3,name='FixtureBody')\n";
-        let ordinary=runtime.run(RunRequest{source,correlation_id:None},Handler{width:1.,denied:false},NoEvents);
-        assert!(ordinary.completed(),"{ordinary:?}");
-        assert_eq!(ordinary.metrics.delivered,2);
+        assert!(matches!(Runtime::load(&bytes,wrong),Err(forge_wasmtime_probe::InitError::GuestIdentity)));
     }
+    // A matching hash does not make an incomplete guest ABI valid.
+    let wrong_bytes=br#"(module
+        (import "forge_stage" "call" (func (param i32 i32 i32 i32 i32 i32) (result i32)))
+        (memory (export "memory") 1 1))"#;
+    let mut wrong=config.clone();
+    wrong.guest.sha256=format!("{:x}",Sha256::digest(wrong_bytes));
+    assert!(matches!(Runtime::load(wrong_bytes,wrong),Err(forge_wasmtime_probe::InitError::Module(_))));
     let mut wrong=config.clone();wrong.guest.sha256="0".repeat(64);
     assert!(Runtime::load(&bytes,wrong).is_err());
     let mut runtime=Runtime::load(&bytes,config).unwrap();
@@ -120,5 +116,5 @@ fn public_project_execution_and_compatibility(){
     assert!(single.completed(),"{single:?}");
     assert_eq!(single.metrics.delivered,3);
     assert_eq!(single.guest.unwrap()["volumes_mm3"],first["volumes_mm3"]);
-    println!("Actual public ABI 3 project execution: negotiated callback, helper replacement, old ABIs, denial and fresh recovery; synthetic handler only");
+    println!("Actual public ABI 3 project execution: negotiated callback, helper replacement, old identity rejection, denial and fresh recovery; synthetic handler only");
 }
