@@ -1,7 +1,7 @@
 """In-memory import adapter for the validated project-source candidate.
 
 No path lookup, filesystem loader, extra host imports or CAD policy.
-Only Rust-validated canonical records are supplied by the project validation guest entry.
+Only Rust-validated canonical records are supplied by the project guest entry.
 """
 import json
 import sys
