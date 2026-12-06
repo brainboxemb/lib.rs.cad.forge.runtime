@@ -1,6 +1,6 @@
 # Forge Runtime design
 
-Status: Change 0064 supersedes the earlier CAD-specific policy direction. [Consumer API](api.md) and [observability](observability.md) are the implementation contract; legacy compatibility remains until consumer migration. No production authorization. Detailed design and source audit: [Change 0039](changes/0039-generic-wasm-runtime-architecture.md).
+Status: Change 0064 supersedes the earlier CAD-specific policy direction. [Consumer API](api.md) and [observability](observability.md) are the implementation contract; ABI 3 is the sole supported product execution ABI (Changes 0079/0080); fixed fixtures and internal staged policy tests are independent qualification, not alternate product execution routes. No production authorization. Detailed design and source audit: [Change 0039](changes/0039-generic-wasm-runtime-architecture.md).
 
 ## Purpose
 Run one pinned CBPF modeling implementation through embedded RustPython. The runtime is not a CAD kernel. CBPF owns Python modeling semantics and backend translation; CAD geometry remains in the external CAD engine.
@@ -22,6 +22,9 @@ A single Cargo workspace owns the root contract, guest and host. Native dev/test
 | Module | Responsibility |
 | --- | --- |
 | src/contract.rs | Transport-neutral Request, Host, errors |
+| src/project_source.rs | Bounded immutable source manifest, shared by validation and execution |
+| crates/forge-runtime-host/src/project_preprocessor.rs | Host-side static import analysis and authorized local source closure |
+| python/_forge_runtime/project.py | Guest-side in-memory Python module lookup, without ambient host filesystem access |
 | src/interpreter.rs | Native compile/evaluate/execute, trusted source only |
 | python/_forge_runtime | Forge model runner and bounded output |
 | runtime/sources.json | Immutable Forge/stdlib source inventory |

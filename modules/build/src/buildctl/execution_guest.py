@@ -1,6 +1,5 @@
 """Build the one source-execution guest and its immutable consumer identity."""
 
-import argparse
 import hashlib
 import json
 import subprocess
@@ -11,12 +10,10 @@ from .guest_build import OUT, PROBE, ROOT, TARGET, forge_guest_environment
 from .wasm_exports import restrict_exports
 
 
-def prepare_guest(abi: int = 1) -> tuple[Path, bytes, list[dict]]:
+def prepare_guest() -> tuple[Path, bytes, list[dict]]:
     """Build the selected execution ABI and record its exact guest identity."""
-    if abi not in (1, 2):
-        raise ValueError("Unsupported execution guest ABI")
     OUT.mkdir(exist_ok=True)
-    manifest = OUT / ("execution-guest.json" if abi == 1 else "execution-guest-v2.json")
+    manifest = OUT / "execution-guest.json"
     manifest.unlink(missing_ok=True)
     lock = (ROOT / "Cargo.lock").read_bytes()
     try:
@@ -35,17 +32,17 @@ def prepare_guest(abi: int = 1) -> tuple[Path, bytes, list[dict]]:
                 TARGET,
                 "--no-default-features",
                 "--features",
-                "source-input,staged-callback" if abi == 1 else "large-payload",
+                "large-payload,project-source",
             ],
             env=forge_guest_environment(ROOT / "target"),
             check=True,
             timeout=1500,
         )
         raw = (ROOT / "target" / TARGET / "guest/forge_wasm_fixtures.wasm").read_bytes()
-        guest, exports = restrict_exports(raw, source_input=True, transport=abi == 2)
-        module = OUT / (
-            "forge_staged_source.wasm" if abi == 1 else "forge_execution_v2.wasm"
+        guest, exports = restrict_exports(
+            raw, source_input=True, transport=True, project=True
         )
+        module = OUT / "forge_execution.wasm"
         module.write_bytes(guest)
         revision = subprocess.check_output(
             ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True
@@ -62,7 +59,7 @@ def prepare_guest(abi: int = 1) -> tuple[Path, bytes, list[dict]]:
                         "runtime_revision": revision,
                         "forge_revision": forge["commit"],
                         "sha256": hashlib.sha256(guest).hexdigest(),
-                        "abi": abi,
+                        "abi": 3,
                     },
                     "lock_sha256": hashlib.sha256(lock).hexdigest(),
                 },
@@ -77,6 +74,4 @@ def prepare_guest(abi: int = 1) -> tuple[Path, bytes, list[dict]]:
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--abi", type=int, choices=(1, 2), default=1)
-    prepare_guest(parser.parse_args().abi)
+    prepare_guest()

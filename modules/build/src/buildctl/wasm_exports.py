@@ -12,6 +12,13 @@ SOURCE_ABI = {name: kind for name, kind in ABI.items() if name != "forge_fixed_f
 SOURCE_ABI.update(forge_source_prepare=0, forge_source_run=0)
 SOURCE_CHECK_ABI = dict(SOURCE_ABI, forge_source_check=0)
 TRANSPORT_ABI = dict(SOURCE_ABI, forge_transport_configure=0)
+PROJECT_RUN_ABI = dict(TRANSPORT_ABI, forge_project_prepare=0, forge_project_run=0)
+PROJECT_CHECK_ABI = dict(
+    SOURCE_CHECK_ABI,
+    forge_project_prepare=0,
+    forge_project_run=0,
+    forge_project_check=0,
+)
 
 
 def restrict_exports(
@@ -20,14 +27,21 @@ def restrict_exports(
     source_input: bool = False,
     source_check: bool = False,
     transport: bool = False,
+    project: bool = False,
 ) -> tuple[bytes, list[dict]]:
     """Restrict a core WASM module to the requested export and import contract."""
     if source_check and not source_input:
         raise ValueError("Syntax check requires source input")
     if transport and (not source_input or source_check):
         raise ValueError("Transport candidate requires execution source ABI")
+    if project and (not source_input or not (source_check or transport)):
+        raise ValueError("Project input requires validation or negotiated execution")
     allowed = (
-        TRANSPORT_ABI
+        PROJECT_RUN_ABI
+        if project and transport
+        else PROJECT_CHECK_ABI
+        if project
+        else TRANSPORT_ABI
         if transport
         else SOURCE_CHECK_ABI
         if source_check

@@ -6,6 +6,10 @@ Updated 2026-12-06. Dev is leading; main is a stable integration snapshot. Activ
 
 - Main `e075145b17118f8a271433fd0c4a07383ba1d885`, exact DEV source `545177be60f4487e0cfd9703cf6bf7be687cc879`: CBPF snapshot `d17d63ae42947a008421ad4675164cb48761a9f5`, 212 package modules, 113 fixture records, 61 independent reference cases. Automatic cbpf-update [47673887782](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47673887782) passed in 359 s. Full DEV [47674735308](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47674735308) passed both OS, MAIN [47675686230](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47675686230) reused it in 24 s, no duplicate platform builds. Remote #267 consumes this exact qualified main pin. No release authorization or new drawing/import UI support claim.
 
+## Project source integration (#125)
+
+- Combined candidate #172 exact head `1cded70c4c3e379185cbae568d2da1f1617b9759` passed Linux and Windows project gate 47695985929. Independent consumer/transport 47694799573 and internal source-policy 47695399721 passed. Sole ABI 3 and shared static preprocessor; exact three catalog source closures and CPython/WASM IR parity. Restore fast and integrate; MAIN promotion and Remote actual CAD acceptance separate. Remote Explorer/Settings #269 is integrated; #271 owns local input capture and integration. See Changes 0078–0080.
+
 ## Accepted baseline
 
 - **Upstream rename (#156 / Change 0073):** canonical repository `brainboxemb/lib.py.cad.cbpf` (CBPF). The existing S103 commit `4b14c5f7ca50a64c79bac759205d8f6207c45551` and all 334 source/fixture/replay inventory records were verified against the renamed repository with no mismatches. Change 0073 locator-only qualification passed extended Linux/Windows (47645772143), actual Git inventory (47646475876) and recorded replay on both platforms (47646614956); integrated at 4fddbb0a, with unchanged S103 package and consumer pin. New S107 `cbpf` package at `dc18a8448bc26abc7b377490ef59a676cc71464c` requires a separate namespace and fixture compatibility gate. No automatic source update.

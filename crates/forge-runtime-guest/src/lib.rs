@@ -13,6 +13,13 @@ compile_error!("Select source-input or fixed-fixtures");
 mod fixed_fixture;
 #[cfg(feature = "source-input")]
 mod source_input;
+#[cfg(all(feature = "project-source", feature = "staged-callback", not(feature = "large-payload")))]
+compile_error!("Project execution requires negotiated transport");
+#[cfg(feature = "project-source")]
+#[path = "../../../src/project_source.rs"]
+mod project_source;
+#[cfg(feature = "project-source")]
+mod project_input;
 #[cfg(all(feature = "source-input",not(feature = "staged-callback")))]
 #[path = "../../../src/syntax.rs"]
 mod syntax;

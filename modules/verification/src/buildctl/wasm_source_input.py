@@ -157,8 +157,8 @@ def verify(rows: list[dict], report: dict, syntax_rows: list[dict]) -> None:
             raise RuntimeError(f"Dynamic source mismatch: {row['name']}")
 
 
-def build_guest() -> tuple[Path, bytes, bytes, list[dict]]:
-    """Build the exact zero-import guest used by both qualification and packaging."""
+def build_guest(*, project: bool = False) -> tuple[Path, bytes, bytes, list[dict]]:
+    """Build the ordinary or explicit project zero-import guest."""
     OUT.mkdir(exist_ok=True)
     frozen = GUEST / "src/frozen"
     sync_tree(ROOT / "src/frozen", frozen)
@@ -175,14 +175,19 @@ def build_guest() -> tuple[Path, bytes, bytes, list[dict]]:
             "guest",
             "--target",
             TARGET,
+            *(["--features", "project-source"] if project else []),
         ],
         env=env,
         check=True,
         timeout=1500,
     )
     raw = (GUEST_TARGET / TARGET / "guest/forge_wasm_fixtures.wasm").read_bytes()
-    module = OUT / "forge_source_input.wasm"
-    restricted, inventory = restrict_exports(raw, source_input=True, source_check=True)
+    module = OUT / (
+        "forge_project_input.wasm" if project else "forge_source_input.wasm"
+    )
+    restricted, inventory = restrict_exports(
+        raw, source_input=True, source_check=True, project=project
+    )
     module.write_bytes(restricted)
     return module, raw, restricted, inventory
 

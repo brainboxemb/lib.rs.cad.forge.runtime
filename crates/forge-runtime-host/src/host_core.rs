@@ -10,9 +10,8 @@ pub(crate) const MEMORY:usize=256*1024*1024;
 pub(crate) const MAX_RESULT:usize=2*1024*1024;
 pub(crate) const TIMEOUT:Duration=Duration::from_secs(15);
 pub(crate) const EXPORTS:[&str;4]=["forge_fixed_fixture","forge_fixed_result_len","forge_fixed_result_ptr","memory"];
-pub(crate) const SOURCE_EXPORTS:[&str;5]=["forge_fixed_result_len","forge_fixed_result_ptr","forge_source_prepare","forge_source_run","memory"];
 pub(crate) const MAX_SOURCE:usize=64*1024;
-const TRANSPORT_EXPORTS:[&str;6]=["forge_fixed_result_len","forge_fixed_result_ptr","forge_source_prepare","forge_source_run","forge_transport_configure","memory"];
+pub(crate) const PROJECT_EXPORTS:[&str;8]=["forge_fixed_result_len","forge_fixed_result_ptr","forge_project_prepare","forge_project_run","forge_source_prepare","forge_source_run","forge_transport_configure","memory"];
 
 
 pub trait Peer<C>:'static{
@@ -109,9 +108,15 @@ pub fn check_import(module:&Module)->Result<(),String>{
 }
 
 
-pub(crate) struct PythonHost{engine:Engine,module:Module,transport_abi:bool}
+#[derive(Clone,Copy,PartialEq,Eq)]
+enum GuestMode{Fixed,Project}
+impl GuestMode{
+    fn transport(self)->bool{self==Self::Project}
+    fn source(self)->bool{self!=Self::Fixed}
+}
+pub(crate) struct PythonHost{engine:Engine,module:Module,mode:GuestMode}
 #[derive(Clone,Copy)]
-pub(crate) enum Input<'a>{Fixed(u32),Source(&'a [u8])}
+pub(crate) enum Input<'a>{Fixed(u32),Source(&'a [u8]),Project(&'a [u8])}
 pub struct Execution<P,T>{
     pub guest:Result<Value,String>,
     pub state:State<P,T>,
@@ -121,13 +126,13 @@ pub struct Execution<P,T>{
     pub memory_bytes:Option<usize>,
 }
 impl PythonHost{
-    pub(crate) fn new(bytes:&[u8],source_input:bool)->Result<Self,String>{
-        Self::new_with_abi(bytes,source_input,false)
+    pub(crate) fn new_fixed(bytes:&[u8])->Result<Self,String>{
+        Self::new_with_mode(bytes,GuestMode::Fixed)
     }
-    pub(crate) fn new_transport(bytes:&[u8])->Result<Self,String>{
-        Self::new_with_abi(bytes,true,true)
+    pub(crate) fn new_project(bytes:&[u8])->Result<Self,String>{
+        Self::new_with_mode(bytes,GuestMode::Project)
     }
-    fn new_with_abi(bytes:&[u8],source_input:bool,transport_abi:bool)->Result<Self,String>{
+    fn new_with_mode(bytes:&[u8],mode:GuestMode)->Result<Self,String>{
         if bytes.len()>80*1024*1024{return Err("Fixed module exceeds build bound".into());}
         let mut cfg=Config::new();
         cfg.consume_fuel(true).epoch_interruption(true).max_wasm_stack(16*1024*1024)
@@ -140,9 +145,10 @@ impl PythonHost{
             let name=export.name();
             let valid=match (name,export.ty()){
                 ("memory",ExternType::Memory(mem))=>!mem.is_64()&&!mem.is_shared()&&mem.maximum().is_some_and(|p|p<=4096),
-                ("forge_fixed_fixture",ExternType::Func(f)) if !source_input=>signature(&f,2),
-                ("forge_source_prepare"|"forge_source_run",ExternType::Func(f)) if source_input=>signature(&f,1),
-                ("forge_transport_configure",ExternType::Func(f)) if transport_abi=>signature(&f,1),
+                ("forge_fixed_fixture",ExternType::Func(f)) if !mode.source()=>signature(&f,2),
+                ("forge_source_prepare"|"forge_source_run",ExternType::Func(f)) if mode.source()=>signature(&f,1),
+                ("forge_transport_configure",ExternType::Func(f)) if mode.transport()=>signature(&f,1),
+                ("forge_project_prepare"|"forge_project_run",ExternType::Func(f)) if mode==GuestMode::Project=>signature(&f,1),
                 ("forge_fixed_result_len"|"forge_fixed_result_ptr",ExternType::Func(f))=>signature(&f,0),
                 _=>false,
             };
@@ -150,9 +156,9 @@ impl PythonHost{
             names.push(name.to_owned());
         }
         names.sort();
-        let expected:&[&str]=if transport_abi{&TRANSPORT_EXPORTS}else if source_input{&SOURCE_EXPORTS}else{&EXPORTS};
+        let expected:&[&str]=match mode{GuestMode::Fixed=>&EXPORTS,GuestMode::Project=>&PROJECT_EXPORTS};
         if names!=expected{return Err("Incomplete Python export inventory".into());}
-        Ok(Self{engine,module,transport_abi})
+        Ok(Self{engine,module,mode})
     }
 
     /// Execute a fresh guest. This records the actual engine outcome on the
@@ -177,7 +183,7 @@ impl PythonHost{
         let guest=watchdog(&self.engine,timeout,||->Result<Value,String>{
             store.data_mut().policy.phase("guest.instantiate");
             let instance=linker.instantiate(&mut store,&self.module).map_err(string)?;
-            if self.transport_abi{
+            if self.mode.transport(){
                 let configure=instance.get_typed_func::<u32,u32>(&mut store,"forge_transport_configure").map_err(string)?;
                 let cap=store.data().policy.reply_limit();
                 if configure.call(&mut store,cap).map_err(string)?!=0||configure.call(&mut store,cap).map_err(string)?!=1{
@@ -198,9 +204,12 @@ impl PythonHost{
                     let call=instance.get_typed_func::<(u32,u32),u32>(&mut store,"forge_fixed_fixture").map_err(string)?;
                     call.call(&mut store,(index,seed)).map_err(&mut trap)?
                 },
-                Input::Source(source)=>{
-                    let prepare=instance.get_typed_func::<u32,u32>(&mut store,"forge_source_prepare").map_err(string)?;
-                    let call=instance.get_typed_func::<u32,u32>(&mut store,"forge_source_run").map_err(string)?;
+                Input::Source(source)|Input::Project(source)=>{
+                    let project=matches!(input,Input::Project(_));
+                    if project && self.mode!=GuestMode::Project{return Err("Project execution requires ABI 3".into());}
+                    let (prepare_name,run_name)=if project{("forge_project_prepare","forge_project_run")}else{("forge_source_prepare","forge_source_run")};
+                    let prepare=instance.get_typed_func::<u32,u32>(&mut store,prepare_name).map_err(string)?;
+                    let call=instance.get_typed_func::<u32,u32>(&mut store,run_name).map_err(string)?;
                     let offset=prepare.call(&mut store,source.len() as u32).map_err(string)? as usize;
                     let mem=instance.get_memory(&mut store,"memory").ok_or("Missing source memory")?;
                     if offset==0||offset.checked_add(source.len()).is_none_or(|end|end>mem.data_size(&store)){
@@ -229,9 +238,11 @@ impl PythonHost{
                     let call=instance.get_typed_func::<(u32,u32),u32>(&mut store,"forge_fixed_fixture").map_err(string)?;
                     if call.call(&mut store,(index,seed)).map_err(string)?!=1{return Err("Guest accepted reuse".into());}
                 },
-                Input::Source(_)=>{
-                    let call=instance.get_typed_func::<u32,u32>(&mut store,"forge_source_run").map_err(string)?;
-                    let prepare=instance.get_typed_func::<u32,u32>(&mut store,"forge_source_prepare").map_err(string)?;
+                Input::Source(_)|Input::Project(_)=>{
+                    let project=matches!(input,Input::Project(_));
+                    let (prepare_name,run_name)=if project{("forge_project_prepare","forge_project_run")}else{("forge_source_prepare","forge_source_run")};
+                    let call=instance.get_typed_func::<u32,u32>(&mut store,run_name).map_err(string)?;
+                    let prepare=instance.get_typed_func::<u32,u32>(&mut store,prepare_name).map_err(string)?;
                     if call.call(&mut store,seed).map_err(string)?!=1||prepare.call(&mut store,1).map_err(string)?!=0{
                         return Err("Guest accepted source reuse".into());
                     }
