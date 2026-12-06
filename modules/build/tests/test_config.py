@@ -40,13 +40,18 @@ class ConfigurationTests(unittest.TestCase):
 
     def test_source_pins_match_portable_patches(self):
         manifest = json.loads(Path("runtime/sources.json").read_text())
-        self.assertEqual(manifest["forge"]["step"], "step0107")
-        self.assertEqual(
-            manifest["forge"]["commit"], "dc18a8448bc26abc7b377490ef59a676cc71464c"
-        )
-        self.assertEqual(manifest["forge"]["package_version"], "0.1.0")
-        self.assertEqual(len(manifest["forge"]["files"]), 210)
-        self.assertEqual(len(manifest["forge"]["fixtures"]), 113)
+        forge = manifest["forge"]
+        self.assertRegex(forge["step"], r"^step[0-9]{4}$")
+        self.assertRegex(forge["commit"], r"^[0-9a-f]{40}$")
+        self.assertTrue(forge["package_version"])
+        for group in ("files", "fixtures"):
+            rows = forge[group]
+            self.assertTrue(rows)
+            self.assertEqual(len({row["target"] for row in rows}), len(rows))
+            for row in rows:
+                self.assertRegex(row["blob"], r"^[0-9a-f]{40}$")
+                self.assertGreaterEqual(row["bytes"], 0)
+        self.assertIn("cbpf/__init__.py", {row["target"] for row in forge["files"]})
         self.assertTrue(
             all(
                 row["path"] == "src/" + row["target"]

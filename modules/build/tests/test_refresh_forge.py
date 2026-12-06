@@ -1,14 +1,19 @@
 """Inventory maintenance tests use no network and never change the active pin."""
 
+import copy
 import json
+import tempfile
 import unittest
 from pathlib import Path
 
 from buildctl.refresh_forge import (
     REPO,
+    apply_metadata,
     fixture_paths,
     package_namespace,
+    resolve_snapshot,
     tree_rows,
+    update_metadata,
     verify_snapshot,
 )
 
@@ -54,6 +59,64 @@ class InventoryTests(unittest.TestCase):
         ]:
             with self.assertRaises(ValueError):
                 verify_snapshot(step, revision, listing)
+
+    def test_resolve_snapshot_from_exact_tag(self):
+        sha = "a" * 40
+        row = f"{sha}\trefs/tags/snapshot/step0107\n".encode()
+        self.assertEqual(resolve_snapshot("step0107", row), sha)
+        for listing in (b"", row + row, row.replace(b"step0107", b"step0108")):
+            with self.assertRaises(ValueError):
+                resolve_snapshot("step0107", listing)
+
+    def test_update_metadata_retains_expectations_and_replay(self):
+        root = Path(__file__).resolve().parents[3]
+        manifest = json.loads((root / "runtime/sources.json").read_text())
+        replay = json.loads((root / "runtime/execution-replay.json").read_text())
+        license_status = json.loads((root / "LICENSES/source-status.json").read_text())
+        candidate = copy.deepcopy(manifest["forge"])
+        candidate["commit"] = "b" * 40
+        candidate["step"] = "step9999"
+        rows = {
+            row["path"]: dict(row)
+            for case in replay["cases"]
+            for row in case["files"]
+        }
+        next_manifest, next_replay, next_license = update_metadata(
+            manifest, candidate, replay, license_status, rows
+        )
+        self.assertEqual(next_manifest["stdlib"], manifest["stdlib"])
+        self.assertEqual(next_manifest["forge"], candidate)
+        self.assertEqual(next_replay["commit"], candidate["commit"])
+        self.assertEqual(next_replay["cases"], replay["cases"])
+        self.assertEqual(next_license["forge_dev"]["revision"], candidate["commit"])
+        self.assertFalse(next_license["forge_dev"]["redistribution_approved"])
+        missing = copy.deepcopy(candidate)
+        missing["fixtures"].pop()
+        changed = copy.deepcopy(candidate)
+        next(
+            row for row in changed["fixtures"] if row["target"].endswith(".yml")
+        )["blob"] = "c" * 40
+        duplicate = copy.deepcopy(candidate)
+        duplicate["fixtures"].append(duplicate["fixtures"][0])
+        for bad in (missing, changed, duplicate):
+            with self.assertRaises(ValueError):
+                update_metadata(manifest, bad, replay, license_status, rows)
+        trace = next(path for path in rows if path.endswith(".json"))
+        rows[trace]["blob"] = "c" * 40
+        with self.assertRaises(ValueError):
+            update_metadata(manifest, candidate, replay, license_status, rows)
+
+    def test_apply_metadata_preserves_noop_and_rejects_changed_checkout(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "inventory.json"
+            original = b'{"value":1}\n'
+            path.write_bytes(original)
+            apply_metadata({path: original}, {path: {"value": 1}})
+            self.assertEqual(path.read_bytes(), original)
+            apply_metadata({path: original}, {path: {"value": 2}})
+            self.assertEqual(json.loads(path.read_bytes()), {"value": 2})
+            with self.assertRaises(ValueError):
+                apply_metadata({path: original}, {path: {"value": 3}})
 
     def test_live_inventory_uses_root_relative_paths_and_bound_license(self):
         root = Path(__file__).resolve().parents[3]

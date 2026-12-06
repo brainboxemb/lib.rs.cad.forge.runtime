@@ -144,10 +144,12 @@ For the release-candidate source-consumption smoke gate run `python modules/ci/r
 
 ## Forge source inventory maintenance
 
-The canonical upstream repository is [CBPF](https://github.com/brainboxemb/lib.py.cad.cbpf), formerly Forge DEV. The S107 candidate uses `src/cbpf`, `examples` and `tests`. Historical snapshots retain `src/forge`. The inventory controller identifies the current namespace and requires an explicit snapshot for a namespace transition; `--package forge` and `--package cbpf` are the only supported package choices. Select an exact accepted snapshot tag and full commit, never a moving branch. To review the current source inventory use `python modules/ci/run.py --profile forge-inventory`. For an explicitly selected new snapshot, from the repository root with build dependencies installed:
+The canonical upstream repository is [CBPF](https://github.com/brainboxemb/lib.py.cad.cbpf), formerly Forge DEV. The S107 candidate uses `src/cbpf`, `examples` and `tests`. Historical snapshots retain `src/forge`. The inventory controller identifies the current namespace and requires an explicit snapshot for a namespace transition; `--package forge` and `--package cbpf` are the only supported package choices. Select an accepted snapshot tag; the tool resolves and verifies its full commit, never a moving branch. An explicit revision remains supported. `--apply` prepares only the source, replay and license metadata for review; it does not commit, promote, or release. Changed independent expectations or recorded traces require separate review. Namespace transitions are not automatic. To review the current source inventory use `python modules/ci/run.py --profile forge-inventory`. For an explicitly selected new snapshot, from the repository root with build dependencies installed:
 
 ```sh
-python -m buildctl.refresh_forge --step step0107 --revision dc18a8448bc26abc7b377490ef59a676cc71464c --package cbpf
+python -m buildctl.refresh_forge --step step0107
+# Explicitly prepare a same-namespace update in a clean checkout:
+python -m buildctl.refresh_forge --step step0107 --apply
 ```
 
 The same command works on PowerShell after installing the local packages from requirements-build.txt. The new example arguments are only appropriate when those targets do not already exist. The maintenance action checks the exact tag and produces candidate/review JSON in build; it never replaces runtime/sources.json. Review package/fixture delta, exact pin, UNKNOWN license record and all required runtime/consumer qualification together. Do not fetch a moving dev branch or construct source paths from the step label.
