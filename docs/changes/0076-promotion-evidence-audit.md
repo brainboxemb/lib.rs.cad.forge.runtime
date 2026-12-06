@@ -32,3 +32,9 @@ Two sequential cases were independently confirmed from checkout logs, authentica
 Both had four successful dev jobs and two unexpired artifact metadata records with the same dev SHA. Combined duplicate platform time: 1136 s (18m56s). Report bytes and authorization policy have not been independently checked; these are possible savings, not already achieved or authorized.
 
 The first audit PR run failed sequential document numbering because Change 0075 was not yet on dev. After #163 merged, the branch was reconciled and indexed; run 47655442235 passed 110 Python tests (including six new audit tests), then failed only Ruff formatting. The next candidate corrects that formatting. No change to existing gate behavior.
+
+## Archive-level audit
+
+The existing report archive is sufficient for a read-only integrity check: no new cache or artifact format. Optional `--verify-reports` downloads the exact two dev-run archives through authenticated GitHub API calls, checks their published SHA-256 digests, compares the resolved action sequence and passed statuses against committed ci.yml, checks exact source and Cargo.lock identities, and verifies the archived guest and worker hashes and revision. It never extracts or executes archived code and cannot authorize a merge. Missing or incompatible evidence is rejected.
+
+A live repository permission review returned `protected: false` for both dev and main and no visible rulesets. The branch-protection administration endpoint returned 403. Therefore this diagnostic does not establish a trusted protected-ref chain; **do not activate reuse as a required-check substitute**. Gate policy and protection must be explicitly reviewed. Do not change repository permissions as part of this candidate.

@@ -4,7 +4,10 @@ import argparse
 import json
 import re
 import subprocess
+import zipfile
 from datetime import datetime
+
+from .promotion_reports import MAX_ARCHIVE, expected_inputs, verify_archive
 
 WORKFLOW = ".github/workflows/ci.yml"
 JOBS = {"plan", "verify (ubuntu-latest)", "qualify (windows-latest)", "ci"}
@@ -17,7 +20,7 @@ def require(condition, reason):
         raise ValueError(reason)
 
 
-def audit(fetch, repo, base, head, merge, dev_run, promotion_run):
+def audit(fetch, repo, base, head, merge, dev_run, promotion_run, download=None):
     """Check observable API metadata; the supplied merge SHA is not run-attested."""
     require(re.fullmatch(r"[\w.-]+/[\w.-]+", repo), "invalid repository")
     for sha in (base, head, merge):
@@ -111,7 +114,7 @@ def audit(fetch, repo, base, head, merge, dev_run, promotion_run):
     completed = datetime.fromisoformat(dev["updated_at"])
     started = datetime.fromisoformat(plans[0]["started_at"])
     require(completed <= started, "dev evidence was not ready at promotion planning")
-    return {
+    result = {
         "metadata_candidate": True,
         "tree": tree,
         "dev_run": dev_run,
@@ -120,10 +123,21 @@ def audit(fetch, repo, base, head, merge, dev_run, promotion_run):
         "gate_authorized": False,
         "limitations": [
             "supplied merge SHA is not independently bound to promotion run",
-            "report contents, policy trust and external inputs are not verified",
-            "commit-dependent artifact identity is not verified",
+            "policy trust, protected refs and external inputs are not verified",
+            "dev artifacts are not main-revision artifacts",
         ],
     }
+    if download is None:
+        result["limitations"].append("report contents are not verified")
+    else:
+        expected = expected_inputs(fetch, repo, head)
+        reports = []
+        for artifact in artifacts:
+            require(artifact["size_in_bytes"] <= MAX_ARCHIVE, "archive too large")
+            data = download(f"repos/{repo}/actions/artifacts/{artifact['id']}/zip")
+            reports.append(verify_archive(data, artifact, expected))
+        result["reports"] = reports
+    return result
 
 
 def github_api(path):
@@ -137,6 +151,13 @@ def github_api(path):
     )
 
 
+def github_archive(path):
+    """Read an authenticated existing archive; do not extract it."""
+    return subprocess.check_output(
+        ["gh", "api", "--hostname", "github.com", path], timeout=120
+    )
+
+
 def main():
     """Run a diagnostic only, never modify repository or workflow state."""
     parser = argparse.ArgumentParser(description=__doc__)
@@ -146,15 +167,18 @@ def main():
     parser.add_argument("--merge", required=True)
     parser.add_argument("--dev-run", required=True, type=int)
     parser.add_argument("--promotion-run", required=True, type=int)
-    args = parser.parse_args()
+    parser.add_argument("--verify-reports", action="store_true")
+    args = vars(parser.parse_args())
+    download = github_archive if args.pop("verify_reports") else None
     try:
-        result = audit(github_api, **vars(args))
+        result = audit(github_api, **args, download=download)
     except (
         ValueError,
         KeyError,
         TypeError,
         OSError,
         subprocess.SubprocessError,
+        zipfile.BadZipFile,
     ) as err:
         result = {
             "metadata_candidate": False,
