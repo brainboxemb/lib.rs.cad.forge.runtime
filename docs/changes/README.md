@@ -88,6 +88,8 @@ Runtime-local sequential IDs, independent of GitHub issue/PR and Forge DEV step 
 
 | [0076-promotion-evidence-audit](0076-promotion-evidence-audit.md) | [Issue #90](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/issues/90) | — |
 
+| [0077-cbpf-step0110](0077-cbpf-step0110.md) | [Issue #166](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/issues/166) | — |
+
 ## Legacy work without an individual change file
 
 Before Change 0040, some accepted PRs had only issue, commit, test or log evidence. Do not invent historical change IDs for these or silently assign them to unrelated designs. Their evidence remains in [the historical log](../log.md) and their PRs:
