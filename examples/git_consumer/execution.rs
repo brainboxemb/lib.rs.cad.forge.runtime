@@ -1,6 +1,6 @@
 //! Independent consumer of the public runtime facade; synthetic adapter only.
 use forge_wasmtime_probe::{Runtime,RuntimeConfig,GuestIdentity,RunRequest,CommandHandler,CommandRequest,
-    CallContext,HandlerError,RunStatus,RuntimeEvent,EventKind,RunReport,Value,InitError,TransportLimits,TRANSPORT_ABI};
+    CallContext,HandlerError,RunStatus,RuntimeEvent,EventKind,RunReport,Value,InitError,TransportLimits,PROJECT_ABI};
 use std::{sync::{Arc,Mutex},fs,path::PathBuf,time::Duration};
 
 const GOOD:&str=r#"from cbpf import Box
