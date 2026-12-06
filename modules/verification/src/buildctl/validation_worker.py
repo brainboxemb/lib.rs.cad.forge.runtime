@@ -26,7 +26,7 @@ def prepare_guest() -> tuple[Path, dict]:
     manifest = OUT / "validation-guest.json"
     manifest.unlink(missing_ok=True)
     try:
-        module, _, guest, _ = build_guest()
+        module, _, guest, _ = build_guest(project=True)
         forge = json.loads((ROOT / "runtime/sources.json").read_text(encoding="utf-8"))[
             "forge"
         ]
@@ -143,9 +143,47 @@ def qualify(binary: Path, identity: dict) -> None:
             ("model", good, "model_valid"),
             ("syntax", "x" * 65537, "unavailable"),
         ]
+
+        def bundle(entry, helper=None):
+            modules = (
+                [{"kind": "module", "name": "Helper", "source": helper}]
+                if helper is not None
+                else []
+            )
+            return json.dumps(
+                {
+                    "schema": 1,
+                    "entry": {"path": "entry.py", "source": entry},
+                    "modules": modules,
+                },
+                sort_keys=True,
+                ensure_ascii=False,
+                separators=(",", ":"),
+            )
+
+        project_entry = "from Helper import make\nmodel = make()\n"
+        helper = "from cbpf import Box\ndef make(): return Box(1,2,3)\n"
+        valid_project = bundle(project_entry, helper)
+        projects = [
+            ("syntax", bundle(write, write), "syntax_valid"),
+            ("model", valid_project, "model_valid"),
+            ("syntax", bundle(project_entry, "def broken(\n"), "syntax_invalid"),
+            ("syntax", bundle("def entry_bad(\n", helper), "syntax_invalid"),
+            ("model", bundle(project_entry), "model_invalid"),
+            (
+                "model",
+                bundle(project_entry, helper.replace("Box(1,", "Box(0,")),
+                "model_invalid",
+            ),
+            ("model", valid_project + " ", "unavailable"),
+            ("model", valid_project, "model_valid"),
+        ]
+        requests = [
+            (mode, "source", source, status) for mode, source, status in rows
+        ] + [(mode, "project", project, status) for mode, project, status in projects]
         data = "".join(
-            json.dumps({"request_id": i, "mode": mode, "source": source}) + "\n"
-            for i, (mode, source, _) in enumerate(rows, 1)
+            json.dumps({"request_id": i, "mode": mode, field: source}) + "\n"
+            for i, (mode, field, source, _) in enumerate(requests, 1)
         ).encode("utf-8")
         result = subprocess.run(
             [str(binary)], input=data, capture_output=True, check=True, timeout=240
@@ -153,10 +191,10 @@ def qualify(binary: Path, identity: dict) -> None:
         responses = [json.loads(line) for line in result.stdout.splitlines()]
         if responses[0] != {"schema": 1, "kind": "ready", "identity": identity}:
             raise RuntimeError("Worker identity mismatch")
-        if len(responses) != len(rows) + 1 or marker.exists():
+        if len(responses) != len(requests) + 1 or marker.exists():
             raise RuntimeError("Worker responses or side-effect denial mismatch")
-        for i, (row, (_, _, status)) in enumerate(
-            zip(responses[1:], rows, strict=True), 1
+        for i, (row, (_, _, _, status)) in enumerate(
+            zip(responses[1:], requests, strict=True), 1
         ):
             if (
                 row["schema"] != 1
@@ -178,8 +216,19 @@ def qualify(binary: Path, identity: dict) -> None:
         missing = responses[6]["outcome"]["diagnostics"][0]
         if missing["code"] != "API_SYMBOL_UNAVAILABLE" or missing["line"] != 1:
             raise RuntimeError("Missing symbol diagnostic changed")
+        helper_error = responses[len(rows) + 3]["outcome"]["diagnostics"][0]
+        if (
+            not helper_error["message"].startswith("Helper.py: ")
+            or helper_error["line"] is not None
+            or helper_error["column"] is not None
+        ):
+            raise RuntimeError("Helper diagnostic must not target entry coordinates")
+        entry_error = responses[len(rows) + 4]["outcome"]["diagnostics"][0]
+        if entry_error["line"] != 1 or not entry_error["column"]:
+            raise RuntimeError("Missing project entry syntax location")
         print(
-            f"Validation worker passed {len(rows)} serial source cases, including recovery and no syntax effects"
+            f"Validation worker passed {len(rows)} source and {len(projects)} "
+            "project cases, including recovery and no syntax effects"
         )
 
 
