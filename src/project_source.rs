@@ -127,7 +127,7 @@ fn field<'a>(value:&'a Value,key:&str)->Result<&'a str,ProjectError>{
 fn exact_fields(value:&Value,keys:&[&str])->bool{
     value.as_object().is_some_and(|map|map.len()==keys.len()&&keys.iter().all(|key|map.contains_key(*key)))
 }
-fn valid_name(name:&str)->bool{
+pub(crate) fn valid_name(name:&str)->bool{
     !name.is_empty()&&name.len()<=256&&name.split('.').all(|segment|{
         let mut bytes=segment.bytes();
         bytes.next().is_some_and(|b|b.is_ascii_alphabetic()||b==b'_')&&bytes.all(|b|b.is_ascii_alphanumeric()||b==b'_')
@@ -137,7 +137,7 @@ fn valid_path(path:&str)->bool{
     !path.is_empty()&&path.len()<=1024&&path.ends_with(".py")&&path.split('/').all(|part|
         !part.is_empty()&&part!="."&&part!=".."&&part.bytes().all(|b|b.is_ascii_alphanumeric()||matches!(b,b'_'|b'-'|b'.')))
 }
-fn reserved_roots()->Result<BTreeSet<String>,ProjectError>{
+pub(crate) fn reserved_roots()->Result<BTreeSet<String>,ProjectError>{
     let inventory:Value=serde_json::from_str(INVENTORY).map_err(|_|ProjectError("Invalid frozen inventory"))?;
     let mut roots=BTreeSet::new();
     for group in ["stdlib","forge"]{
