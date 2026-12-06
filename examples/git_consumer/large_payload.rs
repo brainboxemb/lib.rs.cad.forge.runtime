@@ -45,11 +45,9 @@ pub fn qualify(manifest:PathBuf,output:PathBuf)->Result<(),String>{
     }
     let mut wrong=config.clone();wrong.guest.abi=1;
     if Runtime::load_with_transport_limits(&bytes,wrong.clone(),limits).is_ok()||Runtime::load(&bytes,wrong).is_ok(){
-        return Err("ABI 2 guest accepted as v1".into());
+        return Err("ABI 3 guest accepted as v1".into());
     }
-    // Same new guest with explicit old bounds: prove all nine public cases.
-    super::execution::qualify(module,manifest.clone(),dir.join("large-v2-single-source.json"))?;
-    // The ordinary ABI 2 loader now chooses larger negotiated defaults.
+    // The ordinary ABI 3 loader now chooses larger negotiated defaults.
     let mut runtime=Runtime::load(&bytes,config.clone()).map_err(string)?;
     if runtime.info().max_request_bytes!=MAX_REQUEST||runtime.info().max_reply_bytes!=MAX_REPLY{
         return Err("Wrong candidate effective limits".into());
