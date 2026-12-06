@@ -224,14 +224,11 @@ def update_metadata(
             files.append(exact)
         cases.append({**case, "files": files})
     status = license_status["forge_dev"]
-    if (
-        status["revision"] != previous["commit"]
-        or (
-            candidate["commit"] != previous["commit"]
-            and (
-                status["license"] != "UNKNOWN"
-                or status["redistribution_approved"] is not False
-            )
+    if status["revision"] != previous["commit"] or (
+        candidate["commit"] != previous["commit"]
+        and (
+            status["license"] != "UNKNOWN"
+            or status["redistribution_approved"] is not False
         )
     ):
         raise ValueError("Review source licensing before changing its revision")

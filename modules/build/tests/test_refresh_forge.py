@@ -1,16 +1,22 @@
 """Inventory maintenance tests use no network and never change the active pin."""
 
 import copy
+import io
 import json
 import tempfile
 import unittest
+from contextlib import redirect_stdout
 from pathlib import Path
+from unittest.mock import patch
 
+from buildctl import refresh_forge
 from buildctl.refresh_forge import (
     REPO,
     apply_metadata,
     fixture_paths,
+    git,
     package_namespace,
+    record,
     resolve_snapshot,
     tree_rows,
     update_metadata,
@@ -115,6 +121,129 @@ class InventoryTests(unittest.TestCase):
             self.assertEqual(json.loads(path.read_bytes()), {"value": 2})
             with self.assertRaises(ValueError):
                 apply_metadata({path: original}, {path: {"value": 3}})
+
+    def test_update_command_with_two_real_local_git_snapshots(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            upstream, runtime = root / "upstream", root / "runtime-checkout"
+            for repo in (upstream, runtime):
+                repo.mkdir()
+                git(repo, "init", "-q")
+                git(repo, "config", "user.name", "Fixture")
+                git(repo, "config", "user.email", "fixture@example.invalid")
+
+            def put(repo, path, text):
+                target = repo / path
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text(text, encoding="utf-8")
+
+            def snapshot(step):
+                put(upstream, "step.txt", step + "\n")
+                git(upstream, "add", "-A")
+                git(upstream, "commit", "-qm", step)
+                git(upstream, "tag", "snapshot/" + step)
+                return git(upstream, "rev-parse", "HEAD").decode().strip()
+
+            put(
+                upstream,
+                "pyproject.toml",
+                '[project]\nname="cbpf"\nversion="0.1.0"\n',
+            )
+            put(upstream, "src/cbpf/__init__.py", "x = 1\n")
+            put(upstream, "examples/box/model.py", "model = 1\n")
+            put(upstream, "examples/box/expected-ir.yml", "model: 1\n")
+            put(upstream, "examples/box/connector-fixture.json", "[]\n")
+            old = snapshot("step0107")
+            tree = tree_rows(git(upstream, "ls-tree", "-r", "-z", old))
+            source = record(
+                upstream, tree, "src/cbpf/__init__.py", "cbpf/__init__.py"
+            )
+            fixtures = [
+                record(upstream, tree, "examples/" + name, name)
+                for name in ("box/expected-ir.yml", "box/model.py")
+            ]
+            replay = [
+                record(upstream, tree, "examples/box/" + name, name)
+                for name in ("model.py", "connector-fixture.json")
+            ]
+            for row in replay:
+                del row["target"]
+            files = {
+                "runtime/sources.json": {
+                    "schema": 1,
+                    "stdlib": {},
+                    "forge": {
+                        "repo": REPO,
+                        "commit": old,
+                        "step": "step0107",
+                        "package_version": "0.1.0",
+                        "files": [source],
+                        "fixtures": fixtures,
+                    },
+                },
+                "runtime/execution-replay.json": {
+                    "schema": 1,
+                    "repo": REPO,
+                    "commit": old,
+                    "cases": [{"name": "box", "files": replay}],
+                },
+                "LICENSES/source-status.json": {
+                    "forge_dev": {
+                        "revision": old,
+                        "license": "UNKNOWN",
+                        "redistribution_approved": False,
+                    }
+                },
+            }
+            for path, data in files.items():
+                put(runtime, path, json.dumps(data, indent=2) + "\n")
+            git(runtime, "add", "-A")
+            git(runtime, "commit", "-qm", "initial pins")
+            put(upstream, "src/cbpf/future.py", "y = 2\n")
+            put(upstream, "examples/box/model.py", "model = 1  # retained IR\n")
+            new = snapshot("step0108")
+            canonical = f"https://github.com/{REPO}.git"
+
+            def local_git(work, *args):
+                rewritten = [
+                    upstream.as_uri() if arg == canonical else arg for arg in args
+                ]
+                return git(work, *rewritten)
+
+            with (
+                patch.object(refresh_forge, "ROOT", runtime),
+                patch.object(refresh_forge, "git", local_git),
+                redirect_stdout(io.StringIO()),
+            ):
+                with patch("sys.argv", ["refresh", "--step", "step0108", "--apply"]):
+                    refresh_forge.main()
+                actual = {
+                    path: json.loads((runtime / path).read_text(encoding="utf-8"))
+                    for path in files
+                }
+                updated = actual["runtime/sources.json"]["forge"]
+                self.assertEqual(updated["commit"], new)
+                self.assertEqual(
+                    [row["target"] for row in updated["files"]],
+                    ["cbpf/__init__.py", "cbpf/future.py"],
+                )
+                self.assertEqual(updated["fixtures"][0], fixtures[0])
+                self.assertEqual(
+                    actual["runtime/execution-replay.json"]["commit"], new
+                )
+                self.assertEqual(
+                    actual["LICENSES/source-status.json"]["forge_dev"]["revision"], new
+                )
+                git(runtime, "add", *files)
+                git(runtime, "commit", "-qm", "updated pins")
+                before = {path: (runtime / path).read_bytes() for path in files}
+                with patch("sys.argv", ["refresh"]):
+                    refresh_forge.main()
+                with patch("sys.argv", ["refresh", "--step", "step0108", "--apply"]):
+                    refresh_forge.main()
+                self.assertEqual(
+                    {path: (runtime / path).read_bytes() for path in files}, before
+                )
 
     def test_live_inventory_uses_root_relative_paths_and_bound_license(self):
         root = Path(__file__).resolve().parents[3]
