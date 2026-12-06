@@ -13,3 +13,5 @@ Replace step-specific counts with exact case identities while retaining the orig
 Exact tag resolution; coherent metadata update, no-op at existing pin; reject dirty or changed expectations/traces. Retain all fixtures, run fast and actual snapshot inventory check, then targeted regression of changed verification harnesses. Measure ordinary update without hand-editing tests. No release.
 
 Status: implementation in progress; qualification pending.
+
+The first fast review found one formatter-only issue (47651594032); all 100 Python tests passed before Ruff. The next candidate removes snapshot-specific counts from native and WASM qualification, retains all 57 upstream, four local/derived and eight diagnostic identities in a single policy, and validates generated case names against the committed inventory. A resource-canary test still used 69 anonymous placeholder rows; adapt its inputs to the exact names while preserving every original assertion. Inventory checks now automatically compare all three metadata groups with the actual accepted snapshot instead of requiring a human to decode large log payloads. An explicit update remains a local diff, not a release.

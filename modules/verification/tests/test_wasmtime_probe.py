@@ -93,15 +93,11 @@ class WasmtimeProbeTests(unittest.TestCase):
             "expected": {name: "denied" for name in OPERATIONS},
         }
         combined = dict(baseline, capability_cases=[canary])
-        self.assertEqual(
-            expected_cases(combined, True), baseline["cases"] + [canary]
-        )
+        self.assertEqual(expected_cases(combined, True), baseline["cases"] + [canary])
         with self.assertRaises(RuntimeError):
             expected_cases(combined, False)
         with self.assertRaises(RuntimeError):
-            expected_cases(
-                dict(combined, cases=baseline["cases"][:-1]), True
-            )
+            expected_cases(dict(combined, cases=baseline["cases"][:-1]), True)
         substituted = [*baseline["cases"][:-1], baseline["cases"][0]]
         with self.assertRaises(RuntimeError):
             expected_cases(dict(combined, cases=substituted), True)

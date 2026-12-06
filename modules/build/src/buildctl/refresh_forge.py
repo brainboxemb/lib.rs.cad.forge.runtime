@@ -40,8 +40,8 @@ def main() -> None:
     previous = json.loads(before)["forge"]
     if previous["repo"] != REPO or (args.revision and not args.step):
         raise ValueError("Specify a snapshot step, optionally with its exact revision")
-    if args.apply and not args.step:
-        raise ValueError("Applying requires an explicit accepted snapshot step")
+    if (args.apply or args.add_case) and not args.step:
+        raise ValueError("Applying or adding cases requires an explicit snapshot step")
     replay_path = ROOT / "runtime/execution-replay.json"
     license_path = ROOT / "LICENSES/source-status.json"
     replay_before = replay_path.read_bytes()
@@ -74,7 +74,7 @@ def main() -> None:
     targets = fixture_paths(previous, args.add_case)
     replay_paths = (
         [row["path"] for case in replay["cases"] for row in case["files"]]
-        if args.apply
+        if args.apply or not args.step
         else []
     )
     with tempfile.TemporaryDirectory(prefix="forge-inventory-") as directory:
@@ -116,13 +116,35 @@ def main() -> None:
             "fixtures": fixtures,
         }
         result = json.dumps(candidate, indent=2) + "\n"
+        review_status = "candidate_only"
+        if args.apply or not args.step:
+            replay_rows = {
+                path: record(source, tree, path, path) for path in replay_paths
+            }
+            updated = update_metadata(
+                json.loads(before), candidate, replay, license_status, replay_rows
+            )
+            if args.apply:
+                apply_metadata(originals, dict(zip(originals, updated, strict=True)))
+                review_status = "prepared_update"
+                print("CBPF_UPDATE_PREPARED: inspect the Git diff before qualifying")
+            else:
+                if any(
+                    json.loads(data) != value
+                    for data, value in zip(originals.values(), updated, strict=True)
+                ):
+                    raise ValueError(
+                        "Current inventory differs from the accepted snapshot"
+                    )
+                review_status = "verified_current"
+                print(f"CBPF_INVENTORY_VERIFIED: {step} {revision}")
         output = ROOT / "build"
         output.mkdir(exist_ok=True)
         (output / "forge-inventory-candidate.json").write_text(result, encoding="utf-8")
         (output / "forge-inventory-review.json").write_text(
             json.dumps(
                 {
-                    "result": "candidate_only",
+                    "result": review_status,
                     "source": revision,
                     "tag": tag,
                     "source_files": len(files),
@@ -147,20 +169,12 @@ def main() -> None:
             ),
             encoding="utf-8",
         )
-        if args.apply:
-            replay_rows = {
-                path: record(source, tree, path, path) for path in replay_paths
-            }
-            updated = update_metadata(
-                json.loads(before), candidate, replay, license_status, replay_rows
-            )
-            apply_metadata(originals, dict(zip(originals, updated, strict=True)))
-            print("CBPF_UPDATE_PREPARED: inspect the Git diff before qualifying")
-        encoded = base64.b64encode(result.encode()).decode("ascii")
-        print("FORGE_INVENTORY_BASE64_BEGIN")
-        for i in range(0, len(encoded), 120):
-            print(encoded[i : i + 120])
-        print("FORGE_INVENTORY_BASE64_END", flush=True)
+        if args.step and not args.apply:
+            encoded = base64.b64encode(result.encode()).decode("ascii")
+            print("FORGE_INVENTORY_BASE64_BEGIN")
+            for i in range(0, len(encoded), 120):
+                print(encoded[i : i + 120])
+            print("FORGE_INVENTORY_BASE64_END", flush=True)
     if not args.apply and any(
         path.read_bytes() != data for path, data in originals.items()
     ):
@@ -215,8 +229,13 @@ def update_metadata(
     status = license_status["forge_dev"]
     if (
         status["revision"] != previous["commit"]
-        or status["license"] != "UNKNOWN"
-        or status["redistribution_approved"] is not False
+        or (
+            candidate["commit"] != previous["commit"]
+            and (
+                status["license"] != "UNKNOWN"
+                or status["redistribution_approved"] is not False
+            )
+        )
     ):
         raise ValueError("Review source licensing before changing its revision")
     return (

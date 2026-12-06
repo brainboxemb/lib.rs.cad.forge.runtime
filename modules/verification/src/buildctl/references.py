@@ -145,9 +145,7 @@ def reference_names(root: Path) -> list[str]:
     if len(set(targets)) != len(targets):
         raise ValueError("Duplicate reference target")
     names = {
-        path.removesuffix("/model.py")
-        for path in targets
-        if path.endswith("/model.py")
+        path.removesuffix("/model.py") for path in targets if path.endswith("/model.py")
     }
     if not set(policy["required_models"]) <= names:
         raise ValueError("Missing retained model reference")
