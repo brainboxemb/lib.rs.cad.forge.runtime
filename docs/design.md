@@ -3,11 +3,11 @@
 Status: Change 0064 supersedes the earlier CAD-specific policy direction. [Consumer API](api.md) and [observability](observability.md) are the implementation contract; legacy compatibility remains until consumer migration. No production authorization. Detailed design and source audit: [Change 0039](changes/0039-generic-wasm-runtime-architecture.md).
 
 ## Purpose
-Run one pinned Forge DEV modeling implementation through embedded RustPython. The runtime is not a CAD kernel. Forge owns Python modeling semantics and backend translation; CAD geometry remains in the external CAD engine.
+Run one pinned CBPF modeling implementation (historical Forge DEV snapshot) through embedded RustPython. The runtime is not a CAD kernel. Forge owns Python modeling semantics and backend translation; CAD geometry remains in the external CAD engine.
 
 ```text
 ForgeScript (human or Assistant)
-  -> RustPython + frozen Forge DEV
+  -> RustPython + frozen CBPF/Forge snapshot
   -> Forge IR
   -> Forge backend / EmbeddedConnector
   -> bounded named host command

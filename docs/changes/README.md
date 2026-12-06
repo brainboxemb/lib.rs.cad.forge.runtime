@@ -80,6 +80,8 @@ Runtime-local sequential IDs, independent of GitHub issue/PR and Forge DEV step 
 
 | [0072-python-modules](0072-python-modules.md) | [Issue #151](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/issues/151); [PR #152](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/pull/152) | — |
 
+| [0073-cbpf-identity](0073-cbpf-identity.md) | [Issue #156](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/issues/156) | — |
+
 ## Legacy work without an individual change file
 
 Before Change 0040, some accepted PRs had only issue, commit, test or log evidence. Do not invent historical change IDs for these or silently assign them to unrelated designs. Their evidence remains in [the historical log](../log.md) and their PRs:

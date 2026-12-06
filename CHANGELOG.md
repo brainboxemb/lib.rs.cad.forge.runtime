@@ -5,6 +5,7 @@ All notable changes to the shared Forge runtime are recorded here. No published 
 ## [Unreleased]
 
 ### Documentation
+- Use the renamed CBPF upstream repository for immutable source and replay retrieval; retain the exact Step0103 `forge` package bytes, consumer pins and redistribution restriction (#156).
 - Establish a numbered change index, separate agent handoff, roadmap, design and developer manual (#83).
 - Add MIT licensing for project-owned source; retain pinned RustPython and PSF notices. Upstream Forge rights and release packaging audit remain separate.
 - Add reproducible source/lock inventory and target/feature dependency license review reports (#83).
