@@ -12,7 +12,6 @@ pub(crate) const TIMEOUT:Duration=Duration::from_secs(15);
 pub(crate) const EXPORTS:[&str;4]=["forge_fixed_fixture","forge_fixed_result_len","forge_fixed_result_ptr","memory"];
 pub(crate) const SOURCE_EXPORTS:[&str;5]=["forge_fixed_result_len","forge_fixed_result_ptr","forge_source_prepare","forge_source_run","memory"];
 pub(crate) const MAX_SOURCE:usize=64*1024;
-const TRANSPORT_EXPORTS:[&str;6]=["forge_fixed_result_len","forge_fixed_result_ptr","forge_source_prepare","forge_source_run","forge_transport_configure","memory"];
 const PROJECT_EXPORTS:[&str;8]=["forge_fixed_result_len","forge_fixed_result_ptr","forge_project_prepare","forge_project_run","forge_source_prepare","forge_source_run","forge_transport_configure","memory"];
 
 
@@ -111,9 +110,9 @@ pub fn check_import(module:&Module)->Result<(),String>{
 
 
 #[derive(Clone,Copy,PartialEq,Eq)]
-enum GuestMode{Fixed,Source,Transport,Project}
+enum GuestMode{Fixed,Source,Project}
 impl GuestMode{
-    fn transport(self)->bool{matches!(self,Self::Transport|Self::Project)}
+    fn transport(self)->bool{self==Self::Project}
     fn source(self)->bool{self!=Self::Fixed}
 }
 pub(crate) struct PythonHost{engine:Engine,module:Module,mode:GuestMode}
@@ -130,9 +129,6 @@ pub struct Execution<P,T>{
 impl PythonHost{
     pub(crate) fn new(bytes:&[u8],source_input:bool)->Result<Self,String>{
         Self::new_with_mode(bytes,if source_input{GuestMode::Source}else{GuestMode::Fixed})
-    }
-    pub(crate) fn new_transport(bytes:&[u8])->Result<Self,String>{
-        Self::new_with_mode(bytes,GuestMode::Transport)
     }
     pub(crate) fn new_project(bytes:&[u8])->Result<Self,String>{
         Self::new_with_mode(bytes,GuestMode::Project)
@@ -161,7 +157,7 @@ impl PythonHost{
             names.push(name.to_owned());
         }
         names.sort();
-        let expected:&[&str]=match mode{GuestMode::Fixed=>&EXPORTS,GuestMode::Source=>&SOURCE_EXPORTS,GuestMode::Transport=>&TRANSPORT_EXPORTS,GuestMode::Project=>&PROJECT_EXPORTS};
+        let expected:&[&str]=match mode{GuestMode::Fixed=>&EXPORTS,GuestMode::Source=>&SOURCE_EXPORTS,GuestMode::Project=>&PROJECT_EXPORTS};
         if names!=expected{return Err("Incomplete Python export inventory".into());}
         Ok(Self{engine,module,mode})
     }
