@@ -52,3 +52,6 @@ pub fn checkpoint(path:&std::path::Path,evidence:&serde_json::Value)->Result<(),
 
 #[path="../../../src/project_source.rs"]
 pub mod project_source;
+
+#[cfg(feature="project-preprocessor")]
+pub mod project_preprocessor;
