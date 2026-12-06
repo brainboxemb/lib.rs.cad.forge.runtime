@@ -164,13 +164,21 @@ fn project_lifecycle_and_exact_catalog_ir() {
     // Runtime helper location remains a separately tracked upstream diagnostic.
     println!("Helper runtime diagnostic: {result}");
     let fixture:Value=serde_json::from_slice(&fs::read(std::env::var("FORGE_PROJECT_CATALOG_INPUT").unwrap()).unwrap()).unwrap();
-    let catalog=ProjectSource::new("basic.py".into(),fixture["entry"].as_str().unwrap().into(),
-        vec![module("HubPanel",fixture["helper"].as_str().unwrap())]).unwrap();
-    let syntax=v2.check_project_syntax(&catalog).unwrap().result;
-    assert_eq!(syntax["ok"],true);
-    assert_eq!(syntax["files_checked"],2);
-    let actual=v2.evaluate_project_ir(&catalog).unwrap();
-    assert_eq!(actual.result["ok"],true,"{}",actual.result);
-    assert_eq!(actual.result["ir"],fixture["expected_ir"],"Actual catalog Basic IR differs from exact CPython source");
-    println!("Exact catalog HUB75 Basic IR: {} source bytes, {} wire bytes, {} fuel, {} ms",catalog.source_bytes(),catalog.encode().len(),actual.fuel_used,actual.milliseconds);
+    let cases=fixture["cases"].as_array().unwrap();
+    assert_eq!(cases.iter().map(|case|case["name"].as_str().unwrap()).collect::<Vec<_>>(),
+        ["hub75-basic","wood-leddisplay-v1","wood-leddisplay-v2"]);
+    for (case,source_bytes) in cases.iter().zip([8242,23941,28059]) {
+        let name=case["name"].as_str().unwrap();
+        let modules=case["modules"].as_array().unwrap();
+        let catalog=ProjectSource::new(case["entry_path"].as_str().unwrap().into(),case["entry"].as_str().unwrap().into(),
+            modules.iter().map(|m|module(m["name"].as_str().unwrap(),m["source"].as_str().unwrap())).collect()).unwrap();
+        assert_eq!(catalog.source_bytes(),source_bytes,"{name}");
+        let syntax=v2.check_project_syntax(&catalog).unwrap().result;
+        assert_eq!(syntax["ok"],true,"{name}: {syntax}");
+        assert_eq!(syntax["files_checked"],modules.len()+1,"{name}");
+        let actual=v2.evaluate_project_ir(&catalog).unwrap();
+        assert_eq!(actual.result["ok"],true,"{name}: {}",actual.result);
+        assert_eq!(actual.result["ir"],case["expected_ir"],"{name}: actual catalog IR differs from exact CPython source");
+        println!("Exact catalog {name} IR: {} source bytes, {} wire bytes, {} fuel, {} ms",catalog.source_bytes(),catalog.encode().len(),actual.fuel_used,actual.milliseconds);
+    }
 }
