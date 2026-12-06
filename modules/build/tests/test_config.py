@@ -32,6 +32,27 @@ class ConfigurationTests(unittest.TestCase):
         self.assertEqual(select(config, "fast")["matrix"], [])
         self.assertEqual(select(config, "runtime")["platforms"], ["linux"])
 
+    def test_cbpf_update_combines_required_actions_without_transport_stress(self):
+        plan = select(load(Path("build.yml")), "cbpf-update")
+        self.assertEqual(plan["matrix"], [])
+        self.assertEqual(
+            set(plan["actions"]),
+            {
+                "validate",
+                "python-style",
+                "forge-inventory",
+                "dependencies",
+                "unit",
+                "prepare-forge",
+                "references",
+                "runtime",
+                "wasmtime-source-input-build",
+                "validation-guest-build",
+                "execution-guest-build",
+                "execution-replay-build",
+            },
+        )
+
     def test_reject_cycle_and_unknown(self):
         with self.assertRaises(ValueError):
             resolve({"a": {"needs": ["a"]}}, ["a"])

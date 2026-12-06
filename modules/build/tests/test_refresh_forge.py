@@ -155,9 +155,7 @@ class InventoryTests(unittest.TestCase):
             put(upstream, "examples/box/connector-fixture.json", "[]\n")
             old = snapshot("step0107")
             tree = tree_rows(git(upstream, "ls-tree", "-r", "-z", old))
-            source = record(
-                upstream, tree, "src/cbpf/__init__.py", "cbpf/__init__.py"
-            )
+            source = record(upstream, tree, "src/cbpf/__init__.py", "cbpf/__init__.py")
             fixtures = [
                 record(upstream, tree, "examples/" + name, name)
                 for name in ("box/expected-ir.yml", "box/model.py")
@@ -228,9 +226,7 @@ class InventoryTests(unittest.TestCase):
                     ["cbpf/__init__.py", "cbpf/future.py"],
                 )
                 self.assertEqual(updated["fixtures"][0], fixtures[0])
-                self.assertEqual(
-                    actual["runtime/execution-replay.json"]["commit"], new
-                )
+                self.assertEqual(actual["runtime/execution-replay.json"]["commit"], new)
                 self.assertEqual(
                     actual["LICENSES/source-status.json"]["forge_dev"]["revision"], new
                 )
