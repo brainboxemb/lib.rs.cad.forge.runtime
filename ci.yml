@@ -141,6 +141,7 @@ profiles:
   wasmtime-staged-abi: {actions: [wasmtime-staged-abi-build], platforms: [linux], cache: wasmtime-probe}
   wasmtime-staged-python: {actions: [wasmtime-staged-python-build], platforms: [linux], cache: wasmtime-probe}
   wasmtime-staged-combined: {actions: [wasmtime-staged-python-build, wasmtime-staged-source-build], platforms: [linux], cache: wasmtime-probe}
+  wasmtime-staged-cross: {actions: [wasmtime-staged-python-build, wasmtime-staged-source-build], platforms: [linux, windows], secondary_profile: wasmtime-staged-combined, cache: wasmtime-probe}
   wasmtime-staged-source: {actions: [wasmtime-staged-source-build], platforms: [linux], cache: wasmtime-probe}
   wasmtime-source-input: {actions: [wasmtime-source-input-build], platforms: [linux], cache: wasmtime-probe}
   wasmtime-qualify: {actions: [wasmtime-resource-build, wasmtime-source-input-build, wasmtime-staged-python-build, wasmtime-staged-source-build], platforms: [linux], cache: wasmtime-probe}

@@ -1,0 +1,5 @@
+# Change 0082 — Retained staged guest qualification on Windows
+
+Refs #176 and Remote #247/#273. The existing staged Python and dynamic source qualification controllers use suffixless host executable paths and later hash those paths. Windows Cargo outputs .exe. Select the actual platform executable in both existing controllers, retain the exact proof checks, guest/host digests, lock and CBPF snapshot. Use a cross-platform profile with the existing combined staged actions. This is a tooling portability correction, not a new execution route or change in Runtime ABI. Qualify both platforms before promotion.
+
+Exact head `1a03307229e5bc07692e5cae4a45e062847587d2` passed both platforms in [47705701876](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47705701876): retained 25 WAT / 9 fixed Python and complete dynamic named, parameter and hole regression evidence. Remote Windows run 47704636853 confirmed the original suffixless `staged-abi` FileNotFoundError; Linux passed. No source/lock or ABI change. Restore fast; promote qualified DEV through normal MAIN gate.

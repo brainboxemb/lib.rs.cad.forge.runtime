@@ -205,7 +205,8 @@ def main() -> None:
             check=True,
             timeout=300,
         )
-        binary = HOST_TARGET / "host/staged-source"
+        suffix = ".exe" if os.name == "nt" else ""
+        binary = HOST_TARGET / "host" / f"staged-source{suffix}"
         subprocess.run([str(binary), str(module), str(report)], check=True, timeout=180)
         proof = json.loads(report.read_text())
         rows = proof["cases"]
