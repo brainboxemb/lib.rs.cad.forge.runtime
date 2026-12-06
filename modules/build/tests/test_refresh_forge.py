@@ -4,7 +4,7 @@ import json
 import unittest
 from pathlib import Path
 
-from buildctl.refresh_forge import fixture_paths, tree_rows, verify_snapshot
+from buildctl.refresh_forge import REPO, fixture_paths, tree_rows, verify_snapshot
 
 
 class InventoryTests(unittest.TestCase):
@@ -52,6 +52,11 @@ class InventoryTests(unittest.TestCase):
     def test_live_inventory_uses_root_relative_paths_and_bound_license(self):
         root = Path(__file__).resolve().parents[3]
         forge = json.loads((root / "runtime/sources.json").read_text())["forge"]
+        replay = json.loads((root / "runtime/execution-replay.json").read_text())
+        self.assertEqual(REPO, "brainboxemb/lib.py.cad.cbpf")
+        self.assertEqual(forge["repo"], REPO)
+        self.assertEqual(replay["repo"], REPO)
+        self.assertEqual(replay["commit"], forge["commit"])
         self.assertTrue(
             all(row["path"] == "src/" + row["target"] for row in forge["files"])
         )

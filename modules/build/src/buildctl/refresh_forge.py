@@ -16,7 +16,7 @@ from pathlib import Path, PurePosixPath
 from .sources import git_blob
 
 ROOT = Path(__file__).resolve().parents[4]
-REPO = "brainboxemb/lib.py.cad.forge.DEV"
+REPO = "brainboxemb/lib.py.cad.cbpf"
 
 
 def main() -> None:
