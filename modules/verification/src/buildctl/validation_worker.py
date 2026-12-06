@@ -143,6 +143,7 @@ def qualify(binary: Path, identity: dict) -> None:
             ("model", good, "model_valid"),
             ("syntax", "x" * 65537, "unavailable"),
         ]
+
         def bundle(entry, helper=None):
             modules = (
                 [{"kind": "module", "name": "Helper", "source": helper}]
@@ -179,9 +180,7 @@ def qualify(binary: Path, identity: dict) -> None:
         ]
         requests = [
             (mode, "source", source, status) for mode, source, status in rows
-        ] + [
-            (mode, "project", project, status) for mode, project, status in projects
-        ]
+        ] + [(mode, "project", project, status) for mode, project, status in projects]
         data = "".join(
             json.dumps({"request_id": i, "mode": mode, field: source}) + "\n"
             for i, (mode, field, source, _) in enumerate(requests, 1)
