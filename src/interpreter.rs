@@ -129,7 +129,7 @@ mod tests {
 import encodings
 import ast, json, math, contextlib, contextvars, dataclasses, enum, typing
 from _io import BytesIO, StringIO
-from forge import Box, Sketch, Component
+from cbpf import Box, Sketch, Component
 from fnmatch import fnmatchcase
 assert fnmatchcase('Edge12', 'Edge*')
 assert not fnmatchcase('edge12', 'Edge*')
@@ -166,7 +166,7 @@ result = json.dumps({"ok":True})
 
     #[test]
     fn frozen_forge_and_log() {
-        let value = test_compile("from forge import Box\nprint('café')\nwidth_mm=20\nmodel=Box(width_mm,10,5)\n");
+        let value = test_compile("from cbpf import Box\nprint('café')\nwidth_mm=20\nmodel=Box(width_mm,10,5)\n");
         assert_eq!(value["ok"], true, "{value}");
         assert!(value["log"]["text"].as_str().unwrap().contains("café"));
         assert!(value["ir"]["parameters"].as_array().unwrap().iter().any(|p| p["name"] == "width_mm"));
@@ -203,7 +203,7 @@ result = json.dumps({"ok":True})
                     }
                 }
             }
-            let request = Request {source:"from forge import Box\nmodel = Box(60,40,10)\n",filename:"document://test/model.py"};
+            let request = Request {source:"from cbpf import Box\nmodel = Box(60,40,10)\n",filename:"document://test/model.py"};
             let peer = Rc::new(Peer {deny:false,calls:RefCell::new(Vec::new())});
             let result = execute(&request, peer.clone()).unwrap();
             assert_eq!(result["ok"], true, "{result}");
@@ -289,11 +289,11 @@ result = json.dumps({"ok":True})
     #[test]
     fn strict_diagnostics() {
         let cases = [
-            ("from forge import Box\nmodel = Box(\n", "MODEL_SYNTAX_ERROR", 2),
-            ("from forge import MissingSymbol\n", "API_SYMBOL_UNAVAILABLE", 1),
+            ("from cbpf import Box\nmodel = Box(\n", "MODEL_SYNTAX_ERROR", 2),
+            ("from cbpf import MissingSymbol\n", "API_SYMBOL_UNAVAILABLE", 1),
             ("raise RuntimeError('failed')\n", "MODEL_EXECUTION_ERROR", 1),
-            ("from forge import Box\nmodel = Box(0,2,3)\n", "INVALID_DIMENSION", 2),
-            ("from forge import Box\nwidth_mm=60\nwidth_mm=40\nmodel=Box(width_mm,40,10)\n", "PARAMETER_REASSIGNMENT", 3),
+            ("from cbpf import Box\nmodel = Box(0,2,3)\n", "INVALID_DIMENSION", 2),
+            ("from cbpf import Box\nwidth_mm=60\nwidth_mm=40\nmodel=Box(width_mm,40,10)\n", "PARAMETER_REASSIGNMENT", 3),
         ];
         let mut failures = Vec::new();
         for (source, code, line) in cases {

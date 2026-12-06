@@ -324,7 +324,7 @@ impl Runtime{
     /// Backend-neutral probe of the actual Python/Forge source guest and named
     /// callback. An intentional final diagnostic marker avoids creating CAD.
     pub fn probe<E:EventSink>(&mut self,sink:E)->ProbeReport{
-        const SOURCE:&str="import forge\nimport json\nfrom _forge_host import call\nassert json.loads(call('runtime.probe','{\"echo\":[1,true,null]}')) == [1,True,None]\nraise RuntimeError('FORGE_RUNTIME_PROBE_COMPLETE')\n";
+        const SOURCE:&str="import cbpf\nimport json\nfrom _forge_host import call\nassert json.loads(call('runtime.probe','{\"echo\":[1,true,null]}')) == [1,True,None]\nraise RuntimeError('FORGE_RUNTIME_PROBE_COMPLETE')\n";
         let started=Instant::now();
         let sink=Arc::new(Mutex::new(sink));
         let denial=self.run(RunRequest{source:SOURCE,correlation_id:Some("probe-denial")},ProbePeer{deny:true},SharedSink(sink.clone()));

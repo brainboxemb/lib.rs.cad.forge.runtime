@@ -41,12 +41,12 @@ def prepare(root: Path) -> None:
         with ThreadPoolExecutor(max_workers=8) as pool:
             list(pool.map(lambda item: materialize(*item), items))
         # Never put the RustPython stdlib or compatibility patches on CPython's path.
-        reference = work / "original-forge"
-        shutil.copytree(root / config["destination"] / "forge", reference / "forge")
+        reference = work / "original-cbpf"
+        shutil.copytree(root / config["destination"] / "cbpf", reference / "cbpf")
         records = []
         models = sorted(fixtures.glob("*/model.py"))
         if len(models) != 57 or len(items) != 113:
-            raise ValueError("Incomplete Step0103 frozen fixture set")
+            raise ValueError("Incomplete Step0107 frozen fixture set")
         # These three additional references are explicitly derived/local, not
         # committed upstream expected IR. Retain the exact chamfer source too.
         enum_source = (fixtures / "component_enum_chamfer/model.py").read_text(
@@ -81,7 +81,7 @@ def prepare(root: Path) -> None:
         models.append(path)
         models.sort()
         if len(models) != 61:
-            raise ValueError("Incomplete Step0103 reference cases")
+            raise ValueError("Incomplete Step0107 reference cases")
         for model in models:
             observed = _compile(reference, model)
             if model.parent.name == "bolted_flange":
@@ -261,7 +261,7 @@ def _compile(reference: Path, model: Path) -> dict:
 import json, sys
 from pathlib import Path
 sys.path.insert(0, sys.argv[1])
-from forge.forge import Forge
+from cbpf.forge import Forge
 
 path = Path(sys.argv[2])
 def check(model):

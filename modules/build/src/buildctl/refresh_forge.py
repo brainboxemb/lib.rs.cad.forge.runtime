@@ -24,6 +24,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--step", help="Accepted snapshot label, e.g. step0084")
     parser.add_argument("--revision", help="Full commit SHA of that snapshot")
+    parser.add_argument("--package", choices=("forge", "cbpf"))
     parser.add_argument(
         "--add-case",
         action="append",
@@ -38,6 +39,9 @@ def main() -> None:
         raise ValueError(
             "Specify both step and revision, or neither to review current pin"
         )
+    package = args.package or package_namespace(previous)
+    if args.package and not args.step and package != package_namespace(previous):
+        raise ValueError("A package transition requires an explicit snapshot")
     step = args.step or previous["step"]
     revision = args.revision or previous["commit"]
     if not re.fullmatch(r"step[0-9]{4}", step) or not re.fullmatch(
@@ -52,7 +56,7 @@ def main() -> None:
         source = Path(directory)
         prefix = "src/"
         package_path = "pyproject.toml"
-        wanted = [prefix + "forge", package_path, "step.txt"] + sorted(
+        wanted = [prefix + package, package_path, "step.txt"] + sorted(
             set(targets.values())
         )
         tree = checkout(source, revision, wanted)
@@ -63,10 +67,13 @@ def main() -> None:
         elif int(step.removeprefix("step")) >= 83:
             raise ValueError("Missing root step marker")
         record(source, tree, package_path, package_path)
-        version = tomllib.loads((source / package_path).read_text(encoding="utf-8"))[
+        project = tomllib.loads((source / package_path).read_text(encoding="utf-8"))[
             "project"
-        ]["version"]
-        paths = sorted(p for p in tree if p.startswith(prefix + "forge/"))
+        ]
+        if project["name"] != {"forge": "forge-dev", "cbpf": "cbpf"}[package]:
+            raise ValueError("Package namespace does not match project metadata")
+        version = project["version"]
+        paths = sorted(p for p in tree if p.startswith(prefix + package + "/"))
         if not paths or any(not p.endswith(".py") for p in paths):
             raise ValueError("Review new non-Python package resources before freezing")
         files = [record(source, tree, p, p.removeprefix(prefix)) for p in paths]
@@ -122,6 +129,14 @@ def main() -> None:
         print("FORGE_INVENTORY_BASE64_END", flush=True)
     if current.read_bytes() != before:
         raise ValueError("Candidate generation changed the active inventory")
+
+
+def package_namespace(inventory: dict) -> str:
+    """Identify the single supported import namespace from verified source targets."""
+    packages = {row["target"].split("/", 1)[0] for row in inventory["files"]}
+    if packages not in ({"forge"}, {"cbpf"}):
+        raise ValueError("Expected exactly one supported source package")
+    return packages.pop()
 
 
 def fixture_paths(previous: dict, new_cases: list[str]) -> dict[str, str]:

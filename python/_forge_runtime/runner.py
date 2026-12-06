@@ -20,15 +20,15 @@ def run(source, filename, execute_model):
 
 
 def _model(source, filename, execute_model):
-    from forge import ForgeError
-    from forge.forge import Forge
+    from cbpf import ForgeError
+    from cbpf.forge import Forge
 
     forge = Forge()
     try:
         model = forge.load_model(source, filename=filename)
         if not execute_model:
             return {"ok": True, "ir": model.to_dict()}
-        from forge.backend.solidcraft import EmbeddedConnector, SolidCraftBackend
+        from cbpf.backend.solidcraft import EmbeddedConnector, SolidCraftBackend
         from _forge_host import call
         backend = SolidCraftBackend(connector=EmbeddedConnector(call))
         forge.configure_backend(backend)

@@ -12,13 +12,13 @@ def cases(root: Path) -> list[dict]:
     for name, source, code, line in (
         (
             "syntax_unclosed",
-            "from forge import Box\nmodel = Box(\n",
+            "from cbpf import Box\nmodel = Box(\n",
             "MODEL_SYNTAX_ERROR",
             2,
         ),
         (
             "missing_symbol",
-            "from forge import MissingSymbol\n",
+            "from cbpf import MissingSymbol\n",
             "API_SYMBOL_UNAVAILABLE",
             1,
         ),
@@ -30,13 +30,13 @@ def cases(root: Path) -> list[dict]:
         ),
         (
             "invalid_dimension",
-            "from forge import Box\nmodel = Box(0,2,3)\n",
+            "from cbpf import Box\nmodel = Box(0,2,3)\n",
             "INVALID_DIMENSION",
             2,
         ),
         (
             "parameter_reassignment",
-            "from forge import Box\nwidth_mm=60\nwidth_mm=40\nmodel=Box(width_mm,40,10)\n",
+            "from cbpf import Box\nwidth_mm=60\nwidth_mm=40\nmodel=Box(width_mm,40,10)\n",
             "PARAMETER_REASSIGNMENT",
             3,
         ),
@@ -73,7 +73,7 @@ def cases(root: Path) -> list[dict]:
         {
             "name": "unicode_output",
             "kind": "unicode",
-            "source": "from forge import Box\nprint('café — 日本語 🧪')\nwidth_mm=20\nmodel=Box(width_mm,10,5)\n",
+            "source": "from cbpf import Box\nprint('café — 日本語 🧪')\nwidth_mm=20\nmodel=Box(width_mm,10,5)\n",
             "expected": {"log": "café — 日本語 🧪", "parameter": "width_mm"},
         }
     )
@@ -81,7 +81,7 @@ def cases(root: Path) -> list[dict]:
         {
             "name": "bounded_output",
             "kind": "output",
-            "source": "from forge import Box\nprint('x' * 17000)\nmodel=Box(20,10,5)\n",
+            "source": "from cbpf import Box\nprint('x' * 17000)\nmodel=Box(20,10,5)\n",
             "expected": {"length": 16384, "truncated": True},
         }
     )

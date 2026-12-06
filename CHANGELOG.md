@@ -11,6 +11,7 @@ All notable changes to the shared Forge runtime are recorded here. No published 
 - Add reproducible source/lock inventory and target/feature dependency license review reports (#83).
 
 ### Added
+- S107 CBPF candidate: embed the renamed `cbpf` package from the exact first stable snapshot; migrate Runtime-owned source imports and retain every independent IR expectation and recorded connector trace. Existing immutable S103 pins remain unchanged (#158).
 - Negotiated execution ABI 2 with configurable complete JSON transport, default 256 KiB request / 4 MiB reply, reusable guest buffer and separate matching artifact build. ABI 1 defaults and old request opt-in retained (#137).
 - Add effective transport limits, untrusted declared callback lengths and fixed rejection categories to existing metadata events without changing counters or authorization (#131).
 - Explicit request-size opt-in for the public execution facade, retaining the 4 KiB default and legacy cap, with unchanged reply/other quotas (#127). No release or consumer pin change.

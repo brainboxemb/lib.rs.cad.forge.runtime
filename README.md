@@ -2,7 +2,7 @@
 
 Shared RustPython runtime for CBPF (CAD-Bridge Python Forge, formerly Forge DEV), Forge CAD Remote and the SolidCraft plugin. The library owns interpreter, frozen Python sources, diagnostics and the generic command boundary; consumer adapters own CAD sessions and permissions.
 
-This repository contains an experimental native and WASM foundation. Native is trusted-only; generic WASM CAD execution and current plugin migration are not production-qualified. No production release exists. The upstream library is now [CBPF](https://github.com/brainboxemb/lib.py.cad.cbpf). The exact frozen Step0103 source revision is unchanged and still uses the historical `forge` Python package. Current CBPF snapshots use `cbpf`; migrating that package is a separate qualification, not an automatic alias. See [runtime/sources.json](runtime/sources.json).
+This repository contains an experimental native and WASM foundation. Native is trusted-only; generic WASM CAD execution and current plugin migration are not production-qualified. No production release exists. The upstream library is now [CBPF](https://github.com/brainboxemb/lib.py.cad.cbpf). This development candidate freezes the first stable CBPF S107 snapshot and uses `from cbpf import ...`. The historical `forge` namespace remains available only through the earlier immutable Runtime revisions; no silent import alias is installed. Runtime S107 qualification is tracked in #158. See [runtime/sources.json](runtime/sources.json).
 
 ## Getting started
 
