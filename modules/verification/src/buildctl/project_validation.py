@@ -105,6 +105,9 @@ def main(*, execution: bool = False) -> None:
                 FORGE_PROJECT_EXECUTION_GUEST=str(execution_guest.resolve()),
                 FORGE_EXECUTION_GUEST_DIR=str(execution_guest.parent.resolve()),
             )
+        features = "qualification,project-preprocessor"
+        if execution:
+            features += ",execution"
         subprocess.run(
             [
                 "cargo",
@@ -115,7 +118,25 @@ def main(*, execution: bool = False) -> None:
                 "--profile",
                 "host",
                 "--features",
-                "qualification,execution" if execution else "qualification",
+                features,
+                "--lib",
+                "project_preprocessor::tests",
+            ],
+            env=env,
+            check=True,
+            timeout=600,
+        )
+        subprocess.run(
+            [
+                "cargo",
+                "test",
+                "--locked",
+                "--manifest-path",
+                str(HOST / "Cargo.toml"),
+                "--profile",
+                "host",
+                "--features",
+                features,
                 "--test",
                 "project_validation",
                 *(["--test", "project_execution"] if execution else []),
