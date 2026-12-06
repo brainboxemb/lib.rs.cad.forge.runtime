@@ -144,9 +144,8 @@ def reference_names(root: Path) -> list[str]:
     targets = [row["target"] for row in source["fixtures"]]
     if len(set(targets)) != len(targets):
         raise ValueError("Duplicate reference target")
-    names = {
-        path.removesuffix("/model.py") for path in targets if path.endswith("/model.py")
-    }
+    model_paths = [path for path in targets if path.endswith("/model.py")]
+    names = {path.removesuffix("/model.py") for path in model_paths}
     if not set(policy["required_models"]) <= names:
         raise ValueError("Missing retained model reference")
     derived = set(policy["derived_models"])
@@ -165,7 +164,8 @@ def reference_names(root: Path) -> list[str]:
 
 def diagnostic_names(root: Path) -> list[str]:
     """Return the retained independent diagnostic identities in execution order."""
-    return json.loads((root / "runtime/reference-cases.json").read_text())["diagnostics"]
+    policy = json.loads((root / "runtime/reference-cases.json").read_text())
+    return policy["diagnostics"]
 
 
 def verify_case_names(rows: list[dict], expected: list[str]) -> None:

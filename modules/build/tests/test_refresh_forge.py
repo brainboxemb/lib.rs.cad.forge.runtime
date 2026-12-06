@@ -76,9 +76,8 @@ class InventoryTests(unittest.TestCase):
         candidate = copy.deepcopy(manifest["forge"])
         candidate["commit"] = "b" * 40
         candidate["step"] = "step9999"
-        rows = {
-            row["path"]: dict(row) for case in replay["cases"] for row in case["files"]
-        }
+        files = [row for case in replay["cases"] for row in case["files"]]
+        rows = {row["path"]: dict(row) for row in files}
         next_manifest, next_replay, next_license = update_metadata(
             manifest, candidate, replay, license_status, rows
         )
@@ -91,9 +90,10 @@ class InventoryTests(unittest.TestCase):
         missing = copy.deepcopy(candidate)
         missing["fixtures"].pop()
         changed = copy.deepcopy(candidate)
-        next(
+        expectation = next(
             row for row in changed["fixtures"] if row["target"].endswith(".yml")
-        )["blob"] = "c" * 40
+        )
+        expectation["blob"] = "c" * 40
         duplicate = copy.deepcopy(candidate)
         duplicate["fixtures"].append(duplicate["fixtures"][0])
         for bad in (missing, changed, duplicate):

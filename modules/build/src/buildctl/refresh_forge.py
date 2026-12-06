@@ -125,17 +125,14 @@ def main() -> None:
                 json.loads(before), candidate, replay, license_status, replay_rows
             )
             if args.apply:
-                apply_metadata(originals, dict(zip(originals, updated, strict=True)))
+                changes = dict(zip(originals, updated, strict=True))
+                apply_metadata(originals, changes)
                 review_status = "prepared_update"
                 print("CBPF_UPDATE_PREPARED: inspect the Git diff before qualifying")
             else:
-                if any(
-                    json.loads(data) != value
-                    for data, value in zip(originals.values(), updated, strict=True)
-                ):
-                    raise ValueError(
-                        "Current inventory differs from the accepted snapshot"
-                    )
+                current_values = tuple(json.loads(data) for data in originals.values())
+                if current_values != updated:
+                    raise ValueError("Current inventory differs from snapshot")
                 review_status = "verified_current"
                 print(f"CBPF_INVENTORY_VERIFIED: {step} {revision}")
         output = ROOT / "build"

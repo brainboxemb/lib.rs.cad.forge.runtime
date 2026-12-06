@@ -129,6 +129,7 @@ profiles:
   python-style: {actions: [python-style], platforms: [linux], cache: plan}
   fast: {actions: [python-style, unit], platforms: [linux], cache: core}
   forge-inventory: {actions: [forge-inventory], platforms: [linux], cache: plan}
+  cbpf-update: {actions: [python-style, forge-inventory, runtime, wasmtime-source-input-build, execution-replay-build], platforms: [linux], cache: wasmtime-probe}
   runtime: {actions: [runtime], platforms: [linux], cache: runtime}
   wasm-forge: {actions: [wasm-forge-build], platforms: [linux], cache: wasm-forge}
   wasmtime-probe: {actions: [wasmtime-build], platforms: [linux], cache: wasmtime-probe}
