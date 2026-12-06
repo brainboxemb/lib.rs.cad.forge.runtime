@@ -92,8 +92,7 @@ def main(*, execution: bool = False) -> None:
         project, _, _, _ = build_guest(project=True)
         fixture = _catalog_fixture()
         if execution:
-            for abi in (1, 2, 3):
-                execution_guest, _, _ = prepare_guest(abi)
+            execution_guest, _, _ = prepare_guest()
         env = dict(
             os.environ,
             CARGO_TARGET_DIR=str(HOST_TARGET),
