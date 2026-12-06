@@ -210,7 +210,8 @@ def main() -> None:
             check=True,
             timeout=300,
         )
-        binary = HOST_TARGET / "host/staged-abi"
+        suffix = ".exe" if os.name == "nt" else ""
+        binary = HOST_TARGET / "host" / f"staged-abi{suffix}"
         subprocess.run([str(binary), str(wat)], check=True, timeout=60)
         if not verify_wat(json.loads(wat.read_text())):
             raise RuntimeError("Fixed WAT regression failed")

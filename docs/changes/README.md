@@ -114,3 +114,4 @@ Before Change 0040, some accepted PRs had only issue, commit, test or log eviden
 | [#25](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/pull/25) | Fixed Forge WASM IR parity |
 
 Promotion PRs merge qualified changes rather than define additional change IDs. From Change 0040 onward, create or update the applicable numbered change record before implementation.
+| [0082-windows-staged-qualification](0082-windows-staged-qualification.md) | [Issue #176](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/issues/176) | — |
