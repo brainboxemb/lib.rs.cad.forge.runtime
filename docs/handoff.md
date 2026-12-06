@@ -2,9 +2,9 @@
 
 Updated 2026-12-06. Dev is leading; main is a stable integration snapshot. Active issues [#73](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/issues/73), [#95](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/issues/95), [#90](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/issues/90), [#83](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/issues/83). Read [plan](plan.md), [design](design.md), [Rust standard](rust_standard.md), [developer manual](developer_manual.md), [CI performance](ci_performance.md) and [change index](changes/README.md). Historical evidence belongs in numbered changes or [log](log.md).
 
-## S107 migration candidate (#158)
+## Qualified CBPF Step0110 (#166)
 
-- Candidate pin `dc18a8448bc26abc7b377490ef59a676cc71464c`, 210 `cbpf` modules, 113 fixture records, unchanged 61 independent reference cases. All expected IR and recorded connector traces retained byte-for-byte; source models use exact upstream renamed bytes. Runtime-owned imports are migrated explicitly. Native/WASM/diagnostics and replay/transport gates must pass before integration. Earlier S103 pin remains valid; Remote delivery is not claimed.
+- Main `e075145b17118f8a271433fd0c4a07383ba1d885`, exact DEV source `545177be60f4487e0cfd9703cf6bf7be687cc879`: CBPF snapshot `d17d63ae42947a008421ad4675164cb48761a9f5`, 212 package modules, 113 fixture records, 61 independent reference cases. Automatic cbpf-update [47673887782](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47673887782) passed in 359 s. Full DEV [47674735308](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47674735308) passed both OS, MAIN [47675686230](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47675686230) reused it in 24 s, no duplicate platform builds. Remote #267 consumes this exact qualified main pin. No release authorization or new drawing/import UI support claim.
 
 ## Accepted baseline
 
