@@ -11,3 +11,9 @@ S110 supports flat named imports with ordered directory/glob paths on trusted CP
 ## Qualification
 
 Use existing normal CI/guest build infrastructure and separate explicit candidate profile, actual S110 guest/host. Retain prior raw malformed input checks; no general CAD or publication claim. No result yet.
+
+## Actual catalog expansion
+
+Original exact-head validation gate [47689088556](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47689088556), head 328c5acfc1afee47106c456ff063cb4e1d905499, passed Linux and Windows: 21 core tests, 2 numeric tests, both actual WASM integration tests. HUB75 Basic 8242 original source bytes / 8599 wire bytes, identical CPython/WASM IR. Earlier Ruff-only failure 47688746012 was corrected. Preserve this case.
+
+Next validation-only gate adds independent Wood LED Display V1 and V2 at exact catalog commit 99a33afeca70127265ee1339cbafc400e2d207d4, with five helper modules each (23,941 / 28,059 source bytes). Materialize only each fixture's explicit immutable dependency closure with original relative directory structure and verify Git blob hashes. Use actual S110 Forge.set_import_paths with the catalog-style models/**/cbpf glob in the isolated CPython oracle, then submit the same explicit source bytes as a bounded project manifest to the WASM validator. Require syntax count and exact IR equality, no tolerance/expected-data weakening or quota increase. This validates known exact source closures, not general discovery of imports from arbitrary projects and not CAD execution. Keep V1 and V2 independent; do not modify catalog sources. No production ABI/permission change.
