@@ -18,13 +18,13 @@ def prepare() -> tuple[Path, dict, list[dict]]:
     """Build deterministic and recorded image payload fixtures for transport qualification."""
     lock = (ROOT / "Cargo.lock").read_bytes()
     try:
-        manifest = OUT / "execution-guest-v2.json"
+        manifest = OUT / "execution-guest.json"
         doc = json.loads(manifest.read_text(encoding="utf-8"))
         identity = doc["identity"]
         module = OUT / doc["guest"]
         if (
             doc["schema"] != 1
-            or identity["abi"] != 2
+            or identity["abi"] != 3
             or identity["runtime_revision"]
             != subprocess.check_output(
                 ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True
