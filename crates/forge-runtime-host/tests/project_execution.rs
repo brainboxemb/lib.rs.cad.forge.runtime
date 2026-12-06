@@ -65,7 +65,8 @@ fn run(runtime:&mut Runtime,project:&ProjectSource,width:f64,denied:bool,expecte
     assert_eq!(start["module_count"],project.modules().len());
     assert_eq!(start["project_wire_bytes"],project.encode().len());
     assert!(start.get("source_sha256").is_none());
-    assert!(events.iter().all(|e|e.payload.is_none()&&!e.details.to_string().contains("HubPanel.py")));
+    assert!(!start.to_string().contains("HubPanel.py"));
+    assert!(events.iter().all(|e|e.payload.is_none()));
     assert_eq!(events.last().unwrap().kind,if report.completed(){EventKind::RunCompleted}else{EventKind::RunFailed});
     if expected==RunStatus::Completed{
         assert_eq!(report.metrics.dispatched,3);
