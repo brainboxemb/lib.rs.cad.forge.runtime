@@ -18,3 +18,5 @@ The first stable CBPF snapshot S107 is `dc18a8448bc26abc7b377490ef59a676cc71464c
 - S107 implementation/qualification remains separate work; do not claim new source support from this change.
 
 Retained extended qualification [47645772143](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47645772143) passed Linux and Windows at d857a888: all 61 independent CPython references, 26 native runtime tests per platform, Linux WASM/resource/staging gates and both-platform validation worker passed. Source checkout and replay gates follow; no source or lock changes in the following temporary profile selections.
+
+Canonical inventory checkout [47646475876](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47646475876) passed. Decoded the generated candidate inventory from the actual Git checkout; it equals the live forge group after sorting source and fixture records, including repository, commit, version, all 205 source and 113 fixture rows. Run the existing recorded execution replay profile next.
