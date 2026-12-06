@@ -1,5 +1,6 @@
 """Qualify the isolated project guest against exact S110 catalog sources."""
 
+import argparse
 import json
 import os
 import shutil
@@ -8,6 +9,7 @@ import sys
 import tempfile
 from pathlib import Path
 
+from .execution_guest import prepare_guest
 from .sources import materialize
 from .wasm_source_input import HOST, HOST_TARGET, OUT, ROOT, build_guest
 
@@ -81,7 +83,7 @@ CASES = (
 )
 
 
-def main() -> None:
+def main(*, execution: bool = False) -> None:
     """Build both exact validation guests and run the actual Wasmtime tests."""
     lock = ROOT / "Cargo.lock"
     original = lock.read_bytes()
@@ -89,6 +91,9 @@ def main() -> None:
         ordinary, _, _, _ = build_guest()
         project, _, _, _ = build_guest(project=True)
         fixture = _catalog_fixture()
+        if execution:
+            for abi in (1, 2, 3):
+                execution_guest, _, _ = prepare_guest(abi)
         env = dict(
             os.environ,
             CARGO_TARGET_DIR=str(HOST_TARGET),
@@ -96,6 +101,11 @@ def main() -> None:
             FORGE_PROJECT_VALIDATION_GUEST=str(project.resolve()),
             FORGE_PROJECT_CATALOG_INPUT=str(fixture.resolve()),
         )
+        if execution:
+            env.update(
+                FORGE_PROJECT_EXECUTION_GUEST=str(execution_guest.resolve()),
+                FORGE_EXECUTION_GUEST_DIR=str(execution_guest.parent.resolve()),
+            )
         subprocess.run(
             [
                 "cargo",
@@ -106,9 +116,10 @@ def main() -> None:
                 "--profile",
                 "host",
                 "--features",
-                "qualification",
+                "qualification,execution" if execution else "qualification",
                 "--test",
                 "project_validation",
+                *(["--test", "project_execution"] if execution else []),
                 "--",
                 "--ignored",
                 "--nocapture",
@@ -185,4 +196,6 @@ def _catalog_fixture() -> Path:
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--execution", action="store_true")
+    main(execution=parser.parse_args().execution)
