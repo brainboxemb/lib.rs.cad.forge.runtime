@@ -13,8 +13,8 @@ compile_error!("Select source-input or fixed-fixtures");
 mod fixed_fixture;
 #[cfg(feature = "source-input")]
 mod source_input;
-#[cfg(all(feature = "project-source", feature = "staged-callback"))]
-compile_error!("Project execution ABI is not part of this validation candidate");
+#[cfg(all(feature = "project-source", feature = "staged-callback", not(feature = "large-payload")))]
+compile_error!("Project execution requires negotiated transport");
 #[cfg(feature = "project-source")]
 #[path = "../../../src/project_source.rs"]
 mod project_source;
