@@ -77,9 +77,7 @@ class InventoryTests(unittest.TestCase):
         candidate["commit"] = "b" * 40
         candidate["step"] = "step9999"
         rows = {
-            row["path"]: dict(row)
-            for case in replay["cases"]
-            for row in case["files"]
+            row["path"]: dict(row) for case in replay["cases"] for row in case["files"]
         }
         next_manifest, next_replay, next_license = update_metadata(
             manifest, candidate, replay, license_status, rows

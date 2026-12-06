@@ -19,6 +19,7 @@ def prepare(root: Path) -> None:
     config = load(root / "build.yml")["sources"]
     manifest = json.loads((root / config["inventory"]).read_text(encoding="utf-8"))
     source = manifest["forge"]
+    expected_names = reference_names(root)
     cache = root / ".cache/python-sources"
     cache.mkdir(parents=True, exist_ok=True)
     output = root / "build"
@@ -45,9 +46,7 @@ def prepare(root: Path) -> None:
         shutil.copytree(root / config["destination"] / "cbpf", reference / "cbpf")
         records = []
         models = sorted(fixtures.glob("*/model.py"))
-        if len(models) != 57 or len(items) != 113:
-            raise ValueError("Incomplete Step0107 frozen fixture set")
-        # These three additional references are explicitly derived/local, not
+        # These four additional references are explicitly derived/local, not
         # committed upstream expected IR. Retain the exact chamfer source too.
         enum_source = (fixtures / "component_enum_chamfer/model.py").read_text(
             encoding="utf-8"
@@ -80,8 +79,8 @@ def prepare(root: Path) -> None:
         shutil.copyfile(root / "runtime/fixtures/ordinary_literal_constants.py", path)
         models.append(path)
         models.sort()
-        if len(models) != 61:
-            raise ValueError("Incomplete Step0107 reference cases")
+        if [model.parent.name for model in models] != expected_names:
+            raise ValueError("Incomplete frozen reference case identities")
         for model in models:
             observed = _compile(reference, model)
             if model.parent.name == "bolted_flange":
@@ -91,7 +90,11 @@ def prepare(root: Path) -> None:
                     )
                 )
                 verify_flange_intent(observed, contract)
-            elif model.parent.name.startswith("component_enum_"):
+            elif model.parent.name in (
+                "component_enum_chamfer",
+                "component_enum_fillet",
+                "component_enum_sharp",
+            ):
                 verify_enum_intent(
                     observed, model.parent.name.removeprefix("component_enum_")
                 )
@@ -122,9 +125,71 @@ def prepare(root: Path) -> None:
             )
             print(f"CPython reference verified: {model.parent.name}", flush=True)
         result_path.write_text(
-            json.dumps({"forge": source["commit"], "cases": records}, indent=2),
+            json.dumps(
+                {
+                    "forge": source["commit"],
+                    "case_names": expected_names,
+                    "cases": records,
+                },
+                indent=2,
+            ),
             encoding="utf-8",
         )
+
+
+def reference_names(root: Path) -> list[str]:
+    """Derive exact model identities from the inventory and retained baseline."""
+    source = json.loads((root / "runtime/sources.json").read_text())["forge"]
+    policy = json.loads((root / "runtime/reference-cases.json").read_text())
+    targets = [row["target"] for row in source["fixtures"]]
+    if len(set(targets)) != len(targets):
+        raise ValueError("Duplicate reference target")
+    names = {
+        path.removesuffix("/model.py")
+        for path in targets
+        if path.endswith("/model.py")
+    }
+    if not set(policy["required_models"]) <= names:
+        raise ValueError("Missing retained model reference")
+    derived = set(policy["derived_models"])
+    if derived & names or any(not name.isidentifier() for name in names | derived):
+        raise ValueError("Invalid or conflicting reference case identity")
+    expected = {f"{name}/model.py" for name in names}
+    expected.update(
+        f"{name}/expected-ir.yml"
+        for name in names - {"bolted_flange", "component_enum_chamfer"}
+    )
+    expected.add("bolted_flange/geometry-contract.json")
+    if set(targets) != expected:
+        raise ValueError("Missing or unexpected independent fixture input")
+    return sorted(names | derived)
+
+
+def diagnostic_names(root: Path) -> list[str]:
+    """Return the retained independent diagnostic identities in execution order."""
+    return json.loads((root / "runtime/reference-cases.json").read_text())["diagnostics"]
+
+
+def verify_case_names(rows: list[dict], expected: list[str]) -> None:
+    """Reject missing, duplicate, reordered or substituted cases."""
+    if (
+        not isinstance(rows, list)
+        or not expected
+        or len(set(expected)) != len(expected)
+        or [row["name"] for row in rows] != expected
+    ):
+        raise ValueError("Incomplete or unexpected reference case identities")
+
+
+def read_reference_data(root: Path) -> dict:
+    """Load exact current-pin IR references and check every expected case identity."""
+    data = json.loads((root / "build/ir-references.json").read_text())
+    source = json.loads((root / "runtime/sources.json").read_text())["forge"]
+    expected = reference_names(root)
+    if data["forge"] != source["commit"] or data["case_names"] != expected:
+        raise ValueError("Stale or incomplete independent IR references")
+    verify_case_names(data["cases"], expected)
+    return data
 
 
 def verify_flange_intent(ir: dict, contract: dict) -> None:
