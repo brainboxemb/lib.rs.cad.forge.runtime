@@ -182,7 +182,9 @@ def build_guest(*, project: bool = False) -> tuple[Path, bytes, bytes, list[dict
         timeout=1500,
     )
     raw = (GUEST_TARGET / TARGET / "guest/forge_wasm_fixtures.wasm").read_bytes()
-    module = OUT / ("forge_project_input.wasm" if project else "forge_source_input.wasm")
+    module = OUT / (
+        "forge_project_input.wasm" if project else "forge_source_input.wasm"
+    )
     restricted, inventory = restrict_exports(
         raw, source_input=True, source_check=True, project=project
     )
