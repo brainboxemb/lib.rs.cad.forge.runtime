@@ -1,12 +1,16 @@
-//! Isolated project validation candidate; shares VM, memory and one-use input state.
+//! Isolated project input candidate; shares VM, memory and one-use input state.
 use super::run_source;
+#[cfg(not(feature="staged-callback"))]
 use super::{store,syntax};
 use super::project_source::{ProjectSource,MAX_PROJECT_WIRE_BYTES};
 use super::source_input::{prepare_input,take_input,InputKind};
+#[cfg(not(feature="staged-callback"))]
 use serde_json::{Value,json};
 
 #[cfg(not(feature="staged-callback"))]
 const SCRIPT:&str="import encodings\nfrom _forge_runtime.project import run_project\nresult = run_project(source, False)";
+#[cfg(feature="staged-callback")]
+const SCRIPT:&str="import encodings\nfrom _forge_runtime.project import run_project\nresult = run_project(source, True)";
 
 #[unsafe(no_mangle)]
 pub extern "C" fn forge_project_prepare(length:u32)->u32{
@@ -15,6 +19,8 @@ pub extern "C" fn forge_project_prepare(length:u32)->u32{
 #[unsafe(no_mangle)]
 pub extern "C" fn forge_project_run(seed:u32)->u32{
     let bytes=match take_input(seed,InputKind::Project){Ok(b)=>b,Err(status)=>return status};
+    #[cfg(feature="large-payload")]
+    if super::transport_config::capacity().is_none(){return 2;}
     if ProjectSource::decode(&bytes).is_err(){return 2;}
     let Ok(text)=std::str::from_utf8(&bytes)else{return 2;};
     run_source(text,seed,SCRIPT,false)
