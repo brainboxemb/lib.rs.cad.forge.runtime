@@ -3,7 +3,7 @@
 use forge_wasmtime_probe::{SourceValidator,project_source::{ProjectModule,ProjectSource,MAX_PROJECT_WIRE_BYTES}};
 use serde_json::{Value,json};
 use std::fs;
-use wasmtime::{Config,Engine,Linker,Module,Store,StoreLimits,StoreLimitsBuilder};
+use wasmtime::{Caller,Config,Engine,Linker,Module,Store,StoreLimits,StoreLimitsBuilder};
 
 struct State{limits:StoreLimits,calls:usize}
 
@@ -32,19 +32,54 @@ fn raw_project_guest_denials_and_cross_mode(){
         ("oversize-decoded",manifest("model.py",&"x".repeat(65537),json!([]))),
         ("unknown-field",serde_json::to_vec(&json!({"schema":1,"entry":{"path":"model.py","source":"pass"},"modules":[],"unknown":true})).unwrap()),
     ];
-    for variable in ["FORGE_PROJECT_VALIDATION_GUEST"] {
+    let mut guests=vec![("FORGE_PROJECT_VALIDATION_GUEST",false)];
+    if std::env::var_os("FORGE_PROJECT_EXECUTION_GUEST").is_some(){
+        guests.push(("FORGE_PROJECT_EXECUTION_GUEST",true));
+    }
+    for (variable,execution) in guests {
         let module=Module::new(&engine,fs::read(std::env::var(variable).expect("Project candidate guest path")).unwrap()).unwrap();
-        let linker=Linker::<State>::new(&engine);
-        assert!(module.imports().next().is_none());
+        let mut linker=Linker::<State>::new(&engine);
+        if execution{
+            let imports:Vec<_>=module.imports().map(|i|(i.module().to_owned(),i.name().to_owned())).collect();
+            assert_eq!(imports,vec![("forge_stage".into(),"call".into())]);
+            linker.func_wrap("forge_stage","call",|mut caller:Caller<'_,State>,_:u32,_:u32,_:u32,_:u32,_:u32,_:u32|->i32{
+                caller.data_mut().calls+=1;-1
+            }).unwrap();
+        }else{assert!(module.imports().next().is_none());}
         let make_store=||{
             let mut store=Store::new(&engine,State{limits:StoreLimitsBuilder::new().memory_size(256*1024*1024).build(),calls:0});
             store.limiter(|s|&mut s.limits);store.set_fuel(10_000_000_000).unwrap();store
         };
-        let entries:&[&str]=&["forge_project_run","forge_project_check"];
+        let entries:&[&str]=if execution{&["forge_project_run"]}else{&["forge_project_run","forge_project_check"]};
+        let configured=|store:&mut Store<State>|{
+            let instance=linker.instantiate(&mut *store,&module).unwrap();
+            if execution{
+                let configure=instance.get_typed_func::<u32,u32>(&mut *store,"forge_transport_configure").unwrap();
+                assert_eq!(configure.call(&mut *store,65535).unwrap(),2);
+                assert_eq!(configure.call(&mut *store,65536).unwrap(),0);
+                assert_eq!(configure.call(&mut *store,65536).unwrap(),1);
+            }
+            instance
+        };
+        if execution{
+            // A valid project with a callback must fail before any callback without negotiation.
+            let unconfigured=ProjectSource::new("model.py".into(),
+                "from _forge_host import call\ncall('test','{}')\n".into(),vec![]).unwrap().encode();
+            let mut store=make_store();
+            let instance=linker.instantiate(&mut store,&module).unwrap();
+            let prepare=instance.get_typed_func::<u32,u32>(&mut store,"forge_project_prepare").unwrap();
+            let run=instance.get_typed_func::<u32,u32>(&mut store,"forge_project_run").unwrap();
+            let offset=prepare.call(&mut store,unconfigured.len() as u32).unwrap();
+            assert_ne!(offset,0);
+            instance.get_memory(&mut store,"memory").unwrap().write(&mut store,offset as usize,&unconfigured).unwrap();
+            assert_eq!(run.call(&mut store,1).unwrap(),2);
+            assert_eq!(run.call(&mut store,1).unwrap(),1);
+            assert_eq!(store.data().calls,0);
+        }
         for entry in entries{
             for (name,raw) in &invalid{
                 let mut store=make_store();
-                let instance=linker.instantiate(&mut store,&module).unwrap();
+                let instance=configured(&mut store);
                 let prepare=instance.get_typed_func::<u32,u32>(&mut store,"forge_project_prepare").unwrap();
                 let source_prepare=instance.get_typed_func::<u32,u32>(&mut store,"forge_source_prepare").unwrap();
                 let run=instance.get_typed_func::<u32,u32>(&mut store,entry).unwrap();
@@ -63,7 +98,7 @@ fn raw_project_guest_denials_and_cross_mode(){
             }
         }
         let mut store=make_store();
-        let instance=linker.instantiate(&mut store,&module).unwrap();
+        let instance=configured(&mut store);
         let p=instance.get_typed_func::<u32,u32>(&mut store,"forge_project_prepare").unwrap();
         let s=instance.get_typed_func::<u32,u32>(&mut store,"forge_source_run").unwrap();
         let run=instance.get_typed_func::<u32,u32>(&mut store,"forge_project_run").unwrap();
@@ -74,7 +109,7 @@ fn raw_project_guest_denials_and_cross_mode(){
         assert_eq!(run.call(&mut store,1).unwrap(),1);
         assert_eq!(store.data().calls,0);
         let mut store=make_store();
-        let instance=linker.instantiate(&mut store,&module).unwrap();
+        let instance=configured(&mut store);
         let p=instance.get_typed_func::<u32,u32>(&mut store,"forge_project_prepare").unwrap();
         let s=instance.get_typed_func::<u32,u32>(&mut store,"forge_source_prepare").unwrap();
         assert_ne!(p.call(&mut store,MAX_PROJECT_WIRE_BYTES as u32).unwrap(),0);
@@ -85,7 +120,7 @@ fn raw_project_guest_denials_and_cross_mode(){
         // input, and selecting a wrong run/check entry consumes the store.
         for entry in entries{
             let mut store=make_store();
-            let instance=linker.instantiate(&mut store,&module).unwrap();
+            let instance=configured(&mut store);
             let source_prepare=instance.get_typed_func::<u32,u32>(&mut store,"forge_source_prepare").unwrap();
             let source_run=instance.get_typed_func::<u32,u32>(&mut store,"forge_source_run").unwrap();
             let project_prepare=instance.get_typed_func::<u32,u32>(&mut store,"forge_project_prepare").unwrap();
