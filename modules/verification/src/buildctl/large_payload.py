@@ -36,7 +36,7 @@ def prepare() -> tuple[Path, dict, list[dict]]:
             or doc["lock_sha256"] != hashlib.sha256(lock).hexdigest()
             or identity["sha256"] != hashlib.sha256(module.read_bytes()).hexdigest()
         ):
-            raise ValueError("Invalid trusted ABI 2 execution guest identity")
+            raise ValueError("Invalid trusted ABI 3 execution guest identity")
         subprocess.run(
             [
                 "cargo",
