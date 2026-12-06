@@ -1,0 +1,3 @@
+# Change 0082 — Retained staged guest qualification on Windows
+
+Refs #176 and Remote #247/#273. The existing staged Python and dynamic source qualification controllers use suffixless host executable paths and later hash those paths. Windows Cargo outputs .exe. Select the actual platform executable in both existing controllers, retain the exact proof checks, guest/host digests, lock and CBPF snapshot. Use a cross-platform profile with the existing combined staged actions. This is a tooling portability correction, not a new execution route or change in Runtime ABI. Qualify both platforms before promotion.
