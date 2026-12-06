@@ -1,12 +1,14 @@
 """Reject changed archived qualification evidence without executing archived code."""
 
+import base64
 import hashlib
 import io
 import json
 import unittest
 import zipfile
 
-from buildctl.promotion_reports import verify_archive
+from buildctl.promotion_reports import expected_inputs, verify_archive
+from buildctl.sources import git_blob
 
 
 class PromotionReportTests(unittest.TestCase):
@@ -131,3 +133,71 @@ class PromotionReportTests(unittest.TestCase):
         del self.members["validation-guest.json"]
         with self.assertRaises(KeyError):
             self.verify()
+
+
+class PromotionInputTests(unittest.TestCase):
+    def setUp(self):
+        self.revision = "a" * 40
+        self.config = {
+            "extended_profile": "extended",
+            "toolchain": {"rust": "1.99.1"},
+            "profiles": {
+                "extended": {
+                    "platforms": ["linux", "windows"],
+                    "secondary_profile": "secondary",
+                    "actions": ["runtime", "guest"],
+                },
+                "secondary": {"actions": ["runtime"]},
+            },
+            "actions": {
+                "validate": {"needs": []},
+                "runtime": {"needs": ["validate"]},
+                "guest": {"needs": ["runtime"]},
+            },
+        }
+        self.sources = {
+            "forge": {
+                "commit": "b" * 40,
+                "step": "step0107",
+                "package_version": "0.1.0",
+            },
+            "stdlib": {"commit": "c" * 40},
+        }
+        self.lock = b"lock fixture"
+        self.bad_blob = None
+
+    def fetch(self, path):
+        prefix = "repos/owner/runtime/contents/"
+        suffix = "?ref=" + self.revision
+        self.assertTrue(path.startswith(prefix) and path.endswith(suffix))
+        name = path.removeprefix(prefix).removesuffix(suffix)
+        data = {
+            "ci.yml": json.dumps(self.config).encode(),
+            "runtime/sources.json": json.dumps(self.sources).encode(),
+            "Cargo.lock": self.lock,
+        }[name]
+        return {
+            "encoding": "base64",
+            "content": base64.b64encode(data).decode(),
+            "sha": "0" * 40 if name == self.bad_blob else git_blob(data),
+        }
+
+    def test_exact_commit_inputs_resolve_actions(self):
+        result = expected_inputs(self.fetch, "owner/runtime", self.revision)
+        self.assertEqual(
+            result["profiles"]["linux"]["actions"], ["validate", "runtime", "guest"]
+        )
+        self.assertEqual(
+            result["profiles"]["windows"]["actions"], ["validate", "runtime"]
+        )
+        self.assertEqual(result["lock_sha256"], hashlib.sha256(self.lock).hexdigest())
+        self.assertEqual(result["sources"]["forge"], self.sources["forge"]["commit"])
+
+    def test_incorrect_blob_or_platform_rejected(self):
+        self.bad_blob = "Cargo.lock"
+        with self.assertRaisesRegex(ValueError, "incorrect Git blob"):
+            expected_inputs(self.fetch, "owner/runtime", self.revision)
+        self.bad_blob = None
+        self.config["profiles"]["extended"]["platforms"] = ["linux"]
+        with self.assertRaisesRegex(ValueError, "unexpected platform policy"):
+            expected_inputs(self.fetch, "owner/runtime", self.revision)

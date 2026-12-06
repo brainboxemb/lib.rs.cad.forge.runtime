@@ -46,7 +46,9 @@ def expected_inputs(fetch, repo, revision):
         "profiles": {
             platform: {
                 "profile": name,
-                "actions": resolve(config["actions"], config["profiles"][name]["actions"]),
+                "actions": resolve(
+                    config["actions"], config["profiles"][name]["actions"]
+                ),
             }
             for platform, name in (("linux", primary), ("windows", secondary))
         },
@@ -105,7 +107,9 @@ def verify_archive(data, artifact, expected):
         )
         sources = document("sources.json")
         require(
-            all(sources.get(key) == value for key, value in expected["sources"].items()),
+            all(
+                sources.get(key) == value for key, value in expected["sources"].items()
+            ),
             "committed source identity mismatch",
         )
         guest = document("validation-guest.json")
@@ -116,7 +120,9 @@ def verify_archive(data, artifact, expected):
             "forge_revision": sources["forge"],
             "guest_sha256": digest("forge_source_input.wasm", MAX_BINARY),
         }
-        executable = "forge-validation-worker" + (".exe" if platform == "windows" else "")
+        executable = "forge-validation-worker" + (
+            ".exe" if platform == "windows" else ""
+        )
         require(
             guest["schema"] == worker["schema"] == 2
             and worker["result"] == "passed"
