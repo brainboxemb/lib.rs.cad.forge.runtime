@@ -27,6 +27,58 @@ ROWS = (
         "bytes": 7828,
     },
 )
+WOOD_ROWS = (
+    {
+        "path": "models/assemblies/wood_leddisplay_V1/cbpf/model.py",
+        "blob": "c5ade31c507a34e69fa12d1a4c0783baae461f3c",
+        "bytes": 2609,
+    },
+    {
+        "path": "models/assemblies/wood_leddisplay_V1/cbpf/WoodDisplayV1Assemblies.py",
+        "blob": "0f2c5a8dc1c61469d2392806b8db54c0ca9b4d17",
+        "bytes": 5436,
+    },
+    {
+        "path": "models/assemblies/wood_leddisplay_V1/cbpf/WoodDisplayV1Materials.py",
+        "blob": "4a1b140ebd1a7782dcd32c2406956422eba4a0b0",
+        "bytes": 723,
+    },
+    {
+        "path": "models/assemblies/wood_leddisplay_V1/cbpf/WoodDisplayV1Parts.py",
+        "blob": "517f33e5c18729b3a797d906d3b9a3fe971eef0c",
+        "bytes": 1507,
+    },
+    {
+        "path": "models/assemblies/wood_leddisplay_V2/cbpf/model.py",
+        "blob": "ffdef471f967ab8eb6090d7014c009e73bc73762",
+        "bytes": 8610,
+    },
+    {
+        "path": "models/assemblies/wood_leddisplay_V2/cbpf/WoodDisplayV2Assemblies.py",
+        "blob": "6cd5305509dbaecf38bbcbf69c15c23bf69396d8",
+        "bytes": 3553,
+    },
+    {
+        "path": "models/assemblies/wood_leddisplay_V2/cbpf/WoodDisplayV2Materials.py",
+        "blob": "7a49b8dd4b07cfa0f8f8f3350b4482d79bf3cd23",
+        "bytes": 723,
+    },
+    {
+        "path": "models/assemblies/wood_leddisplay_V2/cbpf/WoodDisplayV2Parts.py",
+        "blob": "203f35ae59037a84577e244e0bd87e7625eaa1c8",
+        "bytes": 1507,
+    },
+    {
+        "path": "models/components/corner_bracket/cbpf/CornerBracket.py",
+        "blob": "84ab30ff74e58917a3113394b24445d3447fdcb6",
+        "bytes": 5838,
+    },
+)
+CASES = (
+    ("hub75-basic", ROWS),
+    ("wood-leddisplay-v1", WOOD_ROWS[:4] + (ROWS[1], WOOD_ROWS[-1])),
+    ("wood-leddisplay-v2", WOOD_ROWS[4:8] + (ROWS[1], WOOD_ROWS[-1])),
+)
 
 
 def main() -> None:
@@ -74,45 +126,61 @@ def _catalog_fixture() -> Path:
     """Compare exact model bytes against ordinary CPython and S110 imports."""
     cache = ROOT / ".cache/python-sources"
     cache.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix="cbpf-project-oracle-") as directory:
-        root = Path(directory)
-        shutil.copytree(ROOT / "src/frozen/cbpf", root / "cbpf")
-        models = root / "model"
-        models.mkdir()
-        for row in ROWS:
-            materialize(CATALOG, row, models / Path(row["path"]).name, cache)
-        expected = root / "expected.json"
-        subprocess.run(
-            [
-                sys.executable,
-                "-I",
-                "-c",
-                "import json, sys; from pathlib import Path; "
-                "root = Path(sys.argv[1]); sys.path.insert(0, str(root)); "
-                "from cbpf.forge import Forge; "
-                "forge = Forge(); forge.set_import_paths([root / 'model']); "
-                "source = (root / 'model/basic.py').read_bytes(); "
-                "ir = forge.load_model(source, filename='document://project/basic.py'); "
-                "Path(sys.argv[2]).write_text(json.dumps(ir.to_dict()), encoding='utf-8')",
-                str(root),
-                str(expected),
-            ],
-            check=True,
-            timeout=120,
-        )
-        path = OUT / "project-catalog-input.json"
-        path.write_text(
-            json.dumps(
+    cases = []
+    for name, rows in CASES:
+        with tempfile.TemporaryDirectory(prefix="cbpf-project-oracle-") as directory:
+            root = Path(directory)
+            shutil.copytree(ROOT / "src/frozen/cbpf", root / "cbpf")
+            for row in rows:
+                target = root / row["path"]
+                target.parent.mkdir(parents=True, exist_ok=True)
+                materialize(CATALOG, row, target, cache)
+            entry = Path(rows[0]["path"])
+            expected = root / "expected.json"
+            subprocess.run(
+                [
+                    sys.executable,
+                    "-I",
+                    "-c",
+                    "import json, sys; from pathlib import Path; "
+                    "root = Path(sys.argv[1]); sys.path.insert(0, str(root)); "
+                    "from cbpf.forge import Forge; "
+                    "forge = Forge(); "
+                    "forge.set_import_paths([root / 'models/**/cbpf']); "
+                    "entry = Path(sys.argv[3]); "
+                    "source = (root / entry).read_bytes(); "
+                    "ir = forge.load_model(source, "
+                    "filename='document://project/' + entry.name); "
+                    "Path(sys.argv[2]).write_text(json.dumps(ir.to_dict()), "
+                    "encoding='utf-8')",
+                    str(root),
+                    str(expected),
+                    str(entry),
+                ],
+                check=True,
+                timeout=120,
+            )
+            cases.append(
                 {
-                    "catalog": CATALOG,
-                    "files": ROWS,
-                    "entry": (models / "basic.py").read_text(encoding="utf-8"),
-                    "helper": (models / "HubPanel.py").read_text(encoding="utf-8"),
+                    "name": name,
+                    "files": rows,
+                    "entry_path": entry.name,
+                    "entry": (root / entry).read_bytes().decode("utf-8"),
+                    "modules": [
+                        {
+                            "name": Path(row["path"]).stem,
+                            "source": (root / row["path"]).read_bytes().decode("utf-8"),
+                        }
+                        for row in rows[1:]
+                    ],
                     "expected_ir": json.loads(expected.read_text(encoding="utf-8")),
                 }
-            ),
-            encoding="utf-8",
-        )
+            )
+    path = OUT / "project-catalog-input.json"
+    path.write_text(
+        json.dumps({"catalog": CATALOG, "cases": cases}),
+        encoding="utf-8",
+    )
     return path
 
 
