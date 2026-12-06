@@ -2,7 +2,7 @@
 use crate::staged_box::{BoxTransaction,DesktopBinding,StageCommand};
 use crate::staged_contract::Failure;
 use crate::named_policy::{NamedCommand,NamedTransaction,BackendIdentity};
-use crate::host_core::{PythonHost,Input,Transaction,Peer,Execution,mediate,EXPORTS,SOURCE_EXPORTS,MAX_SOURCE};
+use crate::host_core::{PythonHost,Input,Transaction,Peer,Execution,mediate,EXPORTS,PROJECT_EXPORTS,MAX_SOURCE};
 pub use crate::host_core::check_import;
 pub use crate::named_callback::{INPUT_MAX,OUTPUT_MAX};
 use std::time::Duration;
@@ -55,20 +55,20 @@ pub fn callback<P:StagePeer>(caller:Caller<'_,State<P>>,name:u32,name_len:u32,pt
 /// Reusable fixed guest host. The owner executes on the qualified 32 MiB native
 /// worker stack. One &mut run at a time prevents overlapping epoch watchdogs.
 pub struct FixedPythonHost(PythonHost);
-/// Source-backed variant of the same checked host, not another VM or adapter.
+/// Internal source-policy qualification on the sole ABI 3 execution guest.
 pub struct SourcePythonHost(PythonHost);
 pub type FixedRun<P,T=BoxTransaction>=Execution<P,T>;
 
 impl FixedPythonHost{
-    pub fn new(bytes:&[u8])->Result<Self,String>{Ok(Self(PythonHost::new(bytes,false)?))}
+    pub fn new(bytes:&[u8])->Result<Self,String>{Ok(Self(PythonHost::new_fixed(bytes)?))}
     pub fn exports(&self)->&[&str]{&EXPORTS}
     pub fn run<P:StagePeer>(&mut self,index:u32,binding:DesktopBinding,peer:P)->Result<FixedRun<P>,String>{
         self.0.run(Input::Fixed(index),BoxTransaction::new(binding),peer)
     }
 }
 impl SourcePythonHost{
-    pub fn new(bytes:&[u8])->Result<Self,String>{Ok(Self(PythonHost::new(bytes,true)?))}
-    pub fn exports(&self)->&[&str]{&SOURCE_EXPORTS}
+    pub fn new(bytes:&[u8])->Result<Self,String>{Ok(Self(PythonHost::new_project(bytes)?))}
+    pub fn exports(&self)->&[&str]{&PROJECT_EXPORTS}
     pub fn run<P:StagePeer>(&mut self,source:&[u8],binding:DesktopBinding,peer:P)->Result<FixedRun<P>,String>{
         self.run_source(source,BoxTransaction::new(binding),peer)
     }

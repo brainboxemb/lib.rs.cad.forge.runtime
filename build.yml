@@ -1,2 +1,2 @@
 schema: 1
-profile: project-execution
+profile: wasmtime-staged-source

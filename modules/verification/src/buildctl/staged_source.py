@@ -9,7 +9,7 @@ import subprocess
 from .cad_capabilities import verify as verify_cad_capabilities
 from .execution_guest import prepare_guest
 from .staged_python import HOST, HOST_TARGET, OUT, ROOT
-from .wasm_exports import SOURCE_ABI
+from .wasm_exports import PROJECT_RUN_ABI
 
 # Independent expectations for actual named callbacks. No CAD or publication.
 BOX_PARAMS = dict(
@@ -219,7 +219,7 @@ def main() -> None:
         if (
             proof["result"] != "passed"
             or proof["imports"] != ["forge_stage.call"]
-            or proof["exports"] != sorted(SOURCE_ABI)
+            or proof["exports"] != sorted(PROJECT_RUN_ABI)
             or proof["invalid_source_denied"] is not True
             or [r["name"] for r in rows] != expected
             or [r["authorized"] for r in rows] != [True, True, False, False, True]
