@@ -32,7 +32,7 @@ class ValidationGuestTests(unittest.TestCase):
                 json.dumps({"forge": {"step": "step0077", "commit": "b" * 40}}),
                 encoding="utf-8",
             )
-            module = out / "forge_source_input.wasm"
+            module = out / "forge_project_input.wasm"
             module.write_bytes(b"guest")
             manifest = out / "validation-guest.json"
             manifest.write_text('{"result":"passed"}', encoding="utf-8")
@@ -48,7 +48,7 @@ class ValidationGuestTests(unittest.TestCase):
             ):
                 with patch.object(worker.sys, "argv", ["worker", "--guest-only"]):
                     worker.main()
-                build.assert_called_once_with()
+                build.assert_called_once_with(project=True)
                 revision.assert_called_once()
                 native.assert_not_called()
             observed = json.loads(manifest.read_text(encoding="utf-8"))
