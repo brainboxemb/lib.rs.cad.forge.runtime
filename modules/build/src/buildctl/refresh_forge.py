@@ -1,6 +1,6 @@
 """Generate a candidate inventory from an explicitly pinned accepted root snapshot.
 
-Never update the live pin or use the moving development branch.
+Review by default; explicitly apply a coherent update without committing it.
 """
 
 import argparse
@@ -20,11 +20,14 @@ REPO = "brainboxemb/lib.py.cad.cbpf"
 
 
 def main() -> None:
-    """Review an immutable Forge snapshot without replacing the active inventory."""
+    """Review or explicitly prepare an immutable CBPF snapshot update."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--step", help="Accepted snapshot label, e.g. step0084")
     parser.add_argument("--revision", help="Full commit SHA of that snapshot")
     parser.add_argument("--package", choices=("forge", "cbpf"))
+    parser.add_argument(
+        "--apply", action="store_true", help="Update the three pins together"
+    )
     parser.add_argument(
         "--add-case",
         action="append",
@@ -35,29 +38,51 @@ def main() -> None:
     current = ROOT / "runtime/sources.json"
     before = current.read_bytes()
     previous = json.loads(before)["forge"]
-    if previous["repo"] != REPO or bool(args.step) != bool(args.revision):
-        raise ValueError(
-            "Specify both step and revision, or neither to review current pin"
-        )
+    if previous["repo"] != REPO or (args.revision and not args.step):
+        raise ValueError("Specify a snapshot step, optionally with its exact revision")
+    if (args.apply or args.add_case) and not args.step:
+        raise ValueError("Applying or adding cases requires an explicit snapshot step")
+    replay_path = ROOT / "runtime/execution-replay.json"
+    license_path = ROOT / "LICENSES/source-status.json"
+    replay_before = replay_path.read_bytes()
+    license_before = license_path.read_bytes()
+    replay = json.loads(replay_before)
+    license_status = json.loads(license_before)
+    originals = {
+        current: before,
+        replay_path: replay_before,
+        license_path: license_before,
+    }
+    paths = [path.relative_to(ROOT).as_posix() for path in originals]
+    if args.apply and git(ROOT, "status", "--porcelain", "--", *paths):
+        raise ValueError("Commit or restore pending inventory changes before applying")
     package = args.package or package_namespace(previous)
     if args.package and not args.step and package != package_namespace(previous):
         raise ValueError("A package transition requires an explicit snapshot")
     step = args.step or previous["step"]
-    revision = args.revision or previous["commit"]
-    if not re.fullmatch(r"step[0-9]{4}", step) or not re.fullmatch(
-        r"[0-9a-f]{40}", revision
-    ):
-        raise ValueError("Expected a step label and full immutable commit")
+    if not re.fullmatch(r"step[0-9]{4}", step):
+        raise ValueError("Expected an accepted step label")
+    if args.apply and package != package_namespace(previous):
+        raise ValueError(
+            "Package namespace transitions require explicit implementation review"
+        )
     tag = f"refs/tags/snapshot/{step}"
     listing = git(ROOT, "ls-remote", "--refs", f"https://github.com/{REPO}.git", tag)
-    verify_snapshot(step, revision, listing)
+    revision = resolve_snapshot(
+        step, listing, args.revision or (previous["commit"] if not args.step else None)
+    )
     targets = fixture_paths(previous, args.add_case)
+    replay_paths = (
+        [row["path"] for case in replay["cases"] for row in case["files"]]
+        if args.apply or not args.step
+        else []
+    )
     with tempfile.TemporaryDirectory(prefix="forge-inventory-") as directory:
         source = Path(directory)
         prefix = "src/"
         package_path = "pyproject.toml"
         wanted = [prefix + package, package_path, "step.txt"] + sorted(
-            set(targets.values())
+            set(targets.values()) | set(replay_paths)
         )
         tree = checkout(source, revision, wanted)
         if "step.txt" in tree:
@@ -91,13 +116,32 @@ def main() -> None:
             "fixtures": fixtures,
         }
         result = json.dumps(candidate, indent=2) + "\n"
+        review_status = "candidate_only"
+        if args.apply or not args.step:
+            replay_rows = {
+                path: record(source, tree, path, path) for path in replay_paths
+            }
+            updated = update_metadata(
+                json.loads(before), candidate, replay, license_status, replay_rows
+            )
+            if args.apply:
+                changes = dict(zip(originals, updated, strict=True))
+                apply_metadata(originals, changes)
+                review_status = "prepared_update"
+                print("CBPF_UPDATE_PREPARED: inspect the Git diff before qualifying")
+            else:
+                current_values = tuple(json.loads(data) for data in originals.values())
+                if current_values != updated:
+                    raise ValueError("Current inventory differs from snapshot")
+                review_status = "verified_current"
+                print(f"CBPF_INVENTORY_VERIFIED: {step} {revision}")
         output = ROOT / "build"
         output.mkdir(exist_ok=True)
         (output / "forge-inventory-candidate.json").write_text(result, encoding="utf-8")
         (output / "forge-inventory-review.json").write_text(
             json.dumps(
                 {
-                    "result": "candidate_only",
+                    "result": review_status,
                     "source": revision,
                     "tag": tag,
                     "source_files": len(files),
@@ -122,13 +166,99 @@ def main() -> None:
             ),
             encoding="utf-8",
         )
-        encoded = base64.b64encode(result.encode()).decode("ascii")
-        print("FORGE_INVENTORY_BASE64_BEGIN")
-        for i in range(0, len(encoded), 120):
-            print(encoded[i : i + 120])
-        print("FORGE_INVENTORY_BASE64_END", flush=True)
-    if current.read_bytes() != before:
+        if args.step and not args.apply:
+            encoded = base64.b64encode(result.encode()).decode("ascii")
+            print("FORGE_INVENTORY_BASE64_BEGIN")
+            for i in range(0, len(encoded), 120):
+                print(encoded[i : i + 120])
+            print("FORGE_INVENTORY_BASE64_END", flush=True)
+    if not args.apply and any(
+        path.read_bytes() != data for path, data in originals.items()
+    ):
         raise ValueError("Candidate generation changed the active inventory")
+
+
+def resolve_snapshot(step: str, listing: bytes, revision: str | None = None) -> str:
+    """Resolve exactly one accepted snapshot tag, or verify its explicit revision."""
+    if revision is None:
+        revision = listing.decode("ascii").split("\t", 1)[0]
+    verify_snapshot(step, revision, listing)
+    return revision
+
+
+def update_metadata(
+    manifest: dict,
+    candidate: dict,
+    replay: dict,
+    license_status: dict,
+    replay_rows: dict,
+) -> tuple[dict, dict, dict]:
+    """Prepare a same-namespace update without replacing independent evidence."""
+    previous = manifest["forge"]
+    if (
+        candidate["repo"] != previous["repo"]
+        or package_namespace(candidate) != package_namespace(previous)
+        or replay["schema"] != 1
+        or replay["repo"] != previous["repo"]
+        or replay["commit"] != previous["commit"]
+    ):
+        raise ValueError("Inconsistent source or replay identity")
+    old = {row["target"]: row for row in previous["fixtures"]}
+    new = {row["target"]: row for row in candidate["fixtures"]}
+    if len(new) != len(candidate["fixtures"]) or not old.keys() <= new.keys():
+        raise ValueError("Missing or duplicate existing fixture targets")
+    for target, row in old.items():
+        updated = new[target]
+        if updated["path"] != row["path"] or (
+            not target.endswith(".py") and updated != row
+        ):
+            raise ValueError(f"Review independent expectation change: {target}")
+    cases = []
+    for case in replay["cases"]:
+        files = []
+        for row in case["files"]:
+            current = replay_rows[row["path"]]
+            exact = {key: current[key] for key in ("path", "blob", "bytes")}
+            if not row["path"].endswith("/model.py") and exact != row:
+                raise ValueError(f"Review recorded connector change: {row['path']}")
+            files.append(exact)
+        cases.append({**case, "files": files})
+    status = license_status["forge_dev"]
+    if status["revision"] != previous["commit"] or (
+        candidate["commit"] != previous["commit"]
+        and (
+            status["license"] != "UNKNOWN"
+            or status["redistribution_approved"] is not False
+        )
+    ):
+        raise ValueError("Review source licensing before changing its revision")
+    return (
+        {**manifest, "forge": candidate},
+        {**replay, "commit": candidate["commit"], "cases": cases},
+        {**license_status, "forge_dev": {**status, "revision": candidate["commit"]}},
+    )
+
+
+def apply_metadata(originals: dict[Path, bytes], updated: dict[Path, dict]) -> None:
+    """Write all reviewed metadata together; restore originals on a write failure."""
+    if originals.keys() != updated.keys() or any(
+        path.read_bytes() != data for path, data in originals.items()
+    ):
+        raise ValueError("Inventory changed during snapshot review")
+    changed = {
+        path: (json.dumps(data, indent=2) + "\n").encode()
+        for path, data in updated.items()
+        if json.loads(originals[path]) != data
+    }
+    written = []
+    try:
+        for path, data in changed.items():
+            written.append(path)
+            path.write_bytes(data)
+    except OSError:
+        for path in written:
+            path.write_bytes(originals[path])
+        raise
 
 
 def package_namespace(inventory: dict) -> str:

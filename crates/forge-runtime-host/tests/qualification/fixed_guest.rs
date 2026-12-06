@@ -37,7 +37,12 @@ fn qualify(module_path: &Path, reference_path: &Path, evidence_path: &Path, evid
     let engine = Engine::new(&config).map_err(string)?;
     let references: Value = serde_json::from_slice(&fs::read(reference_path).map_err(string)?).map_err(string)?;
     let cases = references["cases"].as_array().ok_or("Missing fixture array")?;
-    if cases.len()!=69 { return Err("Expected exact 69 fixtures".into()); }
+    let names = references["case_names"].as_array().ok_or("Missing fixture identities")?;
+    let unique: std::collections::BTreeSet<_> = names.iter().filter_map(Value::as_str).collect();
+    if names.is_empty() || unique.len()!=names.len() || cases.len()!=names.len()
+        || !cases.iter().zip(names).all(|(case,name)| &case["name"]==name) {
+        return Err("Missing or unexpected fixture identities".into());
+    }
     let extras:&[Value]=match (capabilities,references.get("capability_cases")) {
         (false,None)=>&[],
         (true,Some(Value::Array(rows))) if rows.len()==1 && rows[0]["name"]=="python_host_capabilities" && rows[0]["kind"]=="ast"=>rows,

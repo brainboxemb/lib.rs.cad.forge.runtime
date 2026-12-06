@@ -222,7 +222,6 @@ result = json.dumps({"ok":True})
     // The standard libtest harness schedules these independent partitions.
     // Every model still receives a fresh interpreter and an exact IR comparison.
     const PARITY_PARTITIONS: usize = 4;
-    const PARITY_MODELS: usize = 61;
 
     #[test]
     fn pinned_forge_models_match_independent_cpython_0() {
@@ -250,9 +249,22 @@ result = json.dumps({"ok":True})
         let text = std::fs::read_to_string(path).expect("Run the references action before runtime tests");
         let data: Value = serde_json::from_str(&text).unwrap();
         let cases = data["cases"].as_array().unwrap();
-        assert_eq!(cases.len(), PARITY_MODELS);
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+        let inventory: Value = serde_json::from_slice(&std::fs::read(root.join("runtime/sources.json")).unwrap()).unwrap();
+        let policy: Value = serde_json::from_slice(&std::fs::read(root.join("runtime/reference-cases.json")).unwrap()).unwrap();
+        assert_eq!(data["forge"], inventory["forge"]["commit"]);
+        let mut names: Vec<_> = inventory["forge"]["fixtures"].as_array().unwrap().iter()
+            .filter_map(|row| row["target"].as_str().unwrap().strip_suffix("/model.py"))
+            .collect();
+        assert!(policy["required_models"].as_array().unwrap().iter().all(|v| names.contains(&v.as_str().unwrap())));
+        names.extend(policy["derived_models"].as_array().unwrap().iter().map(|v| v.as_str().unwrap()));
+        names.sort_unstable();
+        assert!(!names.is_empty() && names.windows(2).all(|pair| pair[0] != pair[1]));
+        assert_eq!(data["case_names"], serde_json::json!(names));
+        assert_eq!(cases.iter().map(|row| row["name"].as_str().unwrap()).collect::<Vec<_>>(), names);
+        let total = cases.len();
         let cases: Vec<_> = cases.iter().skip(partition).step_by(PARITY_PARTITIONS).cloned().collect();
-        assert_eq!(cases.len(), (PARITY_MODELS + PARITY_PARTITIONS - 1 - partition) / PARITY_PARTITIONS);
+        assert_eq!(cases.len(), (total + PARITY_PARTITIONS - 1 - partition) / PARITY_PARTITIONS);
         let failures = std::thread::Builder::new().stack_size(32 * 1024 * 1024).spawn(move || {
             let mut failures = Vec::new();
             for case in cases {
