@@ -1,7 +1,9 @@
+import json
 import unittest
 from pathlib import Path
 
 from buildctl.config import load, select
+from buildctl.references import diagnostic_names, reference_names
 from buildctl.sandbox_canaries import OPERATIONS
 from buildctl.wasmtime_probe import expected_cases, matches
 
@@ -74,8 +76,15 @@ class WasmtimeProbeTests(unittest.TestCase):
         )
 
     def test_exact_capability_mode_and_baseline_count(self):
-        baseline = {"cases": [{} for _ in range(69)]}
-        self.assertEqual(len(expected_cases(baseline, False)), 69)
+        root = Path(__file__).resolve().parents[3]
+        names = reference_names(root) + diagnostic_names(root)
+        source = json.loads((root / "runtime/sources.json").read_text())["forge"]
+        baseline = {
+            "forge": source["commit"],
+            "case_names": names,
+            "cases": [{"name": name} for name in names],
+        }
+        self.assertEqual(expected_cases(baseline, False), baseline["cases"])
         with self.assertRaises(RuntimeError):
             expected_cases(baseline, True)
         canary = {
@@ -84,13 +93,14 @@ class WasmtimeProbeTests(unittest.TestCase):
             "expected": {name: "denied" for name in OPERATIONS},
         }
         combined = dict(baseline, capability_cases=[canary])
-        self.assertEqual(len(expected_cases(combined, True)), 70)
+        self.assertEqual(expected_cases(combined, True), baseline["cases"] + [canary])
         with self.assertRaises(RuntimeError):
             expected_cases(combined, False)
         with self.assertRaises(RuntimeError):
-            expected_cases(
-                {"cases": baseline["cases"][:-1], "capability_cases": [canary]}, True
-            )
+            expected_cases(dict(combined, cases=baseline["cases"][:-1]), True)
+        substituted = [*baseline["cases"][:-1], baseline["cases"][0]]
+        with self.assertRaises(RuntimeError):
+            expected_cases(dict(combined, cases=substituted), True)
         canary["expected"]["network"] = "allowed"
         with self.assertRaises(RuntimeError):
             expected_cases(combined, True)

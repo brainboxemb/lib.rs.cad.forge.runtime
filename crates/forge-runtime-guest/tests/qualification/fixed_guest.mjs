@@ -30,8 +30,13 @@ function matches(fixture, result) {
     }
 }
 try {
-    const { forge, cases, capability_cases = [], resource_cases = [] } = JSON.parse(readFileSync(referencePath, "utf8"));
-    if (cases.length !== 69 || cases.filter(c => !c.kind).length !== 61) throw new Error("Incomplete independent fixture set");
+    const { forge, case_names, cases, capability_cases = [], resource_cases = [] } = JSON.parse(readFileSync(referencePath, "utf8"));
+    if (!Array.isArray(case_names) || !case_names.length ||
+        case_names.some(n => typeof n !== "string") ||
+        new Set(case_names).size !== case_names.length ||
+        !Array.isArray(cases) ||
+        !isDeepStrictEqual(cases.map(c => c.name), case_names))
+        throw new Error("Incomplete independent fixture identities");
     if (!Array.isArray(capability_cases) || capability_cases.length > 1 ||
         capability_cases.some(c => c.name !== "python_host_capabilities" || c.kind !== "ast"))
         throw new Error("Unexpected extra fixed fixture");

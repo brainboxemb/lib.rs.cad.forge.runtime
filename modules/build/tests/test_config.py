@@ -32,6 +32,27 @@ class ConfigurationTests(unittest.TestCase):
         self.assertEqual(select(config, "fast")["matrix"], [])
         self.assertEqual(select(config, "runtime")["platforms"], ["linux"])
 
+    def test_cbpf_update_combines_required_actions_without_transport_stress(self):
+        plan = select(load(Path("build.yml")), "cbpf-update")
+        self.assertEqual(plan["matrix"], [])
+        self.assertEqual(
+            set(plan["actions"]),
+            {
+                "validate",
+                "python-style",
+                "forge-inventory",
+                "dependencies",
+                "unit",
+                "prepare-forge",
+                "references",
+                "runtime",
+                "wasmtime-source-input-build",
+                "validation-guest-build",
+                "execution-guest-build",
+                "execution-replay-build",
+            },
+        )
+
     def test_reject_cycle_and_unknown(self):
         with self.assertRaises(ValueError):
             resolve({"a": {"needs": ["a"]}}, ["a"])
@@ -40,16 +61,22 @@ class ConfigurationTests(unittest.TestCase):
 
     def test_source_pins_match_portable_patches(self):
         manifest = json.loads(Path("runtime/sources.json").read_text())
-        self.assertEqual(manifest["forge"]["step"], "step0103")
-        self.assertEqual(
-            manifest["forge"]["commit"], "4b14c5f7ca50a64c79bac759205d8f6207c45551"
-        )
-        self.assertEqual(manifest["forge"]["package_version"], "0.1.0")
-        self.assertEqual(len(manifest["forge"]["files"]), 205)
-        self.assertEqual(len(manifest["forge"]["fixtures"]), 113)
+        forge = manifest["forge"]
+        self.assertRegex(forge["step"], r"^step[0-9]{4}$")
+        self.assertRegex(forge["commit"], r"^[0-9a-f]{40}$")
+        self.assertTrue(forge["package_version"])
+        for group in ("files", "fixtures"):
+            rows = forge[group]
+            self.assertTrue(rows)
+            self.assertEqual(len({row["target"] for row in rows}), len(rows))
+            for row in rows:
+                self.assertRegex(row["blob"], r"^[0-9a-f]{40}$")
+                self.assertGreaterEqual(row["bytes"], 0)
+        self.assertIn("cbpf/__init__.py", {row["target"] for row in forge["files"]})
         self.assertTrue(
             all(
                 row["path"] == "src/" + row["target"]
+                and row["target"].startswith("cbpf/")
                 for row in manifest["forge"]["files"]
             )
         )

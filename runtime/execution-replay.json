@@ -1,15 +1,15 @@
 {
   "schema": 1,
   "repo": "brainboxemb/lib.py.cad.cbpf",
-  "commit": "4b14c5f7ca50a64c79bac759205d8f6207c45551",
+  "commit": "d17d63ae42947a008421ad4675164cb48761a9f5",
   "cases": [
     {
       "name": "absolute_box",
       "files": [
         {
           "path": "examples/absolute_box/model.py",
-          "blob": "14f5f7b29790150e32b655e4994b45f9e3f4465d",
-          "bytes": 96
+          "blob": "6c25612c7b276a04e1f7c64b3db87c1c0e862a50",
+          "bytes": 95
         },
         {
           "path": "examples/absolute_box/connector-fixture.json",
@@ -23,8 +23,8 @@
       "files": [
         {
           "path": "examples/parameter_box/model.py",
-          "blob": "6948d9055b9eaae0cab83d35ec4341db5aa11404",
-          "bytes": 310
+          "blob": "d46e905965c49a16e6b667d5345e92bc453c9a3d",
+          "bytes": 309
         },
         {
           "path": "examples/parameter_box/connector-fixture.json",
@@ -38,8 +38,8 @@
       "files": [
         {
           "path": "examples/join/model.py",
-          "blob": "88408c0a33355e77512c78c4b1f7690e869ddb47",
-          "bytes": 103
+          "blob": "58a5ebf407ffcde6c30820da44eebb8f6c570a17",
+          "bytes": 102
         },
         {
           "path": "examples/join/connector-fixture.json",
@@ -53,8 +53,8 @@
       "files": [
         {
           "path": "examples/round_boss/model.py",
-          "blob": "c7ca3411e63bea679d287f44ce9823a195787d3a",
-          "bytes": 91
+          "blob": "8421809a67168fc8418ece6a37883b6dd552b425",
+          "bytes": 90
         },
         {
           "path": "examples/round_boss/connector-fixture.json",
@@ -68,8 +68,8 @@
       "files": [
         {
           "path": "examples/round_through_hole/model.py",
-          "blob": "63a499b8fc73850de0a40f7da9d1008faa87f9f7",
-          "bytes": 80
+          "blob": "9d62d931da8d9dbfd609ec4af16c4b665219c93f",
+          "bytes": 79
         },
         {
           "path": "examples/round_through_hole/connector-fixture.json",
@@ -83,8 +83,8 @@
       "files": [
         {
           "path": "examples/path_mixed/model.py",
-          "blob": "28b4366b85356b986396cbf3cb780d50a58a5294",
-          "bytes": 381
+          "blob": "b7b8d9cbd2e0c238bdf59ab01520df4e949ea106",
+          "bytes": 380
         },
         {
           "path": "examples/path_mixed/connector-fixture.json",
@@ -98,8 +98,8 @@
       "files": [
         {
           "path": "examples/face_through/model.py",
-          "blob": "a10a9ab7f1056f1da366dcdbb8b42931dc81ec1e",
-          "bytes": 208
+          "blob": "263e1f1beed6dc99083fa274be3107b305ecd7dd",
+          "bytes": 207
         },
         {
           "path": "examples/face_through/connector-fixture.json",
@@ -113,8 +113,8 @@
       "files": [
         {
           "path": "examples/sketch_plate/model.py",
-          "blob": "502508307070197d1bcfd2c21b436b3b07c24f85",
-          "bytes": 208
+          "blob": "b4f538affd66d88e18e49c442ea8b084f50898af",
+          "bytes": 207
         },
         {
           "path": "examples/sketch_plate/connector-fixture.json",

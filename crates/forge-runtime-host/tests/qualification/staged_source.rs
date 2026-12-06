@@ -76,13 +76,13 @@ fn qualify(module:&Path,report:&mut Value)->Result<(),String>{
     report["exports"]=json!(host.exports());
     report["imports"]=json!(["forge_stage.call"]);
     let binding=DesktopBinding{document_id:"staged-source-original".into(),revision:7};
-    let first="from forge import Box\nmodel = Box(60,40,10,name='FixtureBody')\n";
-    let second="from forge import Box\nmodel = Box(17,21,3,name='OtherBody')\n";
-    let denial="from forge import Box\nfrom _forge_host import call\ntry:\n    call('document.open','{}')\nexcept RuntimeError:\n    pass\nmodel = Box(60,40,10,name='FixtureBody')\n";
+    let first="from cbpf import Box\nmodel = Box(60,40,10,name='FixtureBody')\n";
+    let second="from cbpf import Box\nmodel = Box(17,21,3,name='OtherBody')\n";
+    let denial="from cbpf import Box\nfrom _forge_host import call\ntry:\n    call('document.open','{}')\nexcept RuntimeError:\n    pass\nmodel = Box(60,40,10,name='FixtureBody')\n";
     for (name,source,volume,body,expected) in [
         ("source-a",first,24000.,"FixtureBody",None),
         ("source-b",second,1071.,"OtherBody",None),
-        ("syntax-error","from forge import Box\nmodel = Box(\n",0.,"",Some(Failure::Guest)),
+        ("syntax-error","from cbpf import Box\nmodel = Box(\n",0.,"",Some(Failure::Guest)),
         ("caught-denial",denial,0.,"",Some(Failure::Policy)),
         ("fresh-recovery",second,1071.,"OtherBody",None),
     ]{
@@ -118,8 +118,8 @@ fn qualify(module:&Path,report:&mut Value)->Result<(),String>{
 }
 
 fn qualify_parameters(host:&mut SourcePythonHost,binding:&DesktopBinding,report:&mut Value)->Result<(),String>{
-    let source="from forge import Box\nwidth_mm = 60\nmodel = Box(width_mm,40,10,name='FixtureBody')\n";
-    let unknown="from forge import Box\nfrom _forge_host import call\ntry:\n    call('solid.box','{\"length\":\"unknown_mm\",\"width\":40,\"height\":10,\"center\":[0,0,0],\"body_name\":\"FixtureBody\",\"operation\":\"new\"}')\nexcept RuntimeError:\n    pass\nmodel = Box(60,40,10,name='FixtureBody')\n";
+    let source="from cbpf import Box\nwidth_mm = 60\nmodel = Box(width_mm,40,10,name='FixtureBody')\n";
+    let unknown="from cbpf import Box\nfrom _forge_host import call\ntry:\n    call('solid.box','{\"length\":\"unknown_mm\",\"width\":40,\"height\":10,\"center\":[0,0,0],\"body_name\":\"FixtureBody\",\"operation\":\"new\"}')\nexcept RuntimeError:\n    pass\nmodel = Box(60,40,10,name='FixtureBody')\n";
     report["parameter_cases"]=json!([]);
     for (name,input,enabled,bad_ack,expected,calls,delivered) in [
         ("direct-reference",source,true,false,None,3,3),
@@ -165,20 +165,20 @@ fn qualify_parameters(host:&mut SourcePythonHost,binding:&DesktopBinding,report:
 }
 
 fn qualify_holes(host:&mut SourcePythonHost,binding:&DesktopBinding,report:&mut Value)->Result<(),String>{
-    let four=r#"from forge import Box, CountersinkHole, Vector
+    let four=r#"from cbpf import Box, CountersinkHole, Vector
 model = (Box(80,40,10,name='Plate')
     + CountersinkHole(d=6,countersink_d=12,direction=Vector(0,0,-1)).at(-30,-10,5)
     + CountersinkHole(d=6,countersink_d=12,direction=Vector(0,0,-1)).at(30,-10,5)
     + CountersinkHole(d=6,countersink_d=12,direction=Vector(0,0,-1)).at(-30,10,5)
     + CountersinkHole(d=6,countersink_d=12,direction=Vector(0,0,-1)).at(30,10,5))
 "#;
-    let simple=r#"from forge import Box, Hole, Vector
+    let simple=r#"from cbpf import Box, Hole, Vector
 model = Box(80,40,10,name='Plate') + Hole(d=6,direction=Vector(0,0,-1)).at(0,0,5)
 "#;
-    let edge=r#"from forge import Box, Hole, Vector
+    let edge=r#"from cbpf import Box, Hole, Vector
 model = Box(80,40,10,name='Plate') + Hole(d=6,direction=Vector(0,0,-1)).at(39,0,5)
 "#;
-    let overlap=r#"from forge import Box, Hole, Vector
+    let overlap=r#"from cbpf import Box, Hole, Vector
 model = (Box(80,40,10,name='Plate')
     + Hole(d=6,direction=Vector(0,0,-1)).at(0,0,5)
     + Hole(d=6,direction=Vector(0,0,-1)).at(2,0,5))

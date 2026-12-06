@@ -8,6 +8,7 @@ import subprocess
 
 from .generated import sync_tree
 from .guest_build import OUT, ROOT, TARGET, forge_guest_environment, metadata
+from .references import diagnostic_names, read_reference_data, verify_case_names
 from .wasm_diagnostics import cases as diagnostic_cases
 from .wasm_exports import restrict_exports
 
@@ -37,13 +38,14 @@ def build(*, capability_fixture: dict | None = None, resources: bool = False) ->
         raise RuntimeError("Commit the workspace lock first")
     before = lock.read_bytes()
     metadata(probe=PROBE, prefix=PREFIX)
-    references = OUT / "ir-references.json"
-    cases = json.loads(references.read_text(encoding="utf-8"))["cases"]
-    if len(cases) != 61:
-        raise ValueError("Incomplete independent fixture set")
+    data = read_reference_data(ROOT)
     # Expected IR and diagnostics remain outside the guest.
-    data = json.loads(references.read_text(encoding="utf-8"))
-    data["cases"] = cases + diagnostic_cases(ROOT)
+    diagnostics = diagnostic_cases(ROOT)
+    names = diagnostic_names(ROOT)
+    verify_case_names(diagnostics, names)
+    data["case_names"] += names
+    data["cases"] += diagnostics
+    verify_case_names(data["cases"], data["case_names"])
     if capability_fixture is not None:
         if (
             capability_fixture.get("name") != "python_host_capabilities"

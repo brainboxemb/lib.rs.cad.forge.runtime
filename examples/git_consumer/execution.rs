@@ -3,14 +3,14 @@ use forge_wasmtime_probe::{Runtime,RuntimeConfig,GuestIdentity,RunRequest,Comman
     CallContext,HandlerError,RunStatus,RuntimeEvent,EventKind,RunReport,Value,InitError,TransportLimits,TRANSPORT_ABI};
 use std::{sync::{Arc,Mutex},fs,path::PathBuf,time::Duration};
 
-const GOOD:&str=r#"from forge import Box
+const GOOD:&str=r#"from cbpf import Box
 from _forge_host import call
 import json
 assert json.loads(call('future.command','{"nested":{"list":[true,1,null]},"unknown":"value","decimal":-14.981562499999999}')) == [1,True,None,-14.981562499999999]
 print("consumer-output-marker")
 model = Box(1,2,3,name='FixtureBody')
 "#;
-const CAUGHT:&str=r#"from forge import Box
+const CAUGHT:&str=r#"from cbpf import Box
 from _forge_host import call
 try:
     call('future.command','{"nested":{"list":[true,1,null]},"unknown":"value","decimal":-14.981562499999999}')
@@ -18,7 +18,7 @@ except RuntimeError:
     pass
 model = Box(1,2,3,name='FixtureBody')
 "#;
-const MALFORMED:&str=r#"from forge import Box
+const MALFORMED:&str=r#"from cbpf import Box
 from _forge_host import call
 try:
     call('future.command','{"a":1,"a":2}')
@@ -26,7 +26,7 @@ except RuntimeError:
     pass
 model = Box(1,2,3,name='FixtureBody')
 "#;
-const QUOTA:&str=r#"from forge import Box
+const QUOTA:&str=r#"from cbpf import Box
 from _forge_host import call
 for i in range(5):
     try:

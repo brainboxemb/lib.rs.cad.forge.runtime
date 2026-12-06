@@ -1,6 +1,6 @@
 from enum import IntEnum
 
-from forge import Box, component
+from cbpf import Box, component
 
 
 class Choice(IntEnum):

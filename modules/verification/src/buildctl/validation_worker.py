@@ -129,16 +129,16 @@ def qualify(binary: Path, identity: dict) -> None:
     with tempfile.TemporaryDirectory() as directory:
         marker = Path(directory) / "unexpected.txt"
         write = f"open({str(marker)!r}, 'w').write('unexpected')"
-        good = "from forge import Box\nmodel = Box(1,2,3)\n"
+        good = "from cbpf import Box\nmodel = Box(1,2,3)\n"
         rows = [
             ("syntax", good, "syntax_valid"),
             ("syntax", "label = 'é'; model = Box(\n", "syntax_invalid"),
             ("syntax", "while True:\n    pass\n", "syntax_valid"),
             ("syntax", write, "syntax_valid"),
             ("model", good, "model_valid"),
-            ("model", "from forge import MissingSymbol\n", "model_invalid"),
-            ("model", "import forge\nmodel = forge.box(80,40,5)\n", "model_invalid"),
-            ("model", "from forge import Box\nmodel = Box(0,2,3)\n", "model_invalid"),
+            ("model", "from cbpf import MissingSymbol\n", "model_invalid"),
+            ("model", "import cbpf\nmodel = cbpf.box(80,40,5)\n", "model_invalid"),
+            ("model", "from cbpf import Box\nmodel = Box(0,2,3)\n", "model_invalid"),
             ("model", good + "while True:\n    pass\n", "model_unavailable"),
             ("model", good, "model_valid"),
             ("syntax", "x" * 65537, "unavailable"),

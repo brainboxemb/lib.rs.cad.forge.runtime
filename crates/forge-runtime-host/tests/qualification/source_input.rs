@@ -59,7 +59,7 @@ fn qualify(module_path:&Path,reference_path:&Path,evidence_path:&Path,report:&mu
     }
     // Preserve the lower-level exact ABI canaries as well.
     on_worker(||input_denials(&validator.engine,&validator.module,report))??;
-    let loop_source="from forge import Box\nmodel = Box(1,2,3)\nwhile True:\n    pass\n";
+    let loop_source="from cbpf import Box\nmodel = Box(1,2,3)\nwhile True:\n    pass\n";
     let err=validator.evaluate_ir(loop_source).err().ok_or("Infinite model completed")?;
     let trap=err.resource.ok_or_else(||format!("Unexpected source resource error: {}",err.message))?;
     report["resource_trap"]=json!(trap);

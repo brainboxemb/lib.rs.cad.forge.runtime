@@ -15,7 +15,7 @@ GUEST = ROOT / "crates/forge-runtime-guest"
 HOST = ROOT / "crates/forge-runtime-host"
 GUEST_TARGET = ROOT / "target"
 HOST_TARGET = ROOT / "target"
-BOX = "from forge import Box\nmodel = Box(60,40,10,name='FixtureBody')\n"
+BOX = "from cbpf import Box\nmodel = Box(60,40,10,name='FixtureBody')\n"
 RAW_BOX = json.dumps(
     dict(
         length=60,
@@ -75,7 +75,7 @@ def fixtures() -> list[dict]:
         ),
         caught([("document.open", "{}"), ("solid.box", RAW_BOX)]),
         script("result={'ok':True}\n"),
-        stage("from forge import Box\nmodel = Box(\n"),
+        stage("from cbpf import Box\nmodel = Box(\n"),
         stage(BOX),
     ]
 

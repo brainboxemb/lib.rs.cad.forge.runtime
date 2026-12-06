@@ -77,10 +77,10 @@ impl StagePeer<NamedCommand> for Peer{
 }
 
 pub(super) fn qualify(host:&mut SourcePythonHost,report:&mut Value)->Result<(),String>{
-    let box_source="from forge import Box\nmodel = Box(60,40,10,name='FixtureBody')\n";
-    let sphere_source="from forge import Sphere\nmodel = Sphere(r=5,name='RoundBody').move(x=12,y=-3,z=7)\n";
-    let denial="from forge import Box\nfrom _forge_host import call\ntry:\n    call('document.open','{}')\nexcept RuntimeError:\n    pass\nmodel = Box(60,40,10,name='FixtureBody')\n";
-    let duplicate=r#"from forge import Sphere
+    let box_source="from cbpf import Box\nmodel = Box(60,40,10,name='FixtureBody')\n";
+    let sphere_source="from cbpf import Sphere\nmodel = Sphere(r=5,name='RoundBody').move(x=12,y=-3,z=7)\n";
+    let denial="from cbpf import Box\nfrom _forge_host import call\ntry:\n    call('document.open','{}')\nexcept RuntimeError:\n    pass\nmodel = Box(60,40,10,name='FixtureBody')\n";
+    let duplicate=r#"from cbpf import Sphere
 from _forge_host import call
 try:
     call('solid.sphere','{"radius":3,"radius":4,"center":[0,0,0],"body_name":"RoundBody","operation":"new"}')
@@ -139,7 +139,7 @@ model = Sphere(r=5,name='RoundBody')
         println!("Generic named source verified: {name}");
     }
     // Multiple independent authored roots share the very same transaction.
-    let mixed="from forge import Box, Sphere\nplate = Box(60,40,10,name='FixtureBody')\nball = Sphere(r=5,name='RoundBody').move(x=80,y=-3,z=7)\n";
+    let mixed="from cbpf import Box, Sphere\nplate = Box(60,40,10,name='FixtureBody')\nball = Sphere(r=5,name='RoundBody').move(x=80,y=-3,z=7)\n";
     let run=host.run_named(mixed.as_bytes(),Peer::new(Fault::None))?;
     let guest=run.guest?;
     let state=run.state;
@@ -172,8 +172,8 @@ model = Sphere(r=5,name='RoundBody')
 }
 
 fn qualify_lengths(host:&mut SourcePythonHost,report:&mut Value)->Result<(),String>{
-    let source="from forge import Box, Sphere\nsize_mm = 5\nplate = Box(size_mm,40,10,name='FixtureBody')\nball = Sphere(r=size_mm,name='RoundBody').move(x=80,y=-3,z=7)\n";
-    let unknown=r#"from forge import Sphere
+    let source="from cbpf import Box, Sphere\nsize_mm = 5\nplate = Box(size_mm,40,10,name='FixtureBody')\nball = Sphere(r=size_mm,name='RoundBody').move(x=80,y=-3,z=7)\n";
+    let unknown=r#"from cbpf import Sphere
 from _forge_host import call
 try:
     call('solid.sphere','{"radius":"missing_mm","center":[0,0,0],"body_name":"RoundBody","operation":"new"}')
@@ -181,7 +181,7 @@ except RuntimeError:
     pass
 model = Sphere(r=5,name='RoundBody')
 "#;
-    let expression=r#"from forge import Sphere
+    let expression=r#"from cbpf import Sphere
 from _forge_host import call
 call('parameters.add','{"name":"size_mm","expression":5,"unit":"mm"}')
 try:
