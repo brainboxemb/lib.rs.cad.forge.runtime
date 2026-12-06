@@ -1,6 +1,6 @@
 //! Independent consumer of the public runtime facade; synthetic adapter only.
 use forge_wasmtime_probe::{Runtime,RuntimeConfig,GuestIdentity,RunRequest,CommandHandler,CommandRequest,
-    CallContext,HandlerError,RunStatus,RuntimeEvent,EventKind,RunReport,Value,InitError,TransportLimits,TRANSPORT_ABI};
+    CallContext,HandlerError,RunStatus,RuntimeEvent,EventKind,RunReport,Value,InitError,TransportLimits,PROJECT_ABI};
 use std::{sync::{Arc,Mutex},fs,path::PathBuf,time::Duration};
 
 const GOOD:&str=r#"from cbpf import Box
@@ -96,9 +96,9 @@ pub fn qualify(module:PathBuf,manifest:PathBuf,report_path:PathBuf)->Result<(),S
     }
     // Retain original smoke coverage under explicit historical limits even
     // when the new negotiated guest normally selects larger defaults.
-    let mut runtime=if identity.abi==TRANSPORT_ABI{
-        Runtime::load_with_transport_limits(&bytes,config,TransportLimits{max_request_bytes:4096,max_reply_bytes:65536})
-    }else{Runtime::load(&bytes,config)}.map_err(string)?;
+    if identity.abi!=PROJECT_ABI{return Err("Expected product ABI 3".into());}
+    let mut runtime=Runtime::load_with_transport_limits(&bytes,config,
+        TransportLimits{max_request_bytes:4096,max_reply_bytes:65536}).map_err(string)?;
     if runtime.info().guest.sha256!=identity.sha256||runtime.info().limits.max_calls!=4{
         return Err("Wrong effective runtime info".into());
     }

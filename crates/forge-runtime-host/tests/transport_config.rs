@@ -10,7 +10,7 @@ fn actual_guest_configuration_bounds_and_one_use(){
     // The documented host --lib unit-test command does not select it.
     // Qualification must fail, rather than silently pass, without the guest.
     let path=std::env::var("FORGE_TRANSPORT_GUEST")
-        .expect("ABI 2 integration test requires FORGE_TRANSPORT_GUEST");
+        .expect("ABI 3 integration test requires FORGE_TRANSPORT_GUEST");
     let mut config=Config::new();config.consume_fuel(true).wasm_multi_memory(false).wasm_memory64(false);
     let engine=Engine::new(&config).unwrap();
     let module=Module::new(&engine,fs::read(path).unwrap()).unwrap();

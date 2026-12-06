@@ -29,7 +29,7 @@ pub fn qualify(module: PathBuf, manifest: PathBuf, input: PathBuf, output: PathB
     };
     let data: Value = fs::read_to_string(input).map_err(string)?.parse().map_err(string)?;
     let bytes = fs::read(module).map_err(string)?;
-    let mut runtime = Runtime::load(&bytes, RuntimeConfig::new(guest.clone())).map_err(string)?;
+    let mut runtime = Runtime::load_with_transport_limits(&bytes, RuntimeConfig::new(guest.clone()), forge_wasmtime_probe::TransportLimits{max_request_bytes:4096,max_reply_bytes:65536}).map_err(string)?;
     if runtime.info().max_request_bytes != 4096 || runtime.info().max_reply_bytes != 65536 {
         return Err("Not the v1 transport bounds under test".into());
     }
@@ -49,12 +49,12 @@ pub fn qualify(module: PathBuf, manifest: PathBuf, input: PathBuf, output: PathB
     }
     let rows = run_cases(&mut runtime, cases)?;
     // Prove the existing/default path independently before exercising the candidate.
-    for bad in [0,4095,16385,usize::MAX] {
-        if !matches!(Runtime::load_with_request_limit(&bytes,RuntimeConfig::new(guest.clone()),bad),Err(InitError::Configuration)) {
+    for bad in [0,4095,262145,usize::MAX] {
+        if !matches!(Runtime::load_with_transport_limits(&bytes,RuntimeConfig::new(guest.clone()),forge_wasmtime_probe::TransportLimits{max_request_bytes:bad,max_reply_bytes:65536}),Err(InitError::Configuration)) {
             return Err(format!("Invalid request limit accepted: {bad}"));
         }
     }
-    let mut opt_in = Runtime::load_with_request_limit(&bytes,RuntimeConfig::new(guest.clone()),16384).map_err(string)?;
+    let mut opt_in = Runtime::load_with_transport_limits(&bytes,RuntimeConfig::new(guest.clone()),forge_wasmtime_probe::TransportLimits{max_request_bytes:16384,max_reply_bytes:65536}).map_err(string)?;
     if opt_in.info().max_request_bytes != 16384 || opt_in.info().max_reply_bytes != 65536
         || runtime.info().max_request_bytes != 4096 {
         return Err("Unexpected opt-in/default limits".into());
@@ -76,7 +76,7 @@ pub fn qualify(module: PathBuf, manifest: PathBuf, input: PathBuf, output: PathB
     let opt_recovered=probe.denial_observed && probe.python_forge_roundtrip && probe.recovery_observed;
     let mut config=RuntimeConfig::new(guest.clone());
     config.limits.max_exchange_bytes=4096;
-    let mut aggregate=Runtime::load_with_request_limit(&bytes,config,16384).map_err(string)?;
+    let mut aggregate=Runtime::load_with_transport_limits(&bytes,config,forge_wasmtime_probe::TransportLimits{max_request_bytes:16384,max_reply_bytes:65536}).map_err(string)?;
     opt_rows.extend(run_cases(&mut aggregate,vec![("opt-aggregate".into(),sized(4097),2,RunStatus::LimitExceeded,0,0)])?);
     let probe=runtime.probe(|_: &RuntimeEvent| {});
     let recovered=probe.denial_observed && probe.python_forge_roundtrip && probe.recovery_observed;

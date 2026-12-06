@@ -12,6 +12,7 @@ execution = ["dep:sha2"]
 staged-abi = ["execution"]
 validation-worker = []
 qualification = []
+project-preprocessor = ["dep:glob", "dep:rustpython-ruff_python_ast", "dep:rustpython-ruff_python_parser"]
 
 [[bin]]
 name = "forge-wasmtime-probe"
@@ -42,6 +43,9 @@ wasmtime = { workspace = true }
 serde_json = { workspace = true }
 getrandom = { workspace = true }
 sha2 = { workspace = true, optional = true }
+glob = { workspace = true, optional = true }
+rustpython-ruff_python_ast = { workspace = true, optional = true }
+rustpython-ruff_python_parser = { workspace = true, optional = true }
 
 [lints.rust]
 unsafe_code = "forbid"

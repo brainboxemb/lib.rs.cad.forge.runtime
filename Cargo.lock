@@ -750,6 +750,9 @@ name = "forge-wasmtime-probe"
 version = "0.1.0"
 dependencies = [
  "getrandom 0.4.3",
+ "glob",
+ "rustpython-ruff_python_ast",
+ "rustpython-ruff_python_parser",
  "serde_json",
  "sha2 0.10.9",
  "wasmtime",

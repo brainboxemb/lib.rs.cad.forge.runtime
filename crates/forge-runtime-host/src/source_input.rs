@@ -1,6 +1,7 @@
 //! Reusable zero-import source validation.
 use crate::{policy::{FUEL,MEMORY,MAX_RESULT,STACK,TIMEOUT,store,watchdog,string}};
 use serde_json::Value;
+use crate::project_source::{ProjectSource,MAX_PROJECT_WIRE_BYTES};
 use std::{thread,time::Instant};
 use wasmtime::{Config,Engine,ExternType,Instance,Module,Store,StoreLimits,Trap,ValType};
 
@@ -13,6 +14,7 @@ pub use qualification::run;
 
 const MAX_SOURCE:usize=65536;
 const EXPORTS:[&str;6]=["forge_fixed_result_len","forge_fixed_result_ptr","forge_source_check","forge_source_prepare","forge_source_run","memory"];
+const PROJECT_EXPORTS:[&str;9]=["forge_fixed_result_len","forge_fixed_result_ptr","forge_project_check","forge_project_prepare","forge_project_run","forge_source_check","forge_source_prepare","forge_source_run","memory"];
 
 /// A failed host boundary or resource limit, distinct from guest diagnostics.
 #[derive(Debug)]
@@ -34,7 +36,7 @@ pub struct ValidationResult { pub result:Value, pub fuel_used:u64, pub milliseco
 /// Construct and invoke only from a consumer worker, never the UI owner thread.
 /// The host supplies verified build bytes; authored code is only the UTF-8 source.
 /// No WASI, filesystem, native interpreter, CAD callback or fallback.
-pub struct SourceValidator { engine:Engine, module:Module }
+pub struct SourceValidator { engine:Engine, module:Module, project_abi:bool }
 
 impl SourceValidator {
     pub fn from_trusted_wasm(bytes:&[u8])->Result<Self,String>{
@@ -45,8 +47,8 @@ impl SourceValidator {
                 .async_stack_size(32*1024*1024).wasm_multi_memory(false).wasm_memory64(false);
             let engine=Engine::new(&config).map_err(string)?;
             let module=Module::new(&engine,bytes).map_err(string)?;
-            check_abi(&module)?;
-            Ok(Self{engine,module})
+            let project_abi=check_abi(&module)?;
+            Ok(Self{engine,module,project_abi})
         })?
     }
 
@@ -61,14 +63,30 @@ impl SourceValidator {
         self.validate(source,false)
     }
 
+    /// Explicit project-mode validation requires the explicit project validation export inventory.
+    pub fn check_project_syntax(&mut self,project:&ProjectSource)->Result<ValidationResult,ValidationError>{
+        self.validate_project(project,true)
+    }
+    pub fn evaluate_project_ir(&mut self,project:&ProjectSource)->Result<ValidationResult,ValidationError>{
+        self.validate_project(project,false)
+    }
+    pub fn supports_project_source(&self)->bool{self.project_abi}
+    fn validate_project(&mut self,project:&ProjectSource,syntax:bool)->Result<ValidationResult,ValidationError>{
+        if !self.project_abi{return Err(ValidationError::boundary("Guest does not support project input"));}
+        self.validate_bytes(&project.encode(),syntax,true)
+    }
     fn validate(&mut self,source:&str,syntax:bool)->Result<ValidationResult,ValidationError>{
-        if source.is_empty()||source.len()>MAX_SOURCE{return Err(ValidationError::boundary("Invalid source size"));}
+        self.validate_bytes(source.as_bytes(),syntax,false)
+    }
+    fn validate_bytes(&mut self,source:&[u8],syntax:bool,project:bool)->Result<ValidationResult,ValidationError>{
+        let max=if project{MAX_PROJECT_WIRE_BYTES}else{MAX_SOURCE};
+        if source.is_empty()||source.len()>max{return Err(ValidationError::boundary("Invalid source size"));}
         // Exclusive mutable access serializes watchdog epochs for this engine.
         // Every call owns a fresh store and instance; neither survives a trap.
         on_worker(||{
             let started=Instant::now();
             let mut state=store(&self.engine,FUEL,MEMORY).map_err(ValidationError::boundary)?;
-            let result=watchdog(&self.engine,TIMEOUT,||invoke_entry(&self.module,&mut state,source.as_bytes(),syntax))?;
+            let result=watchdog(&self.engine,TIMEOUT,||invoke_entry(&self.module,&mut state,source,syntax,project,self.project_abi))?;
             Ok(ValidationResult{result,fuel_used:FUEL-state.get_fuel().map_err(ValidationError::boundary)?,
                 milliseconds:started.elapsed().as_millis()})
         }).map_err(ValidationError::boundary)?
@@ -83,12 +101,18 @@ fn on_worker<T:Send>(work:impl FnOnce()->T+Send)->Result<T,String>{
     })
 }
 
-fn invoke_entry(module:&Module,state:&mut Store<StoreLimits>,source:&[u8],syntax:bool)->Result<Value,ValidationError>{
-    if source.is_empty()||source.len()>MAX_SOURCE{return Err(ValidationError::boundary("Invalid source size"));}
+fn invoke_entry(module:&Module,state:&mut Store<StoreLimits>,source:&[u8],syntax:bool,project:bool,project_abi:bool)->Result<Value,ValidationError>{
+    let max=if project{MAX_PROJECT_WIRE_BYTES}else{MAX_SOURCE};
+    if source.is_empty()||source.len()>max{return Err(ValidationError::boundary("Invalid source size"));}
     let instance=Instance::new(&mut *state,module,&[]).map_err(ValidationError::boundary)?;
-    let prepare=instance.get_typed_func::<u32,u32>(&mut *state,"forge_source_prepare").map_err(ValidationError::boundary)?;
-    let entry=if syntax{"forge_source_check"}else{"forge_source_run"};
-    let other=if syntax{"forge_source_run"}else{"forge_source_check"};
+    let prepare_name=if project{"forge_project_prepare"}else{"forge_source_prepare"};
+    let prepare=instance.get_typed_func::<u32,u32>(&mut *state,prepare_name).map_err(ValidationError::boundary)?;
+    let (entry,other)=match (project,syntax){
+        (false,true)=>("forge_source_check","forge_source_run"),
+        (false,false)=>("forge_source_run","forge_source_check"),
+        (true,true)=>("forge_project_check","forge_project_run"),
+        (true,false)=>("forge_project_run","forge_project_check"),
+    };
     let run=instance.get_typed_func::<u32,u32>(&mut *state,entry).map_err(ValidationError::boundary)?;
     let alternate=instance.get_typed_func::<u32,u32>(&mut *state,other).map_err(ValidationError::boundary)?;
     let ptr=prepare.call(&mut *state,source.len() as u32).map_err(ValidationError::boundary)? as usize;
@@ -98,6 +122,10 @@ fn invoke_entry(module:&Module,state:&mut Store<StoreLimits>,source:&[u8],syntax
     }
     mem.write(&mut *state,ptr,source).map_err(ValidationError::boundary)?;
     if prepare.call(&mut *state,1).map_err(ValidationError::boundary)?!=0{return Err(ValidationError::boundary("Second reservation accepted"));}
+    if project_abi{
+        let cross=instance.get_typed_func::<u32,u32>(&mut *state,if project{"forge_source_prepare"}else{"forge_project_prepare"}).map_err(ValidationError::boundary)?;
+        if cross.call(&mut *state,1).map_err(ValidationError::boundary)?!=0{return Err(ValidationError::boundary("Cross-mode reservation accepted"));}
+    }
     let mut seed=0;
     while seed==0{let mut b=[0;4];getrandom::fill(&mut b).map_err(ValidationError::boundary)?;seed=u32::from_le_bytes(b);}
     let status=run.call(&mut *state,seed).map_err(|e|{
@@ -117,17 +145,22 @@ fn invoke_entry(module:&Module,state:&mut Store<StoreLimits>,source:&[u8],syntax
     if run.call(&mut *state,seed).map_err(ValidationError::boundary)?!=1||alternate.call(&mut *state,seed).map_err(ValidationError::boundary)?!=1||prepare.call(&mut *state,1).map_err(ValidationError::boundary)?!=0{
         return Err(ValidationError::boundary("Source instance reused"));
     }
+    if project_abi{
+        let cross=instance.get_typed_func::<u32,u32>(&mut *state,if project{"forge_source_run"}else{"forge_project_run"}).map_err(ValidationError::boundary)?;
+        if cross.call(&mut *state,seed).map_err(ValidationError::boundary)?!=1{return Err(ValidationError::boundary("Cross-mode instance reused"));}
+    }
     Ok(value)
 }
 
-fn check_abi(module:&Module)->Result<(),String>{
+fn check_abi(module:&Module)->Result<bool,String>{
     if module.imports().next().is_some(){return Err("Unexpected source ABI import".into());}
     let mut names=Vec::new();
     for export in module.exports(){
         let name=export.name();
         let valid=match (name,export.ty()){
             ("memory",ExternType::Memory(mem))=>!mem.is_64()&&!mem.is_shared()&&mem.maximum().is_some_and(|p|p<=4096),
-            ("forge_source_prepare"|"forge_source_run"|"forge_source_check",ExternType::Func(f))=>
+            ("forge_source_prepare"|"forge_source_run"|"forge_source_check"|
+             "forge_project_prepare"|"forge_project_run"|"forge_project_check",ExternType::Func(f))=>
                 f.params().count()==1&&f.params().all(|t|matches!(t,ValType::I32))&&f.results().count()==1&&f.results().all(|t|matches!(t,ValType::I32)),
             ("forge_fixed_result_len"|"forge_fixed_result_ptr",ExternType::Func(f))=>
                 f.params().count()==0&&f.results().count()==1&&f.results().all(|t|matches!(t,ValType::I32)),
@@ -137,8 +170,9 @@ fn check_abi(module:&Module)->Result<(),String>{
         names.push(name.to_owned());
     }
     names.sort();
-    if names!=EXPORTS{return Err("Incomplete source ABI".into());}
-    Ok(())
+    if names==EXPORTS{return Ok(false);}
+    if names==PROJECT_EXPORTS{return Ok(true);}
+    Err("Incomplete source ABI".into())
 }
 
 #[cfg(test)]

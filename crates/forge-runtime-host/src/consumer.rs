@@ -1,18 +1,17 @@
 //! Public consumer facade. No CAD command names, schemas or geometry in the host.
 use crate::host_core::{PythonHost,Input,Transaction,DeclaredCall,Peer,FUEL,MEMORY,MAX_SOURCE,MAX_RESULT,TIMEOUT};
-use crate::named_callback::{NAME_MAX,INPUT_MAX,INPUT_MAX_CONFIGURABLE,OUTPUT_MAX};
+use crate::named_callback::{NAME_MAX,INPUT_MAX,OUTPUT_MAX};
 use crate::staged_contract::{Failure,strict_json};
 use crate::transport_limits::{MAX_REQUEST,MAX_REPLY};
+use crate::project_source::ProjectSource;
 pub use serde_json::Value;
 use serde_json::json;
 use sha2::{Digest,Sha256};
 use std::{io::{self,Write},sync::{Arc,Mutex,atomic::{AtomicU64,Ordering}},
     time::{Duration,Instant}};
 
-/// ABI identity of the qualified source-execution guest.
-pub const SOURCE_ABI:u32=1;
-/// Negotiated transport source-execution guest ABI.
-pub const TRANSPORT_ABI:u32=2;
+/// Candidate project source execution with negotiated transport.
+pub const PROJECT_ABI:u32=3;
 const INVENTORY:&str=include_str!("../../../runtime/sources.json");
 static RUN_ID:AtomicU64=AtomicU64::new(1);
 
@@ -80,6 +79,11 @@ impl std::error::Error for InitError{}
 
 pub struct RunRequest<'a>{
     pub source:&'a str,
+    pub correlation_id:Option<&'a str>,
+}
+
+pub struct ProjectRunRequest<'a>{
+    pub project:&'a ProjectSource,
     pub correlation_id:Option<&'a str>,
 }
 
@@ -216,34 +220,16 @@ impl Runtime{
     /// Caller supplies a trusted artifact manifest; hash and frozen Forge identity
     /// are checked here. A hash alone is not origin authentication.
     pub fn load(bytes:&[u8],config:RuntimeConfig)->Result<Self,InitError>{
-        if config.guest.abi==TRANSPORT_ABI{
-            Self::load_with_transport_limits(bytes,config,TransportLimits::default())
-        }else{
-            Self::load_with_request_limit(bytes,config,INPUT_MAX as usize)
-        }
+        Self::load_with_transport_limits(bytes,config,TransportLimits::default())
     }
 
-    /// Explicit trusted consumer opt-in to a larger bounded request ceiling.
-    /// No change to reply, aggregate, call, resource or authorization limits.
-    pub fn load_with_request_limit(bytes:&[u8],config:RuntimeConfig,max_request_bytes:usize)->Result<Self,InitError>{
-        if !(INPUT_MAX as usize..=INPUT_MAX_CONFIGURABLE as usize).contains(&max_request_bytes){
-            return Err(InitError::Configuration);
-        }
-        Self::load_checked(bytes,config,TransportLimits{max_request_bytes,max_reply_bytes:OUTPUT_MAX as usize})
-    }
-
-    /// Explicit transport configuration requires a matching negotiated ABI 2 guest.
-    pub fn load_with_transport_limits(bytes:&[u8],config:RuntimeConfig,limits:TransportLimits)->Result<Self,InitError>{
-        if config.guest.abi!=TRANSPORT_ABI{return Err(InitError::Configuration);}
-        Self::load_checked(bytes,config,limits)
-    }
-    fn load_checked(bytes:&[u8],config:RuntimeConfig,transport:TransportLimits)->Result<Self,InitError>{
+    /// Explicit transport bounds for the sole supported product ABI.
+    pub fn load_with_transport_limits(bytes:&[u8],config:RuntimeConfig,transport:TransportLimits)->Result<Self,InitError>{
         let started=Instant::now();
+        if config.guest.abi!=PROJECT_ABI{return Err(InitError::GuestIdentity);}
         let TransportLimits{max_request_bytes,max_reply_bytes}=transport;
-        let (req_max,reply_max)=if config.guest.abi==TRANSPORT_ABI{(MAX_REQUEST,MAX_REPLY)}
-            else{(INPUT_MAX_CONFIGURABLE,OUTPUT_MAX)};
-        if !(INPUT_MAX as usize..=req_max as usize).contains(&max_request_bytes)
-            ||!(OUTPUT_MAX as usize..=reply_max as usize).contains(&max_reply_bytes){
+        if !(INPUT_MAX as usize..=MAX_REQUEST as usize).contains(&max_request_bytes)
+            ||!(OUTPUT_MAX as usize..=MAX_REPLY as usize).contains(&max_reply_bytes){
             return Err(InitError::Configuration);
         }
         let l=&config.limits;
@@ -251,12 +237,12 @@ impl Runtime{
             ||!(1..=64*1024*1024).contains(&l.max_exchange_bytes)||!(1..=64).contains(&l.max_json_depth)
             ||config.event_payload_bytes>OUTPUT_MAX as usize{return Err(InitError::Configuration);}
         let expected:Value=serde_json::from_str(INVENTORY).map_err(|_|InitError::GuestIdentity)?;
-        if !matches!(config.guest.abi,SOURCE_ABI|TRANSPORT_ABI)||!hex(&config.guest.runtime_revision,40)
+        if !hex(&config.guest.runtime_revision,40)
             ||expected["forge"]["commit"].as_str()!=Some(config.guest.forge_revision.as_str())
             ||bytes.len()>80*1024*1024||sha(bytes)!=config.guest.sha256{
             return Err(InitError::GuestIdentity);
         }
-        let host=if config.guest.abi==TRANSPORT_ABI{PythonHost::new_transport(bytes)}else{PythonHost::new(bytes,true)}.map_err(InitError::Module)?;
+        let host=PythonHost::new_project(bytes).map_err(InitError::Module)?;
         Ok(Self{host,payload_bytes:config.event_payload_bytes,info:RuntimeInfo{
             version:env!("CARGO_PKG_VERSION"),guest:config.guest,limits:config.limits,
             max_source_bytes:MAX_SOURCE,max_result_bytes:MAX_RESULT,max_command_name_bytes:NAME_MAX as usize,
@@ -270,27 +256,43 @@ impl Runtime{
     /// Takes owned handler/sink (shared consumer handles are suitable). No
     /// handler is manufactured by Runtime; no native fallback or automatic retry.
     pub fn run<H:CommandHandler,E:EventSink>(&mut self,request:RunRequest<'_>,handler:H,sink:E)->RunReport{
-        let correlation_valid=request.correlation_id.is_none_or(|id|id.len()<=128);
         let source_valid=!request.source.trim().is_empty()&&request.source.len()<=MAX_SOURCE;
-        let correlation_id=request.correlation_id.filter(|id|id.len()<=128).map(str::to_owned);
+        self.run_input(Input::Source(request.source.as_bytes()),request.correlation_id,source_valid,
+            json!({"source_bytes":request.source.len(),"source_sha256":source_valid.then(||sha(request.source.as_bytes()))}),handler,sink)
+    }
+
+    /// Candidate project run; caller provides a complete authorized immutable snapshot.
+    pub fn run_project<H:CommandHandler,E:EventSink>(&mut self,request:ProjectRunRequest<'_>,handler:H,sink:E)->RunReport{
+        let wire=request.project.encode();
+        let valid=!request.project.entry_source().trim().is_empty();
+        self.run_input(Input::Project(&wire),request.correlation_id,valid,
+            json!({"project_sha256":sha(&wire),"project_wire_bytes":wire.len(),
+                "source_bytes":request.project.source_bytes(),"module_count":request.project.modules().len()}),handler,sink)
+    }
+
+    fn run_input<H:CommandHandler,E:EventSink>(&mut self,input:Input<'_>,correlation:Option<&str>,input_valid:bool,
+        mut identity:Value,handler:H,sink:E)->RunReport{
+        let correlation_valid=correlation.is_none_or(|id|id.len()<=128);
+        let correlation_id=correlation.filter(|id|id.len()<=128).map(str::to_owned);
         let trace=Arc::new(Mutex::new(Trace::new(correlation_id,self.info.limits.clone(),self.payload_bytes,sink)));
-        trace.lock().unwrap().emit(EventKind::RunStarted,json!({
-            "source_bytes":request.source.len(),"source_sha256":source_valid.then(||sha(request.source.as_bytes())),
+        let metadata=json!({
             "runtime_version":self.info.version,"guest_sha256":self.info.guest.sha256,
             "forge_revision":self.info.guest.forge_revision,"abi":self.info.guest.abi,
             "max_command_name_bytes":self.info.max_command_name_bytes,"max_request_bytes":self.info.max_request_bytes,
             "max_reply_bytes":self.info.max_reply_bytes,"max_calls":self.info.limits.max_calls,
             "max_exchange_bytes":self.info.limits.max_exchange_bytes,"max_json_depth":self.info.limits.max_json_depth,
             "timeout_us":micros(self.info.limits.timeout)
-        }),None,true);
-        if !source_valid||!correlation_valid{
+        });
+        identity.as_object_mut().expect("internal identity").extend(metadata.as_object().expect("internal metadata").clone());
+        trace.lock().unwrap().emit(EventKind::RunStarted,identity,None,true);
+        if !input_valid||!correlation_valid{
             let mut t=trace.lock().unwrap();
             t.fail(RunStatus::InvalidRequest,"Invalid source or correlation ID");
             return t.finish(None);
         }
         let boundary=Boundary{trace:trace.clone(),failure:None,request_limit:self.info.max_request_bytes as u32,reply_limit:self.info.max_reply_bytes as u32};
         let peer=HandlerPeer{handler,trace:trace.clone(),reply_limit:self.info.max_reply_bytes};
-        let result=self.host.run(Input::Source(request.source.as_bytes()),boundary,peer);
+        let result=self.host.run(input,boundary,peer);
         let mut t=trace.lock().unwrap();
         match result{
             Ok(run)=>{
