@@ -208,6 +208,8 @@ fn project_lifecycle_and_exact_catalog_ir() {
         let catalog=ProjectSource::new(case["entry_path"].as_str().unwrap().into(),case["entry"].as_str().unwrap().into(),
             modules.iter().map(|m|module(m["name"].as_str().unwrap(),m["source"].as_str().unwrap())).collect()).unwrap();
         assert_eq!(catalog.source_bytes(),source_bytes,"{name}");
+        #[cfg(feature="project-preprocessor")]
+        let catalog=prepare_exact_catalog(case,&catalog);
         let syntax=v2.check_project_syntax(&catalog).unwrap().result;
         assert_eq!(syntax["ok"],true,"{name}: {syntax}");
         assert_eq!(syntax["files_checked"],modules.len()+1,"{name}");
@@ -216,4 +218,35 @@ fn project_lifecycle_and_exact_catalog_ir() {
         assert_eq!(actual.result["ir"],case["expected_ir"],"{name}: actual catalog IR differs from exact CPython source");
         println!("Exact catalog {name} IR: {} source bytes, {} wire bytes, {} fuel, {} ms",catalog.source_bytes(),catalog.encode().len(),actual.fuel_used,actual.milliseconds);
     }
+}
+
+#[cfg(feature="project-preprocessor")]
+fn prepare_exact_catalog(case:&Value,expected:&ProjectSource)->ProjectSource{
+    use forge_wasmtime_probe::project_preprocessor::{prepare,ProjectInput};
+    use std::{collections::BTreeMap,path::{Path,PathBuf}};
+    struct Cleanup(PathBuf);
+    impl Drop for Cleanup{fn drop(&mut self){let _=fs::remove_dir_all(&self.0);}}
+    let name=case["name"].as_str().unwrap();
+    let dir=std::env::temp_dir().join(format!("forge-catalog-preprocessor-{}-{name}",std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    let root=Cleanup(dir.canonicalize().unwrap());
+    let rows=case["files"].as_array().unwrap();
+    let entry=Path::new(rows[0]["path"].as_str().unwrap());
+    for (index,row) in rows.iter().enumerate(){
+        let path=root.0.join(row["path"].as_str().unwrap());
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        let source=if index==0{expected.entry_source()}else{
+            let module=path.file_stem().unwrap().to_str().unwrap();
+            expected.modules().iter().find(|m|m.name()==module).unwrap().source().unwrap()
+        };
+        fs::write(&path,source.as_bytes()).unwrap();
+        assert_eq!(fs::metadata(path).unwrap().len(),row["bytes"].as_u64().unwrap());
+    }
+    let base=root.0.join(entry.parent().unwrap());
+    let prepared=prepare(ProjectInput{workspace_root:&root.0,project_dir:&base,entry:Path::new(entry.file_name().unwrap()),
+        entry_source:expected.entry_source(),import_paths:&["../../../**/cbpf".into()],buffers:&BTreeMap::new()}).unwrap();
+    assert_eq!(prepared.files.len(),rows.len());
+    assert_eq!(prepared.source, *expected,"{name}: discovered source closure differs from the independent expected fixture");
+    println!("Actual preprocessor closure: {name}, {} files, {} bytes",prepared.files.len(),prepared.source.source_bytes());
+    prepared.source
 }
