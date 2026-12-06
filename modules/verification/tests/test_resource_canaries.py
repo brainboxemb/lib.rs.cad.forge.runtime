@@ -1,5 +1,8 @@
+import json
 import unittest
+from pathlib import Path
 
+from buildctl.references import diagnostic_names, reference_names
 from buildctl.resource_canaries import FUEL, MEMORY, NAMES, fixtures, matches
 from buildctl.sandbox_canaries import OPERATIONS
 from buildctl.wasmtime_probe import expected_cases
@@ -11,8 +14,13 @@ class ResourceCanaryTests(unittest.TestCase):
         for row in rows:
             compile(row["source"], "<resource-canary>", "exec")
         self.assertEqual(tuple(row["name"] for row in rows), NAMES)
+        root = Path(__file__).resolve().parents[3]
+        names = reference_names(root) + diagnostic_names(root)
+        source = json.loads((root / "runtime/sources.json").read_text())["forge"]
         data = {
-            "cases": [{} for _ in range(69)],
+            "forge": source["commit"],
+            "case_names": names,
+            "cases": [{"name": name} for name in names],
             "capability_cases": [
                 {
                     "name": "python_host_capabilities",
@@ -22,7 +30,10 @@ class ResourceCanaryTests(unittest.TestCase):
             ],
             "resource_cases": rows,
         }
-        self.assertEqual(len(expected_cases(data, True, True)), 70)
+        self.assertEqual(
+            expected_cases(data, True, True),
+            data["cases"] + data["capability_cases"],
+        )
         for capability, resource in [(False, False), (True, False), (False, True)]:
             with self.assertRaises(RuntimeError):
                 expected_cases(data, capability, resource)

@@ -10,6 +10,7 @@ from pathlib import Path
 from . import sandbox_canaries
 from .generated import sync_tree
 from .guest_build import OUT, ROOT, TARGET, forge_guest_environment
+from .references import diagnostic_names, read_reference_data, verify_case_names
 from .wasm_diagnostics import cases as diagnostics
 from .wasm_exports import SOURCE_CHECK_ABI, restrict_exports
 from .wasmtime_probe import matches
@@ -22,10 +23,10 @@ HOST_TARGET = ROOT / "target"
 
 def inputs(targets: sandbox_canaries.Targets) -> list[dict]:
     """Construct dynamic source inputs from the independent model references."""
-    rows = json.loads((OUT / "ir-references.json").read_text(encoding="utf-8"))["cases"]
-    if len(rows) != 61:
-        raise RuntimeError("Incomplete independent IR references")
-    extras = [row for row in diagnostics(ROOT) if row["kind"] != "ast"]
+    rows = read_reference_data(ROOT)["cases"]
+    diagnostic_rows = diagnostics(ROOT)
+    verify_case_names(diagnostic_rows, diagnostic_names(ROOT))
+    extras = [row for row in diagnostic_rows if row["kind"] != "ast"]
     for row in extras:
         if row["kind"] == "diagnostic":
             row["expected"]["path"] = "document://forge/model.py"

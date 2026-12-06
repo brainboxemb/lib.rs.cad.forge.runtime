@@ -8,6 +8,7 @@ import subprocess
 
 from . import resource_canaries, sandbox_canaries
 from .guest_build import OUT, ROOT
+from .references import diagnostic_names, reference_names, verify_case_names
 
 PROBE = ROOT / "crates/forge-runtime-host"
 TARGET = ROOT / "target"
@@ -71,8 +72,14 @@ def expected_cases(
     elif "resource_cases" in data:
         raise RuntimeError("Unexpected fixed resource fixtures")
     cases = data.get("cases")
-    if not isinstance(cases, list) or len(cases) != 69:
-        raise RuntimeError("Incomplete Wasmtime baseline fixture set")
+    expected = reference_names(ROOT) + diagnostic_names(ROOT)
+    source = json.loads((ROOT / "runtime/sources.json").read_text())["forge"]
+    if data.get("forge") != source["commit"] or data.get("case_names") != expected:
+        raise RuntimeError("Stale or incomplete Wasmtime baseline fixture set")
+    try:
+        verify_case_names(cases, expected)
+    except (ValueError, KeyError, TypeError) as error:
+        raise RuntimeError("Incomplete Wasmtime baseline fixture set") from error
     if not capabilities:
         if "capability_cases" in data:
             raise RuntimeError("Unexpected fixed capability fixture")
