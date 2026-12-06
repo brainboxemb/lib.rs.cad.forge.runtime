@@ -1,0 +1,104 @@
+"""Unit tests for the generic build graph and portable inventory."""
+
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from buildctl.config import load, resolve, select
+from buildctl.sources import git_blob, patch_bytes, safe_path, verify
+
+
+class ConfigurationTests(unittest.TestCase):
+    def test_default_and_explicit_gate(self):
+        config = load(Path("build.yml"))
+        self.assertEqual(config["default_profile"], "fast")
+        self.assertEqual(select(config)["profile"], config["selected_profile"])
+        self.assertEqual(
+            select(config, "fast")["actions"],
+            ["validate", "python-style", "dependencies", "unit"],
+        )
+        self.assertEqual(select(config, "fast")["matrix"], [])
+        runtime = select(config, "runtime")["actions"]
+        self.assertEqual(runtime[-1], "runtime")
+        self.assertLess(runtime.index("prepare-forge"), runtime.index("references"))
+        self.assertNotIn("references", select(config, "fast")["actions"])
+        self.assertEqual(select(config, "preview")["matrix"], ["windows-latest"])
+        self.assertEqual(select(config, "preview")["secondary_profile"], "runtime")
+        self.assertEqual(
+            select(config, "qualify")["matrix"], ["windows-latest", "macos-latest"]
+        )
+        self.assertEqual(select(config, "qualify")["secondary_profile"], "runtime")
+        self.assertEqual(select(config, "fast")["matrix"], [])
+        self.assertEqual(select(config, "runtime")["platforms"], ["linux"])
+
+    def test_reject_cycle_and_unknown(self):
+        with self.assertRaises(ValueError):
+            resolve({"a": {"needs": ["a"]}}, ["a"])
+        with self.assertRaises(ValueError):
+            resolve({}, ["a"])
+
+    def test_source_pins_match_portable_patches(self):
+        manifest = json.loads(Path("runtime/sources.json").read_text())
+        self.assertEqual(manifest["forge"]["step"], "step0103")
+        self.assertEqual(
+            manifest["forge"]["commit"], "4b14c5f7ca50a64c79bac759205d8f6207c45551"
+        )
+        self.assertEqual(manifest["forge"]["package_version"], "0.1.0")
+        self.assertEqual(len(manifest["forge"]["files"]), 205)
+        self.assertEqual(len(manifest["forge"]["fixtures"]), 113)
+        self.assertTrue(
+            all(
+                row["path"] == "src/" + row["target"]
+                for row in manifest["forge"]["files"]
+            )
+        )
+        self.assertTrue(
+            all(
+                row["path"].startswith(("examples/", "tests/"))
+                for row in manifest["forge"]["fixtures"]
+            )
+        )
+        self.assertEqual(
+            manifest["stdlib"]["commit"], "a38bf3b54f78e3346f5a64e8b1201caeea4cc14b"
+        )
+        self.assertNotIn(
+            "collections/_defaultdict.py",
+            {row["target"] for row in manifest["stdlib"]["files"]},
+        )
+        stdlib = {row["target"]: row["blob"] for row in manifest["stdlib"]["files"]}
+        self.assertEqual(
+            stdlib["encodings/_win_cp_codecs.py"],
+            "4f8eb886794404f4272c985166c789567e7fbda0",
+        )
+        self.assertEqual(
+            stdlib["encodings/mbcs.py"], "baf46cbd4836bda6bb8ddccff7c282048383e0a2"
+        )
+        self.assertEqual(
+            stdlib["encodings/oem.py"], "2c3426ba48ba5ad561b800336e65ec2d4c4ec006"
+        )
+        for patch in json.loads(Path("patches/rustpython/portable.json").read_text()):
+            self.assertEqual(stdlib[patch["path"]], patch["blob"])
+
+    def test_exact_patches_and_corrupt_source(self):
+        data = b"x = 1\n"
+        row = {
+            "path": "test.py",
+            "blob": git_blob(data),
+            "bytes": len(data),
+            "edits": [{"old": "x = 1", "new": "x = 2"}],
+        }
+        verify(data, row)
+        self.assertEqual(patch_bytes(data, row), b"x = 2\n")
+        with self.assertRaises(ValueError):
+            verify(b"x = 3\n", row)
+        with self.assertRaises(ValueError):
+            patch_bytes(data, dict(row, edits=[{"old": "missing", "new": ""}]))
+
+    def test_destination_guards(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.assertEqual(safe_path(root, "forge/model.py"), root / "forge/model.py")
+            for name in ("../escape.py", "/root.py", "C:/file.py", "a\\b.py"):
+                with self.assertRaises(ValueError):
+                    safe_path(root, name)
