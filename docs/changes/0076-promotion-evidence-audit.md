@@ -17,3 +17,18 @@ This is deliberately not a gate implementation. Existing workflow/action/control
 ## Acceptance
 
 Unit fixtures must reject wrong parents/tree, fork or PR runs, failed/missing jobs, missing/expired/duplicate evidence and a dev run that completed after promotion planning. Verify the actual historical example against the API, document any limitation. Current gates remain unchanged.
+
+## Additional actual promotion evidence
+
+Sample of successful CI pull-request runs from dev, paired by exact head SHA with successful CI dev pushes (4–6 December): 17 pairs, only 2 had completed dev evidence before the PR run started; 15 did not. This is a timing comparison, not a claim that every pair had an identical tree or equivalent policy. It explains why automatic reuse alone would have little benefit unless promotion sequencing also changes.
+
+Two sequential cases were independently confirmed from checkout logs, authenticated Git object metadata, jobs and artifact metadata:
+
+| Dev run | Main PR run | Identical tree | Dev evidence ready | Duplicate platform runner time |
+| --- | --- | --- | --- | ---: |
+| 47582253867 | 47632801496 | 48d9ab3285e2f7c2281cf22fa348aa3bf4696f72 | Yes | 576 s |
+| 47351129617 | 47352416814 | e0942d9bf6df761d9bc782b0a24e498f93446f8a | Yes | 560 s |
+
+Both had four successful dev jobs and two unexpired artifact metadata records with the same dev SHA. Combined duplicate platform time: 1136 s (18m56s). Report bytes and authorization policy have not been independently checked; these are possible savings, not already achieved or authorized.
+
+The first audit PR run failed sequential document numbering because Change 0075 was not yet on dev. After #163 merged, the branch was reconciled and indexed; run 47655442235 passed 110 Python tests (including six new audit tests), then failed only Ruff formatting. The next candidate corrects that formatting. No change to existing gate behavior.

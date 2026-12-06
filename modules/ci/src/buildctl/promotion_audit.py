@@ -149,7 +149,13 @@ def main():
     args = parser.parse_args()
     try:
         result = audit(github_api, **vars(args))
-    except (ValueError, KeyError, TypeError, OSError, subprocess.SubprocessError) as err:
+    except (
+        ValueError,
+        KeyError,
+        TypeError,
+        OSError,
+        subprocess.SubprocessError,
+    ) as err:
         result = {
             "metadata_candidate": False,
             "gate_authorized": False,
