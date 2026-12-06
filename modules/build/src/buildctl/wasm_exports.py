@@ -13,7 +13,10 @@ SOURCE_ABI.update(forge_source_prepare=0, forge_source_run=0)
 SOURCE_CHECK_ABI = dict(SOURCE_ABI, forge_source_check=0)
 TRANSPORT_ABI = dict(SOURCE_ABI, forge_transport_configure=0)
 PROJECT_CHECK_ABI = dict(
-    SOURCE_CHECK_ABI, forge_project_prepare=0, forge_project_run=0, forge_project_check=0
+    SOURCE_CHECK_ABI,
+    forge_project_prepare=0,
+    forge_project_run=0,
+    forge_project_check=0,
 )
 
 
