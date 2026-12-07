@@ -67,6 +67,17 @@ class ConfigurationTests(unittest.TestCase):
             select(config, "unified-runtime-platform")["actions"], plan["actions"]
         )
 
+    def test_extended_retains_unified_runtime_on_each_platform(self):
+        config = load(Path("build.yml"))
+        primary = select(config, "extended")
+        self.assertEqual(primary["matrix"], ["windows-latest"])
+        secondary = select(config, primary["secondary_profile"])
+        for plan in (primary, secondary):
+            self.assertEqual(plan["actions"].count("unified-runtime-build"), 1)
+            self.assertIn("validation-worker-build", plan["actions"])
+            self.assertIn("project-execution-build", plan["actions"])
+        self.assertNotIn("unified-runtime-build", select(config, "fast")["actions"])
+
     def test_reject_cycle_and_unknown(self):
         with self.assertRaises(ValueError):
             resolve({"a": {"needs": ["a"]}}, ["a"])
