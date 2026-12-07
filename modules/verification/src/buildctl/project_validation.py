@@ -155,6 +155,54 @@ def main(*, execution: bool = False) -> None:
             raise RuntimeError("Project validation changed the committed lock")
 
 
+def qualify_unified() -> None:
+    """Build the exact unified guest and exercise the real shared host."""
+    lock = ROOT / "Cargo.lock"
+    original = lock.read_bytes()
+    try:
+        guest, _, _ = prepare_guest(unified=True)
+        env = dict(
+            os.environ,
+            CARGO_TARGET_DIR=str(HOST_TARGET),
+            FORGE_EXECUTION_GUEST_DIR=str(guest.parent.resolve()),
+        )
+        command = [
+            "cargo",
+            "test",
+            "--locked",
+            "--manifest-path",
+            str(HOST / "Cargo.toml"),
+            "--profile",
+            "host",
+            "--features",
+            "qualification,execution,project-preprocessor",
+        ]
+        subprocess.run(
+            command + ["--lib"],
+            env=env,
+            check=True,
+            timeout=600,
+        )
+        subprocess.run(
+            command
+            + [
+                "--test",
+                "project_execution",
+                "--",
+                "--ignored",
+                "--nocapture",
+                "--exact",
+                "public_unified_validation_and_execution",
+            ],
+            env=env,
+            check=True,
+            timeout=600,
+        )
+    finally:
+        if lock.read_bytes() != original:
+            raise RuntimeError("Unified qualification changed the committed lock")
+
+
 def _catalog_fixture() -> Path:
     """Compare exact model bytes against ordinary CPython and S110 imports."""
     cache = ROOT / ".cache/python-sources"
@@ -215,54 +263,6 @@ def _catalog_fixture() -> Path:
         encoding="utf-8",
     )
     return path
-
-
-def qualify_unified() -> None:
-    """Build the exact unified guest and exercise the real shared host."""
-    lock = ROOT / "Cargo.lock"
-    original = lock.read_bytes()
-    try:
-        guest, _, _ = prepare_guest(unified=True)
-        env = dict(
-            os.environ,
-            CARGO_TARGET_DIR=str(HOST_TARGET),
-            FORGE_EXECUTION_GUEST_DIR=str(guest.parent.resolve()),
-        )
-        command = [
-            "cargo",
-            "test",
-            "--locked",
-            "--manifest-path",
-            str(HOST / "Cargo.toml"),
-            "--profile",
-            "host",
-            "--features",
-            "qualification,execution,project-preprocessor",
-        ]
-        subprocess.run(
-            command + ["--lib"],
-            env=env,
-            check=True,
-            timeout=600,
-        )
-        subprocess.run(
-            command
-            + [
-                "--test",
-                "project_execution",
-                "--",
-                "--ignored",
-                "--nocapture",
-                "--exact",
-                "public_unified_validation_and_execution",
-            ],
-            env=env,
-            check=True,
-            timeout=600,
-        )
-    finally:
-        if lock.read_bytes() != original:
-            raise RuntimeError("Unified qualification changed the committed lock")
 
 
 if __name__ == "__main__":

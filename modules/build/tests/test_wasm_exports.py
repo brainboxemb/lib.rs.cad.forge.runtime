@@ -98,6 +98,4 @@ class WasmExportTests(TestCase):
         with self.assertRaises(ValueError):
             restrict_exports(raw, unified=True)
         with self.assertRaises(ValueError):
-            restrict_exports(
-                HEADER + exports(required[:-1]), unified=True, **options
-            )
+            restrict_exports(HEADER + exports(required[:-1]), unified=True, **options)
