@@ -4,7 +4,7 @@ Updated 2026-12-07. Dev is leading; main is a stable integration snapshot. Activ
 
 ## Unified guest candidate (#182)
 
-- Change 0084 / PR #183 focused Linux and Windows qualification passed at `56afeb57`, run 47883586987 (17 host unit tests and actual unified integration per OS). One ABI 4 module, one compiled Runtime, distinct source/project syntax, IR and execution; no validation CAD handler. Retained ABI 3 / zero-import regression running next. Restore fast, integrate/promote and qualify exact permanent revision before Remote adopts it. Existing S117 pin remains unchanged; no release.
+- Change 0084 / PR #183 focused Linux and Windows qualification passed at `56afeb57`, run 47883586987 (17 host unit tests and actual unified integration per OS). One ABI 4 module, one compiled Runtime, distinct source/project syntax, IR and execution; no validation CAD handler. Retained ABI 3 / zero-import regression passed Linux and Windows in 47888410476. Restore fast, integrate/promote and qualify exact permanent revision before Remote adopts it. Existing S117 pin remains unchanged; no release.
 
 ## CBPF S117 candidate (#179)
 
