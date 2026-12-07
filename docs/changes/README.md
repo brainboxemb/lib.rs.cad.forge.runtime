@@ -117,3 +117,5 @@ Promotion PRs merge qualified changes rather than define additional change IDs. 
 | [0082-windows-staged-qualification](0082-windows-staged-qualification.md) | [Issue #176](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/issues/176) | — |
 
 | [0083-cbpf-step0117](0083-cbpf-step0117.md) | [Issue #179](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/issues/179) | — |
+
+| [0084-unified-guest](0084-unified-guest.md) | [Issue #182](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/issues/182) | — |
