@@ -204,6 +204,37 @@ fn check_abi(module:&Module)->Result<bool,String>{
 mod tests{
     use super::*;
     #[test]
+    fn unified_denial_is_sticky_even_if_guest_returns_success(){
+        let mut config=Config::new();
+        config.consume_fuel(true).epoch_interruption(true);
+        let engine=Engine::new(&config).unwrap();
+        let base=r#"(module
+            (import "forge_stage" "call" (func $call (param i32 i32 i32 i32 i32 i32) (result i32)))
+            (memory (export "memory") 1 1)
+            (data (i32.const 16) "{\22stage\22:\22syntax\22,\22ok\22:true}")
+            (global $prepared (mut i32) (i32.const 0))
+            (global $used (mut i32) (i32.const 0))
+            (func (export "forge_source_prepare") (param i32) (result i32)
+              global.get $prepared if (result i32) i32.const 0 else
+              i32.const 1 global.set $prepared i32.const 128 end)
+            (func (export "forge_project_prepare") (param i32) (result i32) i32.const 0)
+            (func (export "forge_source_check") (param i32) (result i32)
+              global.get $used if (result i32) i32.const 1 else
+              i32.const 1 global.set $used CALLBACK i32.const 0 end)
+            (func (export "forge_source_validate") (param i32) (result i32) i32.const 1)
+            (func (export "forge_project_validate") (param i32) (result i32) i32.const 1)
+            (func (export "forge_project_check") (param i32) (result i32) i32.const 1)
+            (func (export "forge_source_run") (param i32) (result i32) i32.const 1)
+            (func (export "forge_project_run") (param i32) (result i32) i32.const 1)
+            (func (export "forge_fixed_result_len") (result i32) i32.const 28)
+            (func (export "forge_fixed_result_ptr") (result i32) i32.const 16))"#;
+        let clean=Module::new(&engine,base.replace("CALLBACK","")).unwrap();
+        assert_eq!(validate_compiled(&engine,&clean,b"pass",true,false,true,true).unwrap().result["ok"],true);
+        let attack=Module::new(&engine,base.replace("CALLBACK","i32.const -1 i32.const -1 i32.const -1 i32.const -1 i32.const -1 i32.const -1 call $call drop")).unwrap();
+        let error=validate_compiled(&engine,&attack,b"pass",true,false,true,true).unwrap_err();
+        assert!(error.message.contains("forbidden CAD callback"),"{error:?}");
+    }
+    #[test]
     fn rejects_untrusted_abi_shapes(){
         for bytes in [
             b"(module (import \"ambient\" \"forbidden\" (func)))".as_slice(),
