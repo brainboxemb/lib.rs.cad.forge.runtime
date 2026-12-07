@@ -2,6 +2,10 @@
 
 Updated 2026-12-07. Dev is leading; main is a stable integration snapshot. Active issues [#73](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/issues/73), [#95](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/issues/95), [#90](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/issues/90), [#83](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/issues/83). Read [plan](plan.md), [design](design.md), [Rust standard](rust_standard.md), [developer manual](developer_manual.md), [CI performance](ci_performance.md) and [change index](changes/README.md). Historical evidence belongs in numbered changes or [log](log.md).
 
+## Unified guest candidate (#182)
+
+- Change 0084 / PR #183 focused Linux and Windows qualification passed at `56afeb57`, run 47883586987 (17 host unit tests and actual unified integration per OS). One ABI 4 module, one compiled Runtime, distinct source/project syntax, IR and execution; no validation CAD handler. Retained ABI 3 / zero-import regression running next. Restore fast, integrate/promote and qualify exact permanent revision before Remote adopts it. Existing S117 pin remains unchanged; no release.
+
 ## CBPF S117 candidate (#179)
 
 - Accepted upstream S117 `ff4778db8c7898c5bb766b2ff242d473e50cf3be`; Runtime #180 extended Linux/Windows [47831278372](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47831278372) and explicit inventory/replay [47833020887](https://github.com/brainboxemb/lib.rs.cad.forge.runtime/actions/runs/47833020887) green; 30/30 native on each OS, eight unchanged recorded prefixes. Restore fast and integrate through DEV then MAIN. Remote #276/#277 owns actual 0.57.0 acceptance; existing qualified S110 pin stays until promotion. See Change 0083.
