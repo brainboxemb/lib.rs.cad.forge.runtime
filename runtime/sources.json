@@ -500,8 +500,8 @@
   },
   "forge": {
     "repo": "brainboxemb/lib.py.cad.cbpf",
-    "commit": "d17d63ae42947a008421ad4675164cb48761a9f5",
-    "step": "step0110",
+    "commit": "ff4778db8c7898c5bb766b2ff242d473e50cf3be",
+    "step": "step0117",
     "package_version": "0.1.0",
     "files": [
       {
@@ -513,8 +513,8 @@
       {
         "path": "src/cbpf/__main__.py",
         "target": "cbpf/__main__.py",
-        "blob": "b3afd0961caff934824709a3ad44b28765745798",
-        "bytes": 4054
+        "blob": "3dcc19e8afdb593db969e95eceadafe210f725df",
+        "bytes": 4882
       },
       {
         "path": "src/cbpf/backend/__init__.py",
@@ -591,8 +591,8 @@
       {
         "path": "src/cbpf/backend/mitcad/backend.py",
         "target": "cbpf/backend/mitcad/backend.py",
-        "blob": "457591df8ede11792e16e9159fdc5cfc047a3d07",
-        "bytes": 13500
+        "blob": "78b5f7c95e0b93cd0e4f7e5e17e5ad040f1d7310",
+        "bytes": 13739
       },
       {
         "path": "src/cbpf/backend/mitcad/connector.py",
@@ -639,8 +639,8 @@
       {
         "path": "src/cbpf/backend/solidcraft/backend.py",
         "target": "cbpf/backend/solidcraft/backend.py",
-        "blob": "3ecefb2aa407d3c9907d2fc6904931eaa41fc6c2",
-        "bytes": 96470
+        "blob": "ba4eb8fa029d5ce5ab89af50f18e1f09cfeae16c",
+        "bytes": 100299
       },
       {
         "path": "src/cbpf/backend/solidcraft/commands/__init__.py",
@@ -735,8 +735,8 @@
       {
         "path": "src/cbpf/backend/solidcraft/commands/parameters.py",
         "target": "cbpf/backend/solidcraft/commands/parameters.py",
-        "blob": "da78ab8aa742c08e9ae6d41d4717a892d05c2a56",
-        "bytes": 675
+        "blob": "9ecf3c213281497d382d76ac8e5fd3c6cdb69a34",
+        "bytes": 1075
       },
       {
         "path": "src/cbpf/backend/solidcraft/commands/pattern.py",
@@ -801,20 +801,20 @@
       {
         "path": "src/cbpf/backend/solidcraft/configuration.py",
         "target": "cbpf/backend/solidcraft/configuration.py",
-        "blob": "109a96d6a3ed01234fd7acb8c8eb43bd08152cf2",
-        "bytes": 5206
+        "blob": "a3dad87d74ad0f83a1a9f505d4b6a7fd01a30633",
+        "bytes": 8895
       },
       {
         "path": "src/cbpf/backend/solidcraft/connector.py",
         "target": "cbpf/backend/solidcraft/connector.py",
-        "blob": "05425a2c92a9fe8e68c388efe3f54d5f8d20c9b8",
-        "bytes": 771
+        "blob": "d9816bcbfa1fafb7fb9af92068b7ade0bbd93c03",
+        "bytes": 1139
       },
       {
         "path": "src/cbpf/backend/solidcraft/drawing.py",
         "target": "cbpf/backend/solidcraft/drawing.py",
-        "blob": "0c81855a5e7f8686039898d336460b8b3b16f5e9",
-        "bytes": 10053
+        "blob": "d9fb78eaa80033d45b06ba1867f92dc46c7ba2b7",
+        "bytes": 10389
       },
       {
         "path": "src/cbpf/backend/solidcraft/edges.py",
@@ -867,8 +867,8 @@
       {
         "path": "src/cbpf/backend/solidcraft/results.py",
         "target": "cbpf/backend/solidcraft/results.py",
-        "blob": "b304e2cd6ee7e0e0db1a3f8a75e02a83eeef1c86",
-        "bytes": 16436
+        "blob": "afe36f9d66f638b4b43e1496fbe54260a2200128",
+        "bytes": 18122
       },
       {
         "path": "src/cbpf/backend/solidcraft/session.py",
@@ -909,8 +909,8 @@
       {
         "path": "src/cbpf/backend/solidcraft/translators/booleans.py",
         "target": "cbpf/backend/solidcraft/translators/booleans.py",
-        "blob": "edb4d3633043f499d7e3fdbedde1653b120194da",
-        "bytes": 10970
+        "blob": "e9044796ae447f9772b0edd3bf4c1f860c653a8e",
+        "bytes": 11263
       },
       {
         "path": "src/cbpf/backend/solidcraft/translators/datum.py",
@@ -939,8 +939,8 @@
       {
         "path": "src/cbpf/backend/solidcraft/translators/parameters.py",
         "target": "cbpf/backend/solidcraft/translators/parameters.py",
-        "blob": "16db008d7627108d3acbdcda996ff64c1026f9dd",
-        "bytes": 3977
+        "blob": "4de3adfe209a59a812b06307bbdc7ce4f7604f48",
+        "bytes": 4692
       },
       {
         "path": "src/cbpf/backend/solidcraft/translators/patterns.py",
@@ -951,8 +951,8 @@
       {
         "path": "src/cbpf/backend/solidcraft/translators/plan.py",
         "target": "cbpf/backend/solidcraft/translators/plan.py",
-        "blob": "3aefb22ef39d9a57958644fb94f7951ada77a019",
-        "bytes": 5029
+        "blob": "ddd076c39af11b36822cc83aa7f336632974872b",
+        "bytes": 5101
       },
       {
         "path": "src/cbpf/backend/solidcraft/translators/plastic.py",
@@ -1071,8 +1071,8 @@
       {
         "path": "src/cbpf/backend/solidcraft/translators/shape.py",
         "target": "cbpf/backend/solidcraft/translators/shape.py",
-        "blob": "59ffc416cdf64f208a375868e0138801a8185d9b",
-        "bytes": 31058
+        "blob": "be5da7a45a7b31fa7a8a57e5c6bba92cd9284251",
+        "bytes": 35364
       },
       {
         "path": "src/cbpf/backend/solidcraft/translators/sheet_metal.py",
@@ -1137,8 +1137,8 @@
       {
         "path": "src/cbpf/frontend/authoring.py",
         "target": "cbpf/frontend/authoring.py",
-        "blob": "ad4c387dd50380653d4600d34ab3ec7c445f3f06",
-        "bytes": 6890
+        "blob": "ed34417e0e839de04b16134395f58e5503d60e12",
+        "bytes": 7617
       },
       {
         "path": "src/cbpf/frontend/axis_line.py",
@@ -1155,8 +1155,8 @@
       {
         "path": "src/cbpf/frontend/components/component.py",
         "target": "cbpf/frontend/components/component.py",
-        "blob": "544c1370b94934ec25007ac77ce332601d03ba10",
-        "bytes": 33930
+        "blob": "3fc398ce2e44d45c2d32775f5367c792c8923769",
+        "bytes": 35258
       },
       {
         "path": "src/cbpf/frontend/components/parameters.py",
@@ -1167,8 +1167,8 @@
       {
         "path": "src/cbpf/frontend/configuration.py",
         "target": "cbpf/frontend/configuration.py",
-        "blob": "6695fd473255ac6e608a4e4ecaef20d9d1de5e56",
-        "bytes": 2089
+        "blob": "7b3724862a07c75c9a481d6d10b60a8e5c4a4336",
+        "bytes": 3200
       },
       {
         "path": "src/cbpf/frontend/coordinates.py",
@@ -1207,10 +1207,16 @@
         "bytes": 826
       },
       {
+        "path": "src/cbpf/frontend/parameter_edits.py",
+        "target": "cbpf/frontend/parameter_edits.py",
+        "blob": "7b4f207adbe72526e560e65018cccc917d909fb7",
+        "bytes": 686
+      },
+      {
         "path": "src/cbpf/frontend/parameters.py",
         "target": "cbpf/frontend/parameters.py",
-        "blob": "a3906763258ffd9450388c037648d4df4e88596a",
-        "bytes": 7857
+        "blob": "d0f94fc7e420b67c3c1eda384102aaed94aee7c8",
+        "bytes": 8440
       },
       {
         "path": "src/cbpf/frontend/presentation.py",
@@ -1335,8 +1341,8 @@
       {
         "path": "src/cbpf/frontend/primitives3d/shape.py",
         "target": "cbpf/frontend/primitives3d/shape.py",
-        "blob": "bd6adaf0ee483c9fee031e061dc5ac30a4ee8d75",
-        "bytes": 36774
+        "blob": "312512d1fcd68ff704cbde9eb504a63fcffe46df",
+        "bytes": 38579
       },
       {
         "path": "src/cbpf/frontend/primitives3d/sphere.py",
@@ -1407,8 +1413,8 @@
       {
         "path": "src/cbpf/ir/configuration.py",
         "target": "cbpf/ir/configuration.py",
-        "blob": "d9b4a70905e09e021ccc73534baf298741b336e5",
-        "bytes": 7270
+        "blob": "a7a157c09f66474b5f7cf7cba6f11c05c13f8a41",
+        "bytes": 11281
       },
       {
         "path": "src/cbpf/ir/coordinates.py",
@@ -1425,8 +1431,8 @@
       {
         "path": "src/cbpf/ir/drawing.py",
         "target": "cbpf/ir/drawing.py",
-        "blob": "dc3bb589122ef16da7cf0a5391c81e39152447b9",
-        "bytes": 14970
+        "blob": "df5b29c3523648ccf2e1bc1e7a959dd3ec72962c",
+        "bytes": 15898
       },
       {
         "path": "src/cbpf/ir/extrude.py",
@@ -1443,8 +1449,8 @@
       {
         "path": "src/cbpf/ir/model.py",
         "target": "cbpf/ir/model.py",
-        "blob": "6f05be30428837d19b7e19da1e27c73686be0d78",
-        "bytes": 2660
+        "blob": "3e84d06f9d3273614f186505c5fa549de2ac0ab7",
+        "bytes": 3868
       },
       {
         "path": "src/cbpf/ir/operations/__init__.py",
@@ -1477,10 +1483,16 @@
         "bytes": 4314
       },
       {
+        "path": "src/cbpf/ir/parameter_edits.py",
+        "target": "cbpf/ir/parameter_edits.py",
+        "blob": "a1b4a8bee4737f83ed697c5b454e63e074ce058e",
+        "bytes": 4732
+      },
+      {
         "path": "src/cbpf/ir/parameter_units.py",
         "target": "cbpf/ir/parameter_units.py",
-        "blob": "fc60e6bbae66ca039b8b9d69e3cc67b83bdc0a41",
-        "bytes": 8765
+        "blob": "c1c6e0279259491cf52f6615a6399066cec7f64d",
+        "bytes": 8899
       },
       {
         "path": "src/cbpf/ir/pose.py",
@@ -1635,14 +1647,14 @@
       {
         "path": "src/cbpf/ir/shape.py",
         "target": "cbpf/ir/shape.py",
-        "blob": "d7653e0ffb8ccdb6911f21bc42050cb7b5cb9d38",
-        "bytes": 60254
+        "blob": "f3c0122309852dbe59d9d2cc02519acbeb732d70",
+        "bytes": 60329
       },
       {
         "path": "src/cbpf/ir/sheet_metal.py",
         "target": "cbpf/ir/sheet_metal.py",
-        "blob": "78001c944e10fec77f885647b8cfda585360f73a",
-        "bytes": 17406
+        "blob": "17a26dd2a254e43cf6911424e7852c0d6372a263",
+        "bytes": 21120
       },
       {
         "path": "src/cbpf/ir/sketch.py",
@@ -1659,14 +1671,14 @@
       {
         "path": "src/cbpf/model_compiler.py",
         "target": "cbpf/model_compiler.py",
-        "blob": "746b2d7600b0249f07e2e80c1cdcb8358dea3740",
-        "bytes": 6248
+        "blob": "f8c3d1b25e28002f6eb72db392b3d40a6182e243",
+        "bytes": 8120
       },
       {
         "path": "src/cbpf/model_loader.py",
         "target": "cbpf/model_loader.py",
-        "blob": "1c7032152df6cba46242007a21cf3c4aaaf2246f",
-        "bytes": 6454
+        "blob": "751cf1f8332b002a1bb4e5490ce772a7c09a46c1",
+        "bytes": 6662
       },
       {
         "path": "src/cbpf/model_parser.py",
