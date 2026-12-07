@@ -4,6 +4,8 @@ All notable changes to the shared Forge runtime are recorded here. No published 
 
 ## [Unreleased]
 
+- Candidate ABI 4 shares one compiled Wasmtime guest for source/project validation and execution. Validation uses no CAD handler; ABI 3 and the zero-import validator remain compatible during qualification (#182).
+
 ### Documentation
 - Use the renamed CBPF upstream repository for immutable source and replay retrieval; retain the exact Step0103 `forge` package bytes, consumer pins and redistribution restriction (#156).
 - Establish a numbered change index, separate agent handoff, roadmap, design and developer manual (#83).

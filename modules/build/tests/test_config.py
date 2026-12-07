@@ -53,6 +53,20 @@ class ConfigurationTests(unittest.TestCase):
             },
         )
 
+    def test_unified_runtime_qualifies_one_guest_on_both_platforms(self):
+        config = load(Path("build.yml"))
+        plan = select(config, "unified-runtime")
+        self.assertEqual(plan["matrix"], ["windows-latest"])
+        self.assertEqual(plan["secondary_profile"], "unified-runtime-platform")
+        self.assertEqual(plan["actions"][-1], "unified-runtime-build")
+        self.assertIn("prepare-forge", plan["actions"])
+        self.assertNotIn("validation-worker-build", plan["actions"])
+        self.assertNotIn("validation-guest-build", plan["actions"])
+        self.assertNotIn("execution-guest-build", plan["actions"])
+        self.assertEqual(
+            select(config, "unified-runtime-platform")["actions"], plan["actions"]
+        )
+
     def test_reject_cycle_and_unknown(self):
         with self.assertRaises(ValueError):
             resolve({"a": {"needs": ["a"]}}, ["a"])
