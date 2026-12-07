@@ -33,6 +33,7 @@ All notable changes to the shared Forge runtime are recorded here. No published 
 - Isolated fixed-source WASM bootstrap and 32-case Forge Step0056 IR parity experiment (#22, #24). Separate locks and explicit profiles; no production sandbox or arbitrary source execution.
 
 ### Changed
+- Qualify CBPF Step0117 with explicit native host path policy; preserve independent fixtures, embedded isolation, ABI and permissions (#179, CBPF #611).
 - Split Python tooling into owned build, CI, verification and release modules with explicit local package dependencies and module tests; enforce shared Ruff and definition-order conventions while retaining the existing consumer checkout launcher (#151).
 - Freeze Forge DEV Step0103: 205 modules and 61 independently checked model references, preserving all prior fixtures and adding eight model/IR pairs. No transport permission or dependency changes (#143).
 - Preserve correctly rounded binary64 values in JSON decoding using the existing locked serde_json feature; exact transport regression (#125).
