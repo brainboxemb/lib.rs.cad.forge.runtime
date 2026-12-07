@@ -12,6 +12,8 @@ use std::{io::{self,Write},sync::{Arc,Mutex,atomic::{AtomicU64,Ordering}},
 
 /// Candidate project source execution with negotiated transport.
 pub const PROJECT_ABI:u32=3;
+/// Explicit unified candidate; never inferred from an ABI 3 manifest.
+pub const UNIFIED_ABI:u32=4;
 const INVENTORY:&str=include_str!("../../../runtime/sources.json");
 static RUN_ID:AtomicU64=AtomicU64::new(1);
 
@@ -226,7 +228,7 @@ impl Runtime{
     /// Explicit transport bounds for the sole supported product ABI.
     pub fn load_with_transport_limits(bytes:&[u8],config:RuntimeConfig,transport:TransportLimits)->Result<Self,InitError>{
         let started=Instant::now();
-        if config.guest.abi!=PROJECT_ABI{return Err(InitError::GuestIdentity);}
+        if !matches!(config.guest.abi,PROJECT_ABI|UNIFIED_ABI){return Err(InitError::GuestIdentity);}
         let TransportLimits{max_request_bytes,max_reply_bytes}=transport;
         if !(INPUT_MAX as usize..=MAX_REQUEST as usize).contains(&max_request_bytes)
             ||!(OUTPUT_MAX as usize..=MAX_REPLY as usize).contains(&max_reply_bytes){
@@ -242,7 +244,7 @@ impl Runtime{
             ||bytes.len()>80*1024*1024||sha(bytes)!=config.guest.sha256{
             return Err(InitError::GuestIdentity);
         }
-        let host=PythonHost::new_project(bytes).map_err(InitError::Module)?;
+        let host=if config.guest.abi==UNIFIED_ABI{PythonHost::new_unified(bytes)}else{PythonHost::new_project(bytes)}.map_err(InitError::Module)?;
         Ok(Self{host,payload_bytes:config.event_payload_bytes,info:RuntimeInfo{
             version:env!("CARGO_PKG_VERSION"),guest:config.guest,limits:config.limits,
             max_source_bytes:MAX_SOURCE,max_result_bytes:MAX_RESULT,max_command_name_bytes:NAME_MAX as usize,
@@ -252,6 +254,15 @@ impl Runtime{
     }
 
     pub fn info(&self)->&RuntimeInfo{&self.info}
+
+    /// Validate through the same compiled ABI 4 module, with a deny-only host import.
+    /// No consumer handler is accepted. Exclusive access serializes engine epochs.
+    pub fn validate_source(&mut self,mode:crate::ValidationMode,source:&str)->Value{
+        crate::validation_service::validate_unified_source(&mut self.host,mode,source)
+    }
+    pub fn validate_project(&mut self,mode:crate::ValidationMode,project:&ProjectSource)->Value{
+        crate::validation_service::validate_unified_project(&mut self.host,mode,project)
+    }
 
     /// Takes owned handler/sink (shared consumer handles are suitable). No
     /// handler is manufactured by Runtime; no native fallback or automatic retry.
