@@ -13,23 +13,48 @@ pub fn validate_source(validator:&mut SourceValidator,mode:ValidationMode,source
     if source.is_empty()||source.len()>MAX_SOURCE{
         return unavailable("unavailable","Invalid source size");
     }
-    validate_input(validator,mode,Input::Source(source))
+    validate_input(mode,Input::Source(source),|input,syntax|legacy(validator,input,syntax))
 }
 
 /// Validate the same typed immutable project manifest as the execution API.
 /// No local path discovery, CAD callback or authorization occurs here.
 pub fn validate_project(validator:&mut SourceValidator,mode:ValidationMode,project:&ProjectSource)->Value{
-    validate_input(validator,mode,Input::Project(project))
+    validate_input(mode,Input::Project(project),|input,syntax|legacy(validator,input,syntax))
 }
 
 #[derive(Clone,Copy)]
 enum Input<'a>{Source(&'a str),Project(&'a ProjectSource)}
 
-fn validate_input(validator:&mut SourceValidator,mode:ValidationMode,input:Input<'_>)->Value{
-    let syntax=match match input{
-        Input::Source(source)=>validator.check_syntax(source),
-        Input::Project(project)=>validator.check_project_syntax(project),
-    }{
+fn legacy(validator:&mut SourceValidator,input:Input<'_>,syntax:bool)->Result<crate::ValidationResult,crate::ValidationError>{
+    match (input,syntax){
+        (Input::Source(source),true)=>validator.check_syntax(source),
+        (Input::Source(source),false)=>validator.evaluate_ir(source),
+        (Input::Project(project),true)=>validator.check_project_syntax(project),
+        (Input::Project(project),false)=>validator.evaluate_project_ir(project),
+    }
+}
+
+#[cfg(feature="execution")]
+pub(crate) fn validate_unified_source(host:&mut crate::host_core::PythonHost,mode:ValidationMode,source:&str)->Value{
+    validate_input(mode,Input::Source(source),|input,syntax|unified(host,input,syntax))
+}
+#[cfg(feature="execution")]
+pub(crate) fn validate_unified_project(host:&mut crate::host_core::PythonHost,mode:ValidationMode,project:&ProjectSource)->Value{
+    validate_input(mode,Input::Project(project),|input,syntax|unified(host,input,syntax))
+}
+#[cfg(feature="execution")]
+fn unified(host:&mut crate::host_core::PythonHost,input:Input<'_>,syntax:bool)->Result<crate::ValidationResult,crate::ValidationError>{
+    match input{
+        Input::Source(source)=>host.validate(source.as_bytes(),syntax,false),
+        Input::Project(project)=>host.validate(&project.encode(),syntax,true),
+    }
+}
+
+fn validate_input<'a>(mode:ValidationMode,input:Input<'a>,mut evaluate:impl FnMut(Input<'a>,bool)->Result<crate::ValidationResult,crate::ValidationError>)->Value{
+    if let Input::Source(source)=input{
+        if source.is_empty()||source.len()>MAX_SOURCE{return unavailable("unavailable","Invalid source size");}
+    }
+    let syntax=match evaluate(input,true){
         Ok(row)=>row.result,
         Err(_)=>return unavailable("unavailable","Syntax validation could not complete within the isolated runtime"),
     };
@@ -43,10 +68,7 @@ fn validate_input(validator:&mut SourceValidator,mode:ValidationMode,input:Input
         return unavailable("unavailable","Syntax validation unavailable");
     }
     if mode==ValidationMode::Syntax{return json!({"status":"syntax_valid"});}
-    let model=match match input{
-        Input::Source(source)=>validator.evaluate_ir(source),
-        Input::Project(project)=>validator.evaluate_project_ir(project),
-    }{
+    let model=match evaluate(input,false){
         Ok(row)=>row.result,
         Err(_)=>return unavailable("model_unavailable","Isolated model validation could not complete within runtime limits"),
     };

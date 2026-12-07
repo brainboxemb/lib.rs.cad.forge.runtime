@@ -143,6 +143,8 @@ def main(*, execution: bool = False) -> None:
                 "--",
                 "--ignored",
                 "--nocapture",
+                "--skip",
+                "public_unified_validation_and_execution",
             ],
             env=env,
             check=True,
@@ -151,6 +153,54 @@ def main(*, execution: bool = False) -> None:
     finally:
         if lock.read_bytes() != original:
             raise RuntimeError("Project validation changed the committed lock")
+
+
+def qualify_unified() -> None:
+    """Build the exact unified guest and exercise the real shared host."""
+    lock = ROOT / "Cargo.lock"
+    original = lock.read_bytes()
+    try:
+        guest, _, _ = prepare_guest(unified=True)
+        env = dict(
+            os.environ,
+            CARGO_TARGET_DIR=str(HOST_TARGET),
+            FORGE_EXECUTION_GUEST_DIR=str(guest.parent.resolve()),
+        )
+        command = [
+            "cargo",
+            "test",
+            "--locked",
+            "--manifest-path",
+            str(HOST / "Cargo.toml"),
+            "--profile",
+            "host",
+            "--features",
+            "qualification,execution,project-preprocessor",
+        ]
+        subprocess.run(
+            command + ["--lib"],
+            env=env,
+            check=True,
+            timeout=600,
+        )
+        subprocess.run(
+            command
+            + [
+                "--test",
+                "project_execution",
+                "--",
+                "--ignored",
+                "--nocapture",
+                "--exact",
+                "public_unified_validation_and_execution",
+            ],
+            env=env,
+            check=True,
+            timeout=600,
+        )
+    finally:
+        if lock.read_bytes() != original:
+            raise RuntimeError("Unified qualification changed the committed lock")
 
 
 def _catalog_fixture() -> Path:
@@ -217,5 +267,11 @@ def _catalog_fixture() -> Path:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--execution", action="store_true")
-    main(execution=parser.parse_args().execution)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--execution", action="store_true")
+    mode.add_argument("--unified", action="store_true")
+    args = parser.parse_args()
+    if args.unified:
+        qualify_unified()
+    else:
+        main(execution=args.execution)

@@ -2,8 +2,8 @@
 use crate::{policy::{FUEL,MEMORY,MAX_RESULT,STACK,TIMEOUT,store,watchdog,string}};
 use serde_json::Value;
 use crate::project_source::{ProjectSource,MAX_PROJECT_WIRE_BYTES};
-use std::{thread,time::Instant};
-use wasmtime::{Config,Engine,ExternType,Instance,Module,Store,StoreLimits,Trap,ValType};
+use std::{thread,time::Instant,sync::{Arc,atomic::{AtomicBool,Ordering}}};
+use wasmtime::{Config,Engine,ExternType,Instance,Linker,Module,Store,StoreLimits,Trap,ValType};
 
 #[cfg(feature="qualification")]
 #[path = "../tests/qualification/source_input.rs"]
@@ -21,7 +21,7 @@ const PROJECT_EXPORTS:[&str;9]=["forge_fixed_result_len","forge_fixed_result_ptr
 pub struct ValidationError { pub message:String, pub resource:Option<&'static str> }
 
 impl ValidationError {
-    fn boundary(error:impl std::fmt::Display)->Self{Self{message:error.to_string(),resource:None}}
+    pub(crate) fn boundary(error:impl std::fmt::Display)->Self{Self{message:error.to_string(),resource:None}}
 }
 impl std::fmt::Display for ValidationError {
     fn fmt(&self,f:&mut std::fmt::Formatter<'_>)->std::fmt::Result{f.write_str(&self.message)}
@@ -79,18 +79,37 @@ impl SourceValidator {
         self.validate_bytes(source.as_bytes(),syntax,false)
     }
     fn validate_bytes(&mut self,source:&[u8],syntax:bool,project:bool)->Result<ValidationResult,ValidationError>{
-        let max=if project{MAX_PROJECT_WIRE_BYTES}else{MAX_SOURCE};
-        if source.is_empty()||source.len()>max{return Err(ValidationError::boundary("Invalid source size"));}
-        // Exclusive mutable access serializes watchdog epochs for this engine.
-        // Every call owns a fresh store and instance; neither survives a trap.
-        on_worker(||{
-            let started=Instant::now();
-            let mut state=store(&self.engine,FUEL,MEMORY).map_err(ValidationError::boundary)?;
-            let result=watchdog(&self.engine,TIMEOUT,||invoke_entry(&self.module,&mut state,source,syntax,project,self.project_abi))?;
-            Ok(ValidationResult{result,fuel_used:FUEL-state.get_fuel().map_err(ValidationError::boundary)?,
-                milliseconds:started.elapsed().as_millis()})
-        }).map_err(ValidationError::boundary)?
+        validate_compiled(&self.engine,&self.module,source,syntax,project,self.project_abi,false)
     }
+}
+
+/// Both callers hold exclusive mutable ownership of their engine while this runs.
+pub(crate) fn validate_compiled(engine:&Engine,module:&Module,source:&[u8],syntax:bool,project:bool,project_abi:bool,unified:bool)->Result<ValidationResult,ValidationError>{
+    let max=if project{MAX_PROJECT_WIRE_BYTES}else{MAX_SOURCE};
+    if source.is_empty()||source.len()>max{return Err(ValidationError::boundary("Invalid source size"));}
+    on_worker(||{
+        let started=Instant::now();
+        let mut state=store(engine,FUEL,MEMORY).map_err(ValidationError::boundary)?;
+        let denied=Arc::new(AtomicBool::new(false));
+        let result=watchdog(engine,TIMEOUT,||{
+            let instance=if unified{
+                // No handler, CAD session or guest memory access exists in this path.
+                let mut linker=Linker::new(engine);
+                let attempted=denied.clone();
+                linker.func_wrap("forge_stage","call",move|_:u32,_:u32,_:u32,_:u32,_:u32,_:u32|->i32{
+                    attempted.store(true,Ordering::Relaxed);
+                    -1
+                }).map_err(ValidationError::boundary)?;
+                linker.instantiate(&mut state,module).map_err(ValidationError::boundary)?
+            }else{
+                Instance::new(&mut state,module,&[]).map_err(ValidationError::boundary)?
+            };
+            invoke_entry(instance,&mut state,source,syntax,project,project_abi,unified)
+        });
+        if denied.load(Ordering::Relaxed){return Err(ValidationError::boundary("Validation attempted a forbidden CAD callback"));}
+        Ok(ValidationResult{result:result?,fuel_used:FUEL-state.get_fuel().map_err(ValidationError::boundary)?,
+            milliseconds:started.elapsed().as_millis()})
+    }).map_err(ValidationError::boundary)?
 }
 
 fn on_worker<T:Send>(work:impl FnOnce()->T+Send)->Result<T,String>{
@@ -101,18 +120,17 @@ fn on_worker<T:Send>(work:impl FnOnce()->T+Send)->Result<T,String>{
     })
 }
 
-fn invoke_entry(module:&Module,state:&mut Store<StoreLimits>,source:&[u8],syntax:bool,project:bool,project_abi:bool)->Result<Value,ValidationError>{
+fn invoke_entry(instance:Instance,state:&mut Store<StoreLimits>,source:&[u8],syntax:bool,project:bool,project_abi:bool,unified:bool)->Result<Value,ValidationError>{
     let max=if project{MAX_PROJECT_WIRE_BYTES}else{MAX_SOURCE};
     if source.is_empty()||source.len()>max{return Err(ValidationError::boundary("Invalid source size"));}
-    let instance=Instance::new(&mut *state,module,&[]).map_err(ValidationError::boundary)?;
     let prepare_name=if project{"forge_project_prepare"}else{"forge_source_prepare"};
     let prepare=instance.get_typed_func::<u32,u32>(&mut *state,prepare_name).map_err(ValidationError::boundary)?;
-    let (entry,other)=match (project,syntax){
-        (false,true)=>("forge_source_check","forge_source_run"),
-        (false,false)=>("forge_source_run","forge_source_check"),
-        (true,true)=>("forge_project_check","forge_project_run"),
-        (true,false)=>("forge_project_run","forge_project_check"),
+    let (check,model)=if project{
+        ("forge_project_check",if unified{"forge_project_validate"}else{"forge_project_run"})
+    }else{
+        ("forge_source_check",if unified{"forge_source_validate"}else{"forge_source_run"})
     };
+    let (entry,other)=if syntax{(check,model)}else{(model,check)};
     let run=instance.get_typed_func::<u32,u32>(&mut *state,entry).map_err(ValidationError::boundary)?;
     let alternate=instance.get_typed_func::<u32,u32>(&mut *state,other).map_err(ValidationError::boundary)?;
     let ptr=prepare.call(&mut *state,source.len() as u32).map_err(ValidationError::boundary)? as usize;
@@ -149,6 +167,13 @@ fn invoke_entry(module:&Module,state:&mut Store<StoreLimits>,source:&[u8],syntax
         let cross=instance.get_typed_func::<u32,u32>(&mut *state,if project{"forge_source_run"}else{"forge_project_run"}).map_err(ValidationError::boundary)?;
         if cross.call(&mut *state,seed).map_err(ValidationError::boundary)?!=1{return Err(ValidationError::boundary("Cross-mode instance reused"));}
     }
+    if unified{
+        // All execution and validation modes share one consumed input.
+        for name in ["forge_source_run","forge_project_run","forge_source_check","forge_project_check","forge_source_validate","forge_project_validate"]{
+            let entry=instance.get_typed_func::<u32,u32>(&mut *state,name).map_err(ValidationError::boundary)?;
+            if entry.call(&mut *state,seed).map_err(ValidationError::boundary)?!=1{return Err(ValidationError::boundary("Unified instance reused"));}
+        }
+    }
     Ok(value)
 }
 
@@ -178,6 +203,37 @@ fn check_abi(module:&Module)->Result<bool,String>{
 #[cfg(test)]
 mod tests{
     use super::*;
+    #[test]
+    fn unified_denial_is_sticky_even_if_guest_returns_success(){
+        let mut config=Config::new();
+        config.consume_fuel(true).epoch_interruption(true);
+        let engine=Engine::new(&config).unwrap();
+        let base=r#"(module
+            (import "forge_stage" "call" (func $call (param i32 i32 i32 i32 i32 i32) (result i32)))
+            (memory (export "memory") 1 1)
+            (data (i32.const 16) "{\22stage\22:\22syntax\22,\22ok\22:true}")
+            (global $prepared (mut i32) (i32.const 0))
+            (global $used (mut i32) (i32.const 0))
+            (func (export "forge_source_prepare") (param i32) (result i32)
+              global.get $prepared if (result i32) i32.const 0 else
+              i32.const 1 global.set $prepared i32.const 128 end)
+            (func (export "forge_project_prepare") (param i32) (result i32) i32.const 0)
+            (func (export "forge_source_check") (param i32) (result i32)
+              global.get $used if (result i32) i32.const 1 else
+              i32.const 1 global.set $used CALLBACK i32.const 0 end)
+            (func (export "forge_source_validate") (param i32) (result i32) i32.const 1)
+            (func (export "forge_project_validate") (param i32) (result i32) i32.const 1)
+            (func (export "forge_project_check") (param i32) (result i32) i32.const 1)
+            (func (export "forge_source_run") (param i32) (result i32) i32.const 1)
+            (func (export "forge_project_run") (param i32) (result i32) i32.const 1)
+            (func (export "forge_fixed_result_len") (result i32) i32.const 28)
+            (func (export "forge_fixed_result_ptr") (result i32) i32.const 16))"#;
+        let clean=Module::new(&engine,base.replace("CALLBACK","")).unwrap();
+        assert_eq!(validate_compiled(&engine,&clean,b"pass",true,false,true,true).unwrap().result["ok"],true);
+        let attack=Module::new(&engine,base.replace("CALLBACK","i32.const -1 i32.const -1 i32.const -1 i32.const -1 i32.const -1 i32.const -1 call $call drop")).unwrap();
+        let error=validate_compiled(&engine,&attack,b"pass",true,false,true,true).unwrap_err();
+        assert!(error.message.contains("forbidden CAD callback"),"{error:?}");
+    }
     #[test]
     fn rejects_untrusted_abi_shapes(){
         for bytes in [

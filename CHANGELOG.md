@@ -11,6 +11,7 @@ All notable changes to the shared Forge runtime are recorded here. No published 
 - Add reproducible source/lock inventory and target/feature dependency license review reports (#83).
 
 ### Added
+- Candidate ABI 4 shares one compiled Wasmtime guest for source/project validation and execution. Validation uses no CAD handler; ABI 3 and the zero-import validator remain compatible during qualification (#182).
 - S107 CBPF candidate: embed the renamed `cbpf` package from the exact first stable snapshot; migrate Runtime-owned source imports and retain every independent IR expectation and recorded connector trace. Existing immutable S103 pins remain unchanged (#158).
 - Negotiated execution ABI 2 with configurable complete JSON transport, default 256 KiB request / 4 MiB reply, reusable guest buffer and separate matching artifact build. ABI 1 defaults and old request opt-in retained (#137).
 - Add effective transport limits, untrusted declared callback lengths and fixed rejection categories to existing metadata events without changing counters or authorization (#131).

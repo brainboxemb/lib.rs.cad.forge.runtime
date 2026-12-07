@@ -47,11 +47,20 @@ pub extern "C" fn forge_source_run(seed:u32)->u32{
 }
 
 /// Compile to bytecode and discard it. No Python execution, VM or CAD host.
-#[cfg(not(feature = "staged-callback"))]
+#[cfg(any(not(feature = "staged-callback"),feature="unified-validation"))]
 #[unsafe(no_mangle)]
 pub extern "C" fn forge_source_check(seed:u32)->u32{
     let source=match take_source(seed){Ok(source)=>source,Err(status)=>return status};
     super::store(super::syntax::check(&source,"document://forge/model.py").to_string(),0)
+}
+
+/// Evaluate IR without registering the CAD callback or negotiating transport.
+#[cfg(feature="unified-validation")]
+#[unsafe(no_mangle)]
+pub extern "C" fn forge_source_validate(seed:u32)->u32{
+    let source=match take_source(seed){Ok(source)=>source,Err(status)=>return status};
+    if source.trim().is_empty(){return 2;}
+    super::run_source_with_host(&source,seed,"import encodings\nfrom _forge_runtime.runner import run\nresult = run(source, 'document://forge/model.py', False)",false,false)
 }
 
 fn take_source(seed:u32)->Result<String,u32>{

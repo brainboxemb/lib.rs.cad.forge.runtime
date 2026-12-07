@@ -6,8 +6,7 @@ use serde_json::json;
 use sha2::{Digest,Sha256};
 use std::{fs,path::Path,sync::{Arc,Mutex}};
 
-fn load()->(Vec<u8>,RuntimeConfig){
-    let name="execution-guest.json";
+fn load_named(name:&str,abi:u32)->(Vec<u8>,RuntimeConfig){
     let root=std::env::var("FORGE_EXECUTION_GUEST_DIR").unwrap();
     let dir=Path::new(&root);
     let doc:Value=serde_json::from_slice(&fs::read(dir.join(name)).unwrap()).unwrap();
@@ -19,7 +18,7 @@ fn load()->(Vec<u8>,RuntimeConfig){
         sha256:id["sha256"].as_str().unwrap().into(),
         abi:id["abi"].as_u64().unwrap() as u32,
     });
-    assert_eq!(config.guest.abi,PROJECT_ABI);
+    assert_eq!(config.guest.abi,abi);
     (bytes,config)
 }
 struct Handler{width:f64,denied:bool}
@@ -85,12 +84,14 @@ fn run(runtime:&mut Runtime,project:&ProjectSource,width:f64,denied:bool,expecte
 #[test]
 #[ignore="requires the exact product execution guest"]
 fn public_project_execution_and_single_source(){
-    let (bytes,config)=load();
+    let (bytes,config)=load_named("execution-guest.json",PROJECT_ABI);
     let good=project(1);
-    for abi in [0,1,2,4]{
+    for abi in [0,1,2,5]{
         let mut wrong=config.clone();wrong.guest.abi=abi;
         assert!(matches!(Runtime::load(&bytes,wrong),Err(forge_wasmtime_probe::InitError::GuestIdentity)));
     }
+    let mut wrong=config.clone();wrong.guest.abi=4;
+    assert!(matches!(Runtime::load(&bytes,wrong),Err(forge_wasmtime_probe::InitError::Module(_))));
     // A matching hash does not make an incomplete guest ABI valid.
     let wrong_bytes=br#"(module
         (import "forge_stage" "call" (func (param i32 i32 i32 i32 i32 i32) (result i32)))
@@ -117,4 +118,42 @@ fn public_project_execution_and_single_source(){
     assert_eq!(single.metrics.delivered,3);
     assert_eq!(single.guest.unwrap()["volumes_mm3"],first["volumes_mm3"]);
     println!("Actual public ABI 3 project execution: negotiated callback, helper replacement, old identity rejection, denial and fresh recovery; synthetic handler only");
+}
+
+#[test]
+#[ignore="requires the exact unified ABI 4 guest"]
+fn public_unified_validation_and_execution(){
+    use forge_wasmtime_probe::{ValidationMode,UNIFIED_ABI,SourceValidator};
+    let (bytes,config)=load_named("unified-guest.json",UNIFIED_ABI);
+    let mut wrong=config.clone();wrong.guest.abi=PROJECT_ABI;
+    assert!(matches!(Runtime::load(&bytes,wrong),Err(forge_wasmtime_probe::InitError::Module(_))));
+    assert!(SourceValidator::from_trusted_wasm(&bytes).is_err(),"legacy zero-import validator must stay strict");
+    let mut runtime=Runtime::load(&bytes,config).unwrap();
+    let valid="from cbpf import Box\nmodel = Box(1,2,3,name='FixtureBody')\n";
+    assert_eq!(runtime.validate_source(ValidationMode::Syntax,valid)["status"],"syntax_valid");
+    assert_eq!(runtime.validate_source(ValidationMode::Model,valid)["status"],"model_valid");
+    assert_eq!(runtime.validate_source(ValidationMode::Syntax,"x =")["status"],"syntax_invalid");
+    assert_eq!(runtime.validate_source(ValidationMode::Model,"from cbpf import Box\nmodel = Box(-1,2,3)")["status"],"model_invalid");
+    // Authored validation must not see the host Python module even after a CAD run.
+    let no_host="from cbpf import Box\ntry:\n    import _forge_host\nexcept ImportError:\n    pass\nelse:\n    raise RuntimeError('CAD module visible in validation')\nmodel = Box(1,2,3)\n";
+    assert_eq!(runtime.validate_source(ValidationMode::Model,no_host)["status"],"model_valid");
+    let actual=project(1);
+    let first=run(&mut runtime,&actual,1.,false,RunStatus::Completed);
+    assert_eq!(runtime.validate_source(ValidationMode::Model,no_host)["status"],"model_valid");
+    let valid_project=ProjectSource::new("model.py".into(),ENTRY.into(),vec![ProjectModule::Module{name:"HubPanel".into(),source:"from cbpf import Box\ndef make(): return Box(1,2,3)\n".into()}]).unwrap();
+    assert_eq!(runtime.validate_project(ValidationMode::Syntax,&valid_project)["status"],"syntax_valid");
+    assert_eq!(runtime.validate_project(ValidationMode::Model,&valid_project)["status"],"model_valid");
+    let invalid=ProjectSource::new("model.py".into(),ENTRY.into(),vec![ProjectModule::Module{name:"HubPanel".into(),source:"def make(:".into()}]).unwrap();
+    let diag=runtime.validate_project(ValidationMode::Model,&invalid);
+    assert_eq!(diag["status"],"syntax_invalid");
+    assert!(diag["diagnostics"][0]["message"].as_str().unwrap().starts_with("HubPanel.py: "));
+    let missing=ProjectSource::new("model.py".into(),ENTRY.into(),vec![]).unwrap();
+    assert_eq!(runtime.validate_project(ValidationMode::Model,&missing)["status"],"model_invalid");
+    run(&mut runtime,&actual,1.,true,RunStatus::Denied);
+    let exhausted=runtime.validate_source(ValidationMode::Model,"while True: pass");
+    assert_eq!(exhausted["status"],"model_unavailable");
+    assert_eq!(runtime.validate_source(ValidationMode::Model,valid)["status"],"model_valid");
+    let last=run(&mut runtime,&actual,1.,false,RunStatus::Completed);
+    assert_eq!(last["volumes_mm3"],first["volumes_mm3"]);
+    println!("ABI 4: same Runtime alternating source/project validation, callback execution, denial, fuel exhaustion and recovery");
 }
