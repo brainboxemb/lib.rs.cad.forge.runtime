@@ -16,6 +16,7 @@ staged-callback = []
 source-input = []
 project-source = ["source-input"]
 large-payload = ["source-input", "staged-callback"]
+unified-validation = ["large-payload", "project-source"]
 
 [dependencies]
 serde_json = { workspace = true }

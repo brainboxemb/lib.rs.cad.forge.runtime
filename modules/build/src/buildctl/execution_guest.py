@@ -1,5 +1,6 @@
 """Build the one source-execution guest and its immutable consumer identity."""
 
+import argparse
 import hashlib
 import json
 import subprocess
@@ -10,10 +11,10 @@ from .guest_build import OUT, PROBE, ROOT, TARGET, forge_guest_environment
 from .wasm_exports import restrict_exports
 
 
-def prepare_guest() -> tuple[Path, bytes, list[dict]]:
+def prepare_guest(*, unified: bool = False) -> tuple[Path, bytes, list[dict]]:
     """Build the selected execution ABI and record its exact guest identity."""
     OUT.mkdir(exist_ok=True)
-    manifest = OUT / "execution-guest.json"
+    manifest = OUT / ("unified-guest.json" if unified else "execution-guest.json")
     manifest.unlink(missing_ok=True)
     lock = (ROOT / "Cargo.lock").read_bytes()
     try:
@@ -32,7 +33,7 @@ def prepare_guest() -> tuple[Path, bytes, list[dict]]:
                 TARGET,
                 "--no-default-features",
                 "--features",
-                "large-payload,project-source",
+                "unified-validation" if unified else "large-payload,project-source",
             ],
             env=forge_guest_environment(ROOT / "target"),
             check=True,
@@ -40,9 +41,9 @@ def prepare_guest() -> tuple[Path, bytes, list[dict]]:
         )
         raw = (ROOT / "target" / TARGET / "guest/forge_wasm_fixtures.wasm").read_bytes()
         guest, exports = restrict_exports(
-            raw, source_input=True, transport=True, project=True
+            raw, source_input=True, transport=True, project=True, unified=unified
         )
-        module = OUT / "forge_execution.wasm"
+        module = OUT / ("forge_unified.wasm" if unified else "forge_execution.wasm")
         module.write_bytes(guest)
         revision = subprocess.check_output(
             ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True
@@ -59,7 +60,7 @@ def prepare_guest() -> tuple[Path, bytes, list[dict]]:
                         "runtime_revision": revision,
                         "forge_revision": forge["commit"],
                         "sha256": hashlib.sha256(guest).hexdigest(),
-                        "abi": 3,
+                        "abi": 4 if unified else 3,
                     },
                     "lock_sha256": hashlib.sha256(lock).hexdigest(),
                 },
@@ -74,4 +75,6 @@ def prepare_guest() -> tuple[Path, bytes, list[dict]]:
 
 
 if __name__ == "__main__":
-    prepare_guest()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--unified", action="store_true")
+    prepare_guest(unified=parser.parse_args().unified)

@@ -20,6 +20,14 @@ PROJECT_CHECK_ABI = dict(
     forge_project_check=0,
 )
 
+UNIFIED_ABI = dict(
+    PROJECT_RUN_ABI,
+    forge_source_check=0,
+    forge_source_validate=0,
+    forge_project_check=0,
+    forge_project_validate=0,
+)
+
 
 def restrict_exports(
     raw: bytes,
@@ -28,8 +36,11 @@ def restrict_exports(
     source_check: bool = False,
     transport: bool = False,
     project: bool = False,
+    unified: bool = False,
 ) -> tuple[bytes, list[dict]]:
     """Restrict a core WASM module to the requested export and import contract."""
+    if unified and not (source_input and transport and project and not source_check):
+        raise ValueError("Unified candidate requires project execution ABI")
     if source_check and not source_input:
         raise ValueError("Syntax check requires source input")
     if transport and (not source_input or source_check):
@@ -37,7 +48,9 @@ def restrict_exports(
     if project and (not source_input or not (source_check or transport)):
         raise ValueError("Project input requires validation or negotiated execution")
     allowed = (
-        PROJECT_RUN_ABI
+        UNIFIED_ABI
+        if unified
+        else PROJECT_RUN_ABI
         if project and transport
         else PROJECT_CHECK_ABI
         if project
