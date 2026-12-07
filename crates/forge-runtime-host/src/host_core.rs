@@ -11,6 +11,7 @@ pub(crate) const MAX_RESULT:usize=2*1024*1024;
 pub(crate) const TIMEOUT:Duration=Duration::from_secs(15);
 pub(crate) const EXPORTS:[&str;4]=["forge_fixed_fixture","forge_fixed_result_len","forge_fixed_result_ptr","memory"];
 pub(crate) const MAX_SOURCE:usize=64*1024;
+const UNIFIED_EXPORTS:[&str;12]=["forge_fixed_result_len","forge_fixed_result_ptr","forge_project_check","forge_project_prepare","forge_project_run","forge_project_validate","forge_source_check","forge_source_prepare","forge_source_run","forge_source_validate","forge_transport_configure","memory"];
 pub(crate) const PROJECT_EXPORTS:[&str;8]=["forge_fixed_result_len","forge_fixed_result_ptr","forge_project_prepare","forge_project_run","forge_source_prepare","forge_source_run","forge_transport_configure","memory"];
 
 
@@ -109,9 +110,9 @@ pub fn check_import(module:&Module)->Result<(),String>{
 
 
 #[derive(Clone,Copy,PartialEq,Eq)]
-enum GuestMode{Fixed,Project}
+enum GuestMode{Fixed,Project,Unified}
 impl GuestMode{
-    fn transport(self)->bool{self==Self::Project}
+    fn transport(self)->bool{self!=Self::Fixed}
     fn source(self)->bool{self!=Self::Fixed}
 }
 pub(crate) struct PythonHost{engine:Engine,module:Module,mode:GuestMode}
@@ -132,6 +133,13 @@ impl PythonHost{
     pub(crate) fn new_project(bytes:&[u8])->Result<Self,String>{
         Self::new_with_mode(bytes,GuestMode::Project)
     }
+    pub(crate) fn new_unified(bytes:&[u8])->Result<Self,String>{
+        Self::new_with_mode(bytes,GuestMode::Unified)
+    }
+    pub(crate) fn validate(&mut self,source:&[u8],syntax:bool,project:bool)->Result<crate::ValidationResult,crate::ValidationError>{
+        if self.mode!=GuestMode::Unified{return Err(crate::ValidationError::boundary("Validation requires unified ABI 4"));}
+        crate::source_input::validate_compiled(&self.engine,&self.module,source,syntax,project,true,true)
+    }
     fn new_with_mode(bytes:&[u8],mode:GuestMode)->Result<Self,String>{
         if bytes.len()>80*1024*1024{return Err("Fixed module exceeds build bound".into());}
         let mut cfg=Config::new();
@@ -148,7 +156,8 @@ impl PythonHost{
                 ("forge_fixed_fixture",ExternType::Func(f)) if !mode.source()=>signature(&f,2),
                 ("forge_source_prepare"|"forge_source_run",ExternType::Func(f)) if mode.source()=>signature(&f,1),
                 ("forge_transport_configure",ExternType::Func(f)) if mode.transport()=>signature(&f,1),
-                ("forge_project_prepare"|"forge_project_run",ExternType::Func(f)) if mode==GuestMode::Project=>signature(&f,1),
+                ("forge_project_prepare"|"forge_project_run",ExternType::Func(f)) if mode.transport()=>signature(&f,1),
+                ("forge_source_check"|"forge_source_validate"|"forge_project_check"|"forge_project_validate",ExternType::Func(f)) if mode==GuestMode::Unified=>signature(&f,1),
                 ("forge_fixed_result_len"|"forge_fixed_result_ptr",ExternType::Func(f))=>signature(&f,0),
                 _=>false,
             };
@@ -156,7 +165,7 @@ impl PythonHost{
             names.push(name.to_owned());
         }
         names.sort();
-        let expected:&[&str]=match mode{GuestMode::Fixed=>&EXPORTS,GuestMode::Project=>&PROJECT_EXPORTS};
+        let expected:&[&str]=match mode{GuestMode::Fixed=>&EXPORTS,GuestMode::Project=>&PROJECT_EXPORTS,GuestMode::Unified=>&UNIFIED_EXPORTS};
         if names!=expected{return Err("Incomplete Python export inventory".into());}
         Ok(Self{engine,module,mode})
     }
@@ -206,7 +215,7 @@ impl PythonHost{
                 },
                 Input::Source(source)|Input::Project(source)=>{
                     let project=matches!(input,Input::Project(_));
-                    if project && self.mode!=GuestMode::Project{return Err("Project execution requires ABI 3".into());}
+                    if project && !self.mode.transport(){return Err("Project execution requires ABI 3".into());}
                     let (prepare_name,run_name)=if project{("forge_project_prepare","forge_project_run")}else{("forge_source_prepare","forge_source_run")};
                     let prepare=instance.get_typed_func::<u32,u32>(&mut store,prepare_name).map_err(string)?;
                     let call=instance.get_typed_func::<u32,u32>(&mut store,run_name).map_err(string)?;
@@ -245,6 +254,12 @@ impl PythonHost{
                     let prepare=instance.get_typed_func::<u32,u32>(&mut store,prepare_name).map_err(string)?;
                     if call.call(&mut store,seed).map_err(string)?!=1||prepare.call(&mut store,1).map_err(string)?!=0{
                         return Err("Guest accepted source reuse".into());
+                    }
+                    if self.mode==GuestMode::Unified{
+                        for name in ["forge_source_check","forge_project_check","forge_source_validate","forge_project_validate"]{
+                            let entry=instance.get_typed_func::<u32,u32>(&mut store,name).map_err(string)?;
+                            if entry.call(&mut store,seed).map_err(string)?!=1{return Err("Guest accepted cross-mode reuse".into());}
+                        }
                     }
                 },
             }

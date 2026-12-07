@@ -20,7 +20,7 @@ compile_error!("Project execution requires negotiated transport");
 mod project_source;
 #[cfg(feature = "project-source")]
 mod project_input;
-#[cfg(all(feature = "source-input",not(feature = "staged-callback")))]
+#[cfg(all(feature = "source-input",any(not(feature = "staged-callback"),feature = "unified-validation")))]
 #[path = "../../../src/syntax.rs"]
 mod syntax;
 #[cfg(feature = "staged-callback")]
@@ -37,6 +37,12 @@ thread_local! {
 }
 
 fn run_source(source:&str,seed:u32,script:&str,resource:bool)->u32 {
+    run_source_with_host(source,seed,script,resource,cfg!(feature="staged-callback"))
+}
+
+fn run_source_with_host(source:&str,seed:u32,script:&str,resource:bool,host:bool)->u32 {
+    #[cfg(not(feature="staged-callback"))]
+    let _=host;
     #[cfg(not(feature = "fixed-fixtures"))]
     let _ = resource;
     let mut settings = rustpython_vm::Settings::default();
@@ -51,7 +57,7 @@ fn run_source(source:&str,seed:u32,script:&str,resource:bool)->u32 {
     settings.allow_external_library = false;
     let builder = Interpreter::builder(settings);
     #[cfg(feature = "staged-callback")]
-    let builder = { let module = staged_guest::_forge_host::module_def(&builder.ctx); builder.add_native_module(module) };
+    let builder = if host { let module = staged_guest::_forge_host::module_def(&builder.ctx); builder.add_native_module(module) } else { builder };
     let stdlib = rustpython_stdlib::stdlib_module_defs(&builder.ctx);
     builder.add_native_modules(&stdlib)
         .add_frozen_modules(rustpython_vm::py_freeze!(dir = "frozen"))

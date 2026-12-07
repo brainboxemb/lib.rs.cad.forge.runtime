@@ -53,6 +53,31 @@ class ConfigurationTests(unittest.TestCase):
             },
         )
 
+    def test_unified_runtime_qualifies_one_guest_on_both_platforms(self):
+        config = load(Path("build.yml"))
+        plan = select(config, "unified-runtime")
+        self.assertEqual(plan["matrix"], ["windows-latest"])
+        self.assertEqual(plan["secondary_profile"], "unified-runtime-platform")
+        self.assertEqual(plan["actions"][-1], "unified-runtime-build")
+        self.assertIn("prepare-forge", plan["actions"])
+        self.assertNotIn("validation-worker-build", plan["actions"])
+        self.assertNotIn("validation-guest-build", plan["actions"])
+        self.assertNotIn("execution-guest-build", plan["actions"])
+        self.assertEqual(
+            select(config, "unified-runtime-platform")["actions"], plan["actions"]
+        )
+
+    def test_extended_retains_unified_runtime_on_each_platform(self):
+        config = load(Path("build.yml"))
+        primary = select(config, "extended")
+        self.assertEqual(primary["matrix"], ["windows-latest"])
+        secondary = select(config, primary["secondary_profile"])
+        for plan in (primary, secondary):
+            self.assertEqual(plan["actions"].count("unified-runtime-build"), 1)
+            self.assertIn("validation-worker-build", plan["actions"])
+            self.assertIn("project-execution-build", plan["actions"])
+        self.assertNotIn("unified-runtime-build", select(config, "fast")["actions"])
+
     def test_reject_cycle_and_unknown(self):
         with self.assertRaises(ValueError):
             resolve({"a": {"needs": ["a"]}}, ["a"])

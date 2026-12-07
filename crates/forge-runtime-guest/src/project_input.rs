@@ -1,10 +1,10 @@
 //! Isolated project input candidate; shares VM, memory and one-use input state.
 use super::run_source;
-#[cfg(not(feature="staged-callback"))]
+#[cfg(any(not(feature="staged-callback"),feature="unified-validation"))]
 use super::{store,syntax};
 use super::project_source::{ProjectSource,MAX_PROJECT_WIRE_BYTES};
 use super::source_input::{prepare_input,take_input,InputKind};
-#[cfg(not(feature="staged-callback"))]
+#[cfg(any(not(feature="staged-callback"),feature="unified-validation"))]
 use serde_json::{Value,json};
 
 #[cfg(not(feature="staged-callback"))]
@@ -25,7 +25,7 @@ pub extern "C" fn forge_project_run(seed:u32)->u32{
     let Ok(text)=std::str::from_utf8(&bytes)else{return 2;};
     run_source(text,seed,SCRIPT,false)
 }
-#[cfg(not(feature="staged-callback"))]
+#[cfg(any(not(feature="staged-callback"),feature="unified-validation"))]
 #[unsafe(no_mangle)]
 pub extern "C" fn forge_project_check(seed:u32)->u32{
     let bytes=match take_input(seed,InputKind::Project){Ok(b)=>b,Err(status)=>return status};
@@ -47,4 +47,14 @@ pub extern "C" fn forge_project_check(seed:u32)->u32{
         result["status"]=json!(if unavailable{"unavailable"}else{"invalid"});
     }
     store(result.to_string(),0)
+}
+
+/// Evaluate project IR without registering the CAD callback.
+#[cfg(feature="unified-validation")]
+#[unsafe(no_mangle)]
+pub extern "C" fn forge_project_validate(seed:u32)->u32{
+    let bytes=match take_input(seed,InputKind::Project){Ok(b)=>b,Err(status)=>return status};
+    if ProjectSource::decode(&bytes).is_err(){return 2;}
+    let Ok(text)=std::str::from_utf8(&bytes)else{return 2;};
+    super::run_source_with_host(text,seed,"import encodings\nfrom _forge_runtime.project import run_project\nresult = run_project(source, False)",false,false)
 }
